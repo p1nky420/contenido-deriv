@@ -2,7 +2,11 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { env } from "./env.js";
 
-const API = "https://generativelanguage.googleapis.com/v1beta/models";
+// Keys de Google AI Studio empiezan con "AIza"; las de Vertex AI (modo express) con "AQ.".
+const vertex = () => env.geminiKey.startsWith("AQ.");
+const API = () => vertex()
+  ? "https://aiplatform.googleapis.com/v1/publishers/google/models"
+  : "https://generativelanguage.googleapis.com/v1beta/models";
 
 type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 
@@ -10,7 +14,8 @@ async function call(model: string, body: unknown): Promise<any> {
   if (!env.geminiKey) throw new Error("Falta GEMINI_API_KEY (o usa MOCK_LLM=1)");
   // Reintentos con espera: el plan gratis limita pedidos por minuto
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${API}/${model}:generateContent`, {
+    const url = `${API()}/${model}:generateContent${vertex() ? `?key=${encodeURIComponent(env.geminiKey)}` : ""}`;
+    const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
       body: JSON.stringify(body),
@@ -54,7 +59,7 @@ export async function askJSON<T>(opts: {
     contents: [{ role: "user", parts }],
     generationConfig: { temperature: opts.temperature ?? 0.8 },
   };
-  if (opts.search) body.tools = [{ google_search: {} }];
+  if (opts.search) body.tools = [vertex() ? { googleSearch: {} } : { google_search: {} }];
   else body.generationConfig.responseMimeType = "application/json";
 
   for (let tries = 0; ; tries++) {
@@ -75,7 +80,7 @@ export async function askJSON<T>(opts: {
 /** Texto a voz con Gemini TTS → WAV 44.1 kHz mono. */
 export async function tts(text: string, style: string, voice: string, outWav: string) {
   const out = await call(env.geminiTtsModel, {
-    contents: [{ parts: [{ text: style + text }] }],
+    contents: [{ role: "user", parts: [{ text: style + text }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
