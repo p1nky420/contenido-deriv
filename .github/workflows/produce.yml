@@ -1,0 +1,35 @@
+name: Producir videos (agentes)
+
+on:
+  schedule:
+    # 02:00 Ecuador: produce los 3 videos de MAÑANA (te deja todo el día para aprobarlos).
+    # 10:00 y 16:00 Ecuador: rehace los que devolviste desde el dashboard.
+    - cron: "0 7,15,21 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Fecha a producir (YYYY-MM-DD). Vacío = mañana"
+        required: false
+
+concurrency: { group: produce, cancel-in-progress: false }
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu fonts-noto-color-emoji
+      - name: Fuentes de los videos (Montserrat)
+        run: |
+          mkdir -p ~/.fonts
+          curl -sL -o ~/.fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
+          fc-cache -f
+      - run: npm ci
+      - run: npm run produce -- ${{ inputs.date && format('--date {0}', inputs.date) || '' }}

@@ -1,0 +1,100 @@
+import { db } from "./db.js";
+import { say, wait } from "./office.js";
+import { planDay } from "./agents/director.js";
+import { research } from "./agents/investigador.js";
+import { writeScript } from "./agents/guionista.js";
+import { writeCopy } from "./agents/copywriter.js";
+import { edit } from "./agents/editor.js";
+import { review } from "./agents/qa.js";
+import { check } from "./agents/cumplimiento.js";
+import type { Brand, Video } from "./types.js";
+
+/** Convierte "2026-12-01" + "07:00" en la zona de la marca a ISO UTC. */
+export function slotToUtc(date: string, time: string, tz: string): string {
+  const guess = new Date(`${date}T${time}:00Z`);
+  const local = new Date(guess.toLocaleString("en-US", { timeZone: tz }));
+  const utc = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
+  return new Date(guess.getTime() + (utc.getTime() - local.getTime())).toISOString();
+}
+
+/** Guion → copy → edición → QA → cumplimiento, con reintentos usando la retroalimentación. */
+async function makeVideo(brand: Brand, v: Video, initialFeedback?: string | null) {
+  let feedback = initialFeedback ?? null;
+  let attempts = v.attempts ?? 0;
+  const r = v.research!;
+  while (true) {
+    attempts++;
+    await db.updateVideo(v.id, { status: "script", attempts, feedback });
+    const script = await writeScript(brand, v.brief!, r, v.id, feedback);
+    await db.updateVideo(v.id, { status: "copy", script });
+    const copy = await writeCopy(brand, script, r, v.id);
+    await db.updateVideo(v.id, { status: "editing", copy });
+    const { path, file, seconds } = await edit(brand, v.id, script);
+    await db.updateVideo(v.id, { status: "qa", video_path: path });
+    const qa = await review(brand, v.id, script, file, seconds);
+    await db.updateVideo(v.id, { status: "compliance", qa });
+    await say(brand.id, "qa", `${script.title}: ${qa.score.toFixed(1)}/10 ${qa.pass ? "aprobado" : "devuelto"}`, v.id);
+    const comp = await check(brand, v.id, script, copy);
+    await db.updateVideo(v.id, { compliance: comp });
+    await say(brand.id, "cumplimiento", comp.pass ? `${script.title}: cumple todas las reglas` : `${script.title}: ${comp.violations.length} problema(s)`, v.id);
+
+    if (qa.pass && comp.pass) {
+      const status = brand.autoApprove ? "approved" : "awaiting_approval";
+      await db.updateVideo(v.id, { status, feedback: null });
+      await say(brand.id, "director", brand.autoApprove ? `${script.title}: aprobado automáticamente` : `${script.title}: enviado a tu bandeja`, v.id);
+      return;
+    }
+    if (attempts >= brand.quality.maxAttempts + (initialFeedback ? 1 : 0)) {
+      await db.updateVideo(v.id, { status: "failed" });
+      await say(brand.id, "director", `${script.title}: no alcanzó el estándar tras ${attempts} intentos. Queda para revisión manual.`, v.id);
+      return;
+    }
+    feedback = [
+      ...(qa.pass ? [] : [`QA (${qa.score}/10): ${qa.issues.join("; ")}`, ...qa.fixes]),
+      ...comp.violations.map((x) => `Cumplimiento: ${x}`),
+    ].join("\n");
+    await say(brand.id, "director", `Devuelto al Guionista: ${feedback.split("\n")[0]}`, v.id);
+  }
+}
+
+/** Produce los videos de un día (idempotente: salta horarios que ya tienen video). */
+export async function produceDay(brandId: string, date: string) {
+  const brand = await db.getBrand(brandId);
+  console.log(`▶ ${brand.name} · ${date}`);
+
+  // 1) Primero, los que devolviste desde el dashboard
+  const rejected = await db.listVideos(brandId, { statuses: ["rejected"], since: new Date().toISOString() });
+  for (const v of rejected) {
+    await say(brandId, "director", `Rehaciendo con tu comentario: ${v.feedback ?? ""}`, v.id);
+    await makeVideo(brand, v, `Comentario del dueño de la marca: ${v.feedback ?? "mejorar"}`);
+  }
+
+  // 2) La parrilla del día
+  const dayStart = slotToUtc(date, "00:00", brand.timezone);
+  const dayEnd = slotToUtc(date, "23:59", brand.timezone);
+  const existing = await db.listVideos(brandId, { since: dayStart, until: dayEnd });
+  if (brand.slots.every((s) => existing.some((e) => e.slot === slotToUtc(date, s.time, brand.timezone)))) {
+    console.log("  La parrilla de ese día ya está completa");
+    return;
+  }
+  const recent = await db.listVideos(brandId, { since: new Date(Date.now() - 21 * 864e5).toISOString() });
+  const plan = await planDay(brand, date, recent);
+
+  for (const brief of plan) {
+    const slot = slotToUtc(date, brief.slot, brand.timezone);
+    if (existing.some((e) => e.slot === slot)) { console.log(`  ${brief.slot} ya existe, salto`); continue; }
+    const v = await db.createVideo({ brand_id: brandId, slot, format: brief.format, status: "research", brief });
+    try {
+      v.research = await research(brand, brief, v.id);
+      await db.updateVideo(v.id, { research: v.research });
+      await makeVideo(brand, v);
+    } catch (e) {
+      await db.updateVideo(v.id, { status: "failed", feedback: (e as Error).message.slice(0, 500) });
+      console.error(`  ✗ ${brief.slot}:`, (e as Error).message);
+    }
+  }
+  for (const r of ["investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento"] as const) {
+    await wait(brandId, r, "Esperando la próxima parrilla");
+  }
+  await db.setAgent(brandId, "director", { status: "libre", task: `Parrilla del ${date} lista`, progress: 100 });
+}

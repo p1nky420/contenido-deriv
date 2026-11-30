@@ -1,0 +1,49 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { ROOT } from "./env.js";
+import { db } from "./db.js";
+import { produceDay } from "./pipeline.js";
+import { publishDue } from "./agents/publicador.js";
+import { analyze } from "./agents/analista.js";
+import { ROLES, type Brand } from "./types.js";
+
+const [cmd, ...args] = process.argv.slice(2);
+const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
+
+function brandsFromDisk(): Brand[] {
+  const dir = resolve(ROOT, "brands");
+  return readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(resolve(dir, f), "utf8")));
+}
+
+function tomorrow(tz: string) {
+  const d = new Date(Date.now() + 864e5);
+  return d.toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD
+}
+
+async function main() {
+  const only = flag("brand");
+  const brands = brandsFromDisk().filter((b) => !only || b.id === only);
+  if (!brands.length) throw new Error("No hay marcas en brands/");
+
+  if (cmd === "seed") {
+    for (const b of brands) {
+      await db.upsertBrand(b);
+      for (const r of ROLES) await db.setAgent(b.id, r, { status: "libre", task: "Listo para trabajar", progress: 0 });
+      console.log(`✓ Marca ${b.name} y sus 9 agentes cargados`);
+    }
+  } else if (cmd === "produce") {
+    for (const b of brands) {
+      await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b }); // aplica cambios de brands/*.json
+      await produceDay(b.id, flag("date") ?? tomorrow(b.timezone));
+    }
+  } else if (cmd === "publish") {
+    for (const b of brands) await publishDue(await db.getBrand(b.id));
+  } else if (cmd === "analyze") {
+    for (const b of brands) console.log(await analyze(await db.getBrand(b.id)));
+  } else {
+    console.log("Uso: produce [--brand matfx] [--date 2026-12-01] | publish | analyze | seed");
+    process.exit(1);
+  }
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

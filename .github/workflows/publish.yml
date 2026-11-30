@@ -1,0 +1,28 @@
+name: Publicar aprobados
+
+on:
+  schedule:
+    # Justo después de cada horario de MatFx (07:00, 13:00, 20:00 Ecuador = 12:00, 18:00, 01:00 UTC).
+    # GitHub puede retrasar el cron unos minutos. Si cambias los horarios en brands/matfx.json, cambia esto también.
+    - cron: "2 12,18,1 * * *"
+  workflow_dispatch:
+
+concurrency: { group: publish, cancel-in-progress: false }
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --workspace apps/worker --include-workspace-root
+      - run: npm run publish

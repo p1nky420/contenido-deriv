@@ -1,0 +1,9 @@
+node_modules
+.next
+.env
+.env.local
+out
+.tmp
+*.mp4
+*.wav
+.vercel

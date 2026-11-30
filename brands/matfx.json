@@ -1,0 +1,66 @@
+{
+  "id": "matfx",
+  "name": "MatFx",
+  "language": "es-419",
+  "timezone": "America/Guayaquil",
+  "niche": "Trading educativo para principiantes en Latinoamérica: cuentas demo, índices sintéticos, Deriv Bot y gestión de riesgo.",
+  "audience": "Hombres y mujeres de 18 a 35 años en Latinoamérica que están empezando en trading y quieren aprender sin perder dinero.",
+  "voice": {
+    "persona": "Asistente de IA de alta gama, estilo mayordomo digital: preciso, calmado, seguro, con ironía sutil. Habla como un sistema que analiza datos: 'Análisis completado', 'Detecté', 'Mi recomendación'.",
+    "tts": {
+      "engine": "gemini",
+      "voice": "Charon",
+      "style": "Eres un asistente de inteligencia artificial de alta gama, estilo mayordomo digital: voz masculina grave, elegante, calmada y muy precisa, con dicción impecable y un toque de ironía sutil. Hablas en español latino neutro, con ritmo ágil de video corto y pausas breves antes de los datos clave. Di exactamente: "
+    }
+  },
+  "slots": [
+    { "time": "07:00", "format": "noticia", "description": "Noticia o dato del día del nicho, explicado en simple." },
+    { "time": "13:00", "format": "educativo", "description": "Concepto, error de principiante o gestión de riesgo." },
+    { "time": "20:00", "format": "herramienta", "description": "Deriv Bot, plataforma o herramienta: cómo funciona, qué evitar." }
+  ],
+  "visual": {
+    "bg": "#05070A",
+    "green": "#00E676",
+    "red": "#FF3B5C",
+    "gold": "#F5B300",
+    "handle": "@MatFx99",
+    "pill": "MatFx · Trading desde cero",
+    "disclaimer": "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo"
+  },
+  "cta": {
+    "keyword": "DEMO",
+    "spoken": "Comenta demo y te envío el enlace para abrir tu cuenta demo gratis.",
+    "link": "[TU_LINK_DE_AFILIADO_DERIV]",
+    "linkLabel": "Abre tu cuenta demo gratis"
+  },
+  "copy": {
+    "affiliateDisclosure": "MatFx · in partnership with Deriv.",
+    "riskWarning": "Contenido educativo, no es asesoría financiera. El trading con derivados implica alto riesgo de pérdida.",
+    "baseHashtags": ["#trading", "#tradingparaprincipiantes", "#shorts"]
+  },
+  "compliance": {
+    "rules": [
+      "Nunca prometer ganancias, ingresos, rentabilidad ni 'dinero fácil'.",
+      "Nunca mostrar ni inventar resultados personales de trading ('gané X').",
+      "Siempre presentar la cuenta demo como el primer paso recomendado.",
+      "El aviso de riesgo y la relación de afiliado deben aparecer en la descripción.",
+      "No usar el nombre Deriv como si fuéramos Deriv; somos afiliados.",
+      "No dar señales de compra/venta ni recomendaciones de inversión personalizadas.",
+      "Datos y noticias deben venir de las fuentes del Investigador; si no hay fuente, no se afirma."
+    ],
+    "bannedPatterns": ["gan(a|é|ar|aste) \\$?\\d", "dinero f[aá]cil", "ingresos? pasivos? garantizad", "sin riesgo", "100% seguro", "hazte rico", "se[ñn]al(es)? de (compra|venta)"]
+  },
+  "quality": {
+    "minScore": 8,
+    "maxAttempts": 2,
+    "rubric": [
+      "Gancho: los primeros 2 segundos generan curiosidad o tensión concreta.",
+      "Claridad: un principiante entiende la idea sin conocimientos previos.",
+      "Ritmo: ninguna escena se siente lenta; 30 a 50 segundos en total.",
+      "Precisión: los datos son correctos y coherentes con la investigación.",
+      "Marca: suena al asistente de IA de MatFx y usa su estilo visual.",
+      "CTA: cierra pidiendo comentar la palabra clave."
+    ]
+  },
+  "autoApprove": false
+}

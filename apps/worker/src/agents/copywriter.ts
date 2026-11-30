@@ -1,0 +1,38 @@
+import { askJSON } from "../llm.js";
+import { work } from "../office.js";
+import type { Brand, Copy, Research, Script } from "../types.js";
+
+/** Copywriter: títulos, descripciones y hashtags por red. Los avisos legales se agregan siempre por código. */
+export async function writeCopy(brand: Brand, script: Script, r: Research, videoId: string): Promise<Copy> {
+  return work(brand.id, "copywriter", `Copy para: ${script.title}`, async () => {
+    const voice = script.scenes.map((s) => s.voice).join(" ");
+    const { data } = await askJSON<{ ytTitle: string; hook: string; hashtags: string[]; tiktok: string; pinned: string }>({
+      system: `Eres el Copywriter de ${brand.name}. Escribes títulos y textos que generan clics sin engañar ni prometer ganancias.
+Reglas:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}`,
+      prompt: `Guion del Short: "${voice}"
+Tema: ${r.topic}
+Devuelve SOLO JSON:
+{"ytTitle":"título YouTube, máx 70 caracteres, palabra clave al inicio","hook":"2 líneas de descripción con la palabra clave","hashtags":["5 hashtags del tema"],"tiktok":"caption corto con gancho, máx 150 caracteres","pinned":"comentario fijado que invite a comentar"}`,
+      mock: {
+        ytTitle: "Volatility 75 explicado: el índice que nunca duerme 📉",
+        hook: "Qué es Volatility 75, por qué se mueve tan fuerte y cómo practicarlo sin arriesgar dinero.",
+        hashtags: ["#volatility75", "#indicessinteticos", "#cuentademo", "#gestionderiesgo", "#deriv"],
+        tiktok: "Este índice nunca duerme y se mueve al 75% 😳 ¿Lo conocías?",
+        pinned: "¿Ya probaste V75 en demo? Comenta DEMO y te paso el link 👇",
+      },
+    });
+    const tags = Array.from(new Set([...data.hashtags, ...brand.copy.baseHashtags])).slice(0, 8);
+    const legal = `${brand.copy.affiliateDisclosure} ${brand.copy.riskWarning}`;
+    const link = `👉 ${brand.cta.linkLabel}: ${brand.cta.link}`;
+    return {
+      youtube: {
+        title: data.ytTitle.slice(0, 95),
+        description: `${data.hook}\n${link}\n\n${legal}\n\n${tags.join(" ")}`,
+        tags: tags.map((t) => t.replace(/^#/, "")),
+      },
+      tiktok: { caption: `${data.tiktok} Comenta ${brand.cta.keyword} 👇 ${legal} ${tags.join(" ")}`.slice(0, 2200) },
+      instagram: { caption: `${data.hook}\n\nComenta ${brand.cta.keyword} y te envío el link por DM.\n\n${legal}\n\n${tags.join(" ")}` },
+      pinnedComment: data.pinned,
+    };
+  }, videoId);
+}

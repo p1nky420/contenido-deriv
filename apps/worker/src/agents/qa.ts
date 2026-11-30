@@ -1,0 +1,43 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, readdirSync, mkdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { askJSON } from "../llm.js";
+import { work } from "../office.js";
+import type { Brand, QA, Script } from "../types.js";
+
+/** Control de calidad: mira frames reales del video + el guion y puntúa contra la rúbrica de la marca. */
+export async function review(brand: Brand, videoId: string, script: Script, file: string, seconds: number): Promise<QA> {
+  return work(brand.id, "qa", `Revisando: ${script.title}`, async () => {
+    // Chequeos duros (no dependen de la IA)
+    const hard: string[] = [];
+    if (seconds < 20) hard.push(`Muy corto (${seconds.toFixed(0)} s, mínimo 20)`);
+    if (seconds > 60) hard.push(`Muy largo (${seconds.toFixed(0)} s, máximo 60)`);
+    if (script.scenes[script.scenes.length - 1]?.type !== "cta") hard.push("Falta la escena final de CTA");
+
+    // 6 frames repartidos en el video para que la IA los vea
+    const dir = resolve(dirname(file), "frames");
+    mkdirSync(dir, { recursive: true });
+    const every = Math.max(1, seconds / 6);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-vf", `fps=1/${every.toFixed(2)},scale=360:-1`, "-frames:v", "6", resolve(dir, "f%02d.jpg")]);
+    const images = readdirSync(dir).filter((f) => f.endsWith(".jpg")).sort()
+      .map((f) => ({ mimeType: "image/jpeg", data: readFileSync(resolve(dir, f)).toString("base64") }));
+
+    const { data } = await askJSON<{ score: number; issues: string[]; fixes: string[] }>({
+      temperature: 0.2,
+      images,
+      system: `Eres el jefe de Control de Calidad de ${brand.name}. Eres exigente: un 8 es bueno, un 10 es excepcional. No regalas puntos.`,
+      prompt: `Revisa este Short. Tienes ${images.length} frames del video en orden y el guion.
+Guion (voz por escena):
+${script.scenes.map((s, i) => `${i + 1}. [${s.type}] ${s.voice}`).join("\n")}
+Duración: ${seconds.toFixed(0)} s.
+
+Rúbrica:\n${brand.quality.rubric.map((r) => "- " + r).join("\n")}
+Revisa también en los frames: textos cortados o encimados, legibilidad, que se vea el aviso de riesgo.
+
+Devuelve SOLO JSON: {"score": número 0-10 con un decimal, "issues": ["problemas concretos"], "fixes": ["instrucciones concretas para el Guionista"]}`,
+      mock: { score: 8.7, issues: ["La escena 4 se siente algo larga"], fixes: ["Acortar la voz de la escena 4 a una frase"] },
+    });
+    const score = hard.length ? Math.min(data.score, 6) : data.score;
+    return { score, issues: [...hard, ...data.issues], fixes: data.fixes, pass: score >= brand.quality.minScore };
+  }, videoId);
+}
