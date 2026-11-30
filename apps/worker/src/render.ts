@@ -8,38 +8,69 @@ import { tts } from "./llm.js";
 import type { Brand, Scene } from "./types.js";
 
 const FPS = 30;
-const PAD = 0.35; // silencio al final de cada escena (s)
 
 function seconds(wav: string) {
   return Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", wav]).toString().trim());
 }
 
-/** Genera la voz de cada escena y devuelve las escenas con sus duraciones en frames. */
+/** Silencios del audio (punto medio de cada pausa, en segundos). */
+function silences(wav: string): number[] {
+  let log = "";
+  try {
+    log = execFileSync("ffmpeg", ["-v", "info", "-i", wav, "-af", "silencedetect=noise=-32dB:d=0.12", "-f", "null", "-"], { stdio: ["ignore", "pipe", "pipe"] }).toString();
+  } catch (e: any) { log = String(e.stderr ?? ""); }
+  const out: number[] = [];
+  let start: number | null = null;
+  for (const line of log.split("\n")) {
+    const a = line.match(/silence_start: ([\d.]+)/);
+    const b = line.match(/silence_end: ([\d.]+)/);
+    if (a) start = Number(a[1]);
+    if (b && start !== null) { out.push((start + Number(b[1])) / 2); start = null; }
+  }
+  return out;
+}
+
+/**
+ * Genera la voz de TODO el guion en una sola llamada (ahorra cuota) y la corta en escenas
+ * usando las pausas reales entre frases. Devuelve las escenas con sus duraciones en frames.
+ */
 export async function voiceOver(brand: Brand, scenes: Scene[], workDir: string, onScene?: (i: number) => Promise<void>) {
   mkdirSync(workDir, { recursive: true });
-  const parts: string[] = [];
-  const timed: Scene[] = [];
-  for (let i = 0; i < scenes.length; i++) {
-    const sc = scenes[i];
-    const raw = resolve(workDir, `s${i}.wav`);
-    if (env.mockLlm || brand.voice.tts.engine === "silent") {
-      const est = Math.max(2, sc.voice.split(/\s+/).length * 0.38); // ~2.6 palabras/s
-      execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", est.toFixed(2), raw]);
-    } else {
-      await tts(sc.voice, brand.voice.tts.style, brand.voice.tts.voice, raw);
-    }
-    const sec = seconds(raw);
-    const frames = Math.round((sec + PAD) * FPS);
-    const padded = resolve(workDir, `p${i}.wav`);
-    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", raw, "-af", `apad=whole_dur=${frames / FPS}`, "-ar", "44100", "-ac", "1", padded]);
-    parts.push(padded);
-    timed.push({ ...sc, speechFrames: Math.round(sec * FPS), frames });
-    await onScene?.(i);
+  const full = resolve(workDir, "full.wav");
+  if (env.mockLlm || brand.voice.tts.engine === "silent") {
+    const est = scenes.reduce((a, sc) => a + Math.max(2, sc.voice.split(/\s+/).length * 0.38) + 0.4, 0);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", est.toFixed(2), full]);
+  } else {
+    // Párrafos separados para que la voz haga una pausa clara entre escenas
+    await tts(scenes.map((sc) => sc.voice.trim()).join("\n\n"), brand.voice.tts.style, brand.voice.tts.voice, full);
   }
-  const list = resolve(workDir, "list.txt");
-  writeFileSync(list, parts.map((p) => `file '${p}'`).join("\n"));
+  await onScene?.(scenes.length - 1);
+  const total = seconds(full);
+
+  // Dónde "debería" terminar cada escena según su largo, ajustado a la pausa real más cercana
+  const weights = scenes.map((sc) => sc.voice.length + 8);
+  const sum = weights.reduce((a, b) => a + b, 0);
+  const pauses = silences(full);
+  const cuts: number[] = [];
+  let acc = 0;
+  for (let i = 0; i < scenes.length - 1; i++) {
+    acc += weights[i];
+    const expected = (acc / sum) * total;
+    const prev = cuts[i - 1] ?? 0;
+    const near = pauses.filter((p) => p > prev + 0.6 && Math.abs(p - expected) < 3.5)
+      .sort((a, b) => Math.abs(a - expected) - Math.abs(b - expected))[0];
+    cuts.push(near ?? expected);
+  }
+  const bounds = [0, ...cuts, total];
+
+  // El audio queda continuo (sin cortes ni silencios insertados): solo cambian los visuales en cada corte.
+  const timed: Scene[] = scenes.map((sc, i) => {
+    const sec = Math.max(0.5, bounds[i + 1] - bounds[i]);
+    const frames = Math.round(sec * FPS) + (i === scenes.length - 1 ? Math.round(0.6 * FPS) : 0);
+    return { ...sc, speechFrames: Math.round(sec * FPS), frames };
+  });
   const voice = resolve(workDir, "voice.wav");
-  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-af", "loudnorm=I=-14:TP=-1.5", "-ar", "44100", voice]);
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", full, "-af", "apad=pad_dur=0.6,loudnorm=I=-14:TP=-1.5", "-ar", "44100", "-ac", "1", voice]);
   return { scenes: timed, voice };
 }
 

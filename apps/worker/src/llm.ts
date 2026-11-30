@@ -9,22 +9,36 @@ const API = "https://generativelanguage.googleapis.com/v1beta/models";
  * para esta key. Así la fábrica no se rompe cuando Google cambia de versión.
  */
 const resolved: Record<string, string> = {};
-async function pickModel(kind: "text" | "tts"): Promise<string> {
-  if (resolved[kind]) return resolved[kind];
+const candidates: Record<string, string[]> = {};
+const exhausted = new Set<string>();
+
+async function listModels(kind: "text" | "tts"): Promise<string[]> {
+  if (candidates[kind]) return candidates[kind];
   const res = await fetch(`${API}?pageSize=200`, { headers: { "x-goog-api-key": env.geminiKey } });
   if (!res.ok) throw new Error(`No pude listar modelos de Gemini (${res.status}): ${(await res.text()).slice(0, 300)}`);
   const models: { name: string; supportedGenerationMethods?: string[] }[] = (await res.json()).models ?? [];
   const ver = (n: string) => Number((n.match(/gemini-(\d+(?:\.\d+)?)/) ?? [])[1] ?? 0);
-  const ok = models
+  candidates[kind] = models
     .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => n.includes("flash") && !/lite|live|image|embedding|exp|thinking/.test(n))
+    .filter((n) => n.includes("flash") && !/live|image|embedding|exp|thinking/.test(n))
     .filter((n) => (kind === "tts" ? n.includes("tts") : !n.includes("tts") && !n.includes("audio")))
-    .sort((a, b) => ver(b) - ver(a) || a.length - b.length);
-  if (!ok.length) throw new Error(`Tu key de Gemini no tiene ningún modelo ${kind === "tts" ? "de voz (TTS)" : "flash"} disponible`);
-  resolved[kind] = ok[0];
-  console.log(`  Gemini: usando ${ok[0]} para ${kind === "tts" ? "voz" : "texto"}`);
-  return ok[0];
+    // primero los más nuevos; "lite" al final (sirven de respaldo cuando se acaba la cuota del principal)
+    .sort((a, b) => Number(a.includes("lite")) - Number(b.includes("lite")) || ver(b) - ver(a) || a.length - b.length);
+  return candidates[kind];
+}
+
+/** Siguiente modelo disponible que no haya agotado su cuota hoy. */
+async function pickModel(kind: "text" | "tts"): Promise<string> {
+  const next = (await listModels(kind)).find((m) => !exhausted.has(m));
+  if (!next) {
+    throw new Error(kind === "tts"
+      ? "Se acabó la cuota gratis de voz (TTS) de Gemini por hoy. Activa la facturación en aistudio.google.com o espera a mañana."
+      : "Se acabó la cuota gratis de Gemini por hoy. Activa la facturación en aistudio.google.com o espera a mañana.");
+  }
+  resolved[kind] = next;
+  console.log(`  Gemini: usando ${next} para ${kind === "tts" ? "voz" : "texto"}`);
+  return next;
 }
 
 type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
@@ -41,12 +55,29 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
     });
     if (res.ok) return res.json();
     const text = await res.text();
-    if (res.status === 404 && !resolved[kind]) {
-      // Modelo retirado o inexistente para esta key: busca el más nuevo y reintenta
+    if (res.status === 404) {
+      // Modelo retirado o inexistente para esta key: pasa al siguiente disponible
+      exhausted.add(model);
       model = await pickModel(kind);
       continue;
     }
-    if ((res.status === 429 || res.status >= 500) && attempt < 5) {
+    if (res.status === 429) {
+      // Google dice cuánto esperar. Poco (límite por minuto): espera. Mucho (límite diario): cambia de modelo.
+      const delay = Number((text.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) ?? [])[1] ?? 0);
+      const daily = /per ?day|PerDay/i.test(text) || delay > 90 || attempt >= 3;
+      if (!daily) {
+        const wait = Math.max(delay, 15);
+        console.warn(`  Gemini 429 (${model}), espero ${wait}s`);
+        await new Promise((r) => setTimeout(r, wait * 1000));
+        continue;
+      }
+      console.warn(`  Cuota agotada en ${model}, pruebo otro modelo`);
+      exhausted.add(model);
+      model = await pickModel(kind);
+      attempt = -1;
+      continue;
+    }
+    if (res.status >= 500 && attempt < 4) {
       const wait = Math.min(60, 10 * 2 ** attempt);
       console.warn(`  Gemini ${res.status}, reintento en ${wait}s`);
       await new Promise((r) => setTimeout(r, wait * 1000));
