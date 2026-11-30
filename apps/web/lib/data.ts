@@ -87,7 +87,7 @@ export async function getState(brandId?: string): Promise<State> {
   const { data: brandsData, error } = await c.from("brands").select("id,name,config");
   if (error) throw new Error(error.message);
   const b = brandsData.find((x) => x.id === brandId) ?? brandsData[0];
-  if (!b) throw new Error("No hay marcas: corre 'npm run seed -w apps/worker'");
+  if (!b) throw new Error("Supabase conectado, pero aún no hay marcas. Corre en GitHub: Actions → Producir videos (agentes) → Run workflow");
   const [agents, videos, logs] = await Promise.all([
     c.from("agents").select("role,status,task,progress,updated_at").eq("brand_id", b.id),
     c.from("videos").select("id,slot,format,status,attempts,feedback,script,copy,qa,compliance,published,video_path")
