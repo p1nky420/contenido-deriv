@@ -31,7 +31,44 @@ function window() {
   return { since: new Date(now - 36 * 3600e3).toISOString(), until: new Date(now + 60 * 3600e3).toISOString() };
 }
 
+const DEMO = !LOCAL && !process.env.SUPABASE_URL;
+
+/** Datos de ejemplo mientras no conectes Supabase. */
+function demoState(): State {
+  const at = (h: number) => new Date(Date.now() + h * 3600e3).toISOString();
+  const agents: Agent[] = [
+    ["director", "trabajando", "Armando la parrilla de mañana", 70], ["investigador", "trabajando", "Buscando noticias del día sobre índices sintéticos", 45],
+    ["guionista", "trabajando", "Escribiendo: La regla del 1%", 55], ["copywriter", "libre", "Copy de hoy terminado", 100],
+    ["editor", "trabajando", "Renderizando: Volatility 75 explicado", 82], ["qa", "revisando", "Puntuando el render v2", 30],
+    ["cumplimiento", "esperando", "Espera el render para revisar avisos", 0], ["publicador", "libre", "07:00 publicado", 33],
+    ["analista", "revisando", "Midiendo la retención del video de las 07:00", 60],
+  ].map(([role, status, task, progress]) => ({ role: role as string, status: status as string, task: `(demo) ${task}`, progress: progress as number }));
+  const v = (id: string, h: number, format: string, status: string, title: string, score?: number): VideoRow => ({
+    id, slot: at(h), format, status, attempts: 1, script: { title, scenes: [] },
+    copy: { youtube: { title, description: "MODO DEMO: conecta Supabase para ver tus videos reales." }, tiktok: { caption: "" } },
+    qa: score ? { score, issues: [], pass: true } : null, compliance: score ? { pass: true, violations: [] } : null,
+  });
+  return {
+    brand: { id: "matfx", name: "MatFx (demo)", timezone: "America/Guayaquil" },
+    brands: [{ id: "matfx", name: "MatFx (demo)" }],
+    agents,
+    videos: [
+      v("00000000-0000-0000-0000-000000000001", -6, "noticia", "published", "Volatility 75: qué es y por qué se mueve así", 9.0),
+      v("00000000-0000-0000-0000-000000000002", 4, "educativo", "editing", "La regla del 1%: cómo sobrevive tu cuenta"),
+      v("00000000-0000-0000-0000-000000000003", 8, "herramienta", "awaiting_approval", "3 errores que revientan tu cuenta demo", 9.1),
+      v("00000000-0000-0000-0000-000000000004", 20, "noticia", "research", "El índice que más se movió esta semana"),
+    ],
+    logs: [
+      { agent: "editor", message: "(demo) Render v2 al 82%", created_at: at(-0.1) },
+      { agent: "cumplimiento", message: "(demo) 20:00 cumple las reglas, enviado a tu bandeja", created_at: at(-0.4) },
+      { agent: "qa", message: "(demo) 20:00 aprobado con 9.1/10", created_at: at(-0.5) },
+      { agent: "publicador", message: "(demo) Publicado en YouTube, TikTok e IG", created_at: at(-6) },
+    ],
+  };
+}
+
 export async function getState(brandId?: string): Promise<State> {
+  if (DEMO) return demoState();
   const { since, until } = window();
   if (LOCAL) {
     const d = existsSync(LOCAL_DB) ? JSON.parse(readFileSync(LOCAL_DB, "utf8")) : { brands: {}, agents: {}, videos: [], logs: [] };
@@ -68,6 +105,7 @@ export async function getState(brandId?: string): Promise<State> {
 
 /** Aprobar o devolver un video. Solo desde la bandeja (estado awaiting_approval o failed). */
 export async function decide(id: string, action: "approve" | "reject", feedback?: string) {
+  if (DEMO) throw new Error("Modo demo: conecta Supabase para aprobar videos reales");
   const status = action === "approve" ? "approved" : "rejected";
   const fb = action === "reject" ? (feedback || "Mejorar el video").slice(0, 1000) : null;
   if (LOCAL) {
@@ -88,6 +126,7 @@ export async function decide(id: string, action: "approve" | "reject", feedback?
 
 /** URL temporal para ver el video (Supabase) o ruta local en modo prueba. */
 export async function mediaUrl(id: string): Promise<{ url?: string; localFile?: string }> {
+  if (DEMO) return {};
   if (LOCAL) {
     const d = JSON.parse(readFileSync(LOCAL_DB, "utf8"));
     const v = d.videos.find((x: any) => x.id === id);
