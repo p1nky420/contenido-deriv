@@ -2,26 +2,50 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { env } from "./env.js";
 
-// Keys de Google AI Studio empiezan con "AIza"; las de Vertex AI (modo express) con "AQ.".
-const vertex = () => env.geminiKey.startsWith("AQ.");
-const API = () => vertex()
-  ? "https://aiplatform.googleapis.com/v1/publishers/google/models"
-  : "https://generativelanguage.googleapis.com/v1beta/models";
+const API = "https://generativelanguage.googleapis.com/v1beta/models";
+
+/**
+ * Elige el modelo: usa el configurado y, si Google lo retiró (404), busca el más nuevo disponible
+ * para esta key. Así la fábrica no se rompe cuando Google cambia de versión.
+ */
+const resolved: Record<string, string> = {};
+async function pickModel(kind: "text" | "tts"): Promise<string> {
+  if (resolved[kind]) return resolved[kind];
+  const res = await fetch(`${API}?pageSize=200`, { headers: { "x-goog-api-key": env.geminiKey } });
+  if (!res.ok) throw new Error(`No pude listar modelos de Gemini (${res.status}): ${(await res.text()).slice(0, 300)}`);
+  const models: { name: string; supportedGenerationMethods?: string[] }[] = (await res.json()).models ?? [];
+  const ver = (n: string) => Number((n.match(/gemini-(\d+(?:\.\d+)?)/) ?? [])[1] ?? 0);
+  const ok = models
+    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+    .map((m) => m.name.replace(/^models\//, ""))
+    .filter((n) => n.includes("flash") && !/lite|live|image|embedding|exp|thinking/.test(n))
+    .filter((n) => (kind === "tts" ? n.includes("tts") : !n.includes("tts") && !n.includes("audio")))
+    .sort((a, b) => ver(b) - ver(a) || a.length - b.length);
+  if (!ok.length) throw new Error(`Tu key de Gemini no tiene ningún modelo ${kind === "tts" ? "de voz (TTS)" : "flash"} disponible`);
+  resolved[kind] = ok[0];
+  console.log(`  Gemini: usando ${ok[0]} para ${kind === "tts" ? "voz" : "texto"}`);
+  return ok[0];
+}
 
 type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 
-async function call(model: string, body: unknown): Promise<any> {
+async function call(kind: "text" | "tts", body: unknown): Promise<any> {
   if (!env.geminiKey) throw new Error("Falta GEMINI_API_KEY (o usa MOCK_LLM=1)");
+  let model = resolved[kind] ?? (kind === "tts" ? env.geminiTtsModel : env.geminiModel);
   // Reintentos con espera: el plan gratis limita pedidos por minuto
   for (let attempt = 0; ; attempt++) {
-    const url = `${API()}/${model}:generateContent${vertex() ? `?key=${encodeURIComponent(env.geminiKey)}` : ""}`;
-    const res = await fetch(url, {
+    const res = await fetch(`${API}/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
       body: JSON.stringify(body),
     });
     if (res.ok) return res.json();
     const text = await res.text();
+    if (res.status === 404 && !resolved[kind]) {
+      // Modelo retirado o inexistente para esta key: busca el más nuevo y reintenta
+      model = await pickModel(kind);
+      continue;
+    }
     if ((res.status === 429 || res.status >= 500) && attempt < 5) {
       const wait = Math.min(60, 10 * 2 ** attempt);
       console.warn(`  Gemini ${res.status}, reintento en ${wait}s`);
@@ -59,11 +83,11 @@ export async function askJSON<T>(opts: {
     contents: [{ role: "user", parts }],
     generationConfig: { temperature: opts.temperature ?? 0.8 },
   };
-  if (opts.search) body.tools = [vertex() ? { googleSearch: {} } : { google_search: {} }];
+  if (opts.search) body.tools = [{ google_search: {} }];
   else body.generationConfig.responseMimeType = "application/json";
 
   for (let tries = 0; ; tries++) {
-    const out = await call(env.geminiModel, body);
+    const out = await call("text", body);
     const cand = out.candidates?.[0];
     const text = (cand?.content?.parts ?? []).map((p: Part) => p.text ?? "").join("");
     const sources = (cand?.groundingMetadata?.groundingChunks ?? [])
@@ -79,7 +103,7 @@ export async function askJSON<T>(opts: {
 
 /** Texto a voz con Gemini TTS → WAV 44.1 kHz mono. */
 export async function tts(text: string, style: string, voice: string, outWav: string) {
-  const out = await call(env.geminiTtsModel, {
+  const out = await call("tts", {
     contents: [{ role: "user", parts: [{ text: style + text }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
