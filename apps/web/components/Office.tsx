@@ -32,6 +32,7 @@ const COLUMNS: { name: string; statuses: string[] }[] = [
 /** Convierte errores técnicos en algo legible. */
 function friendly(msg?: string | null) {
   if (!msg) return "Falló sin detalle.";
+  if (/503|UNAVAILABLE|saturado|high demand/i.test(msg)) return "Gemini estaba saturado en ese momento (no es tu cuota). Se reintenta solo.";
   if (/429|RESOURCE_EXHAUSTED|cuota/i.test(msg)) return "Se acabó la cuota de Gemini (IA). Se reinicia cada día, o activa la facturación en AI Studio.";
   if (/403|PERMISSION|API key/i.test(msg)) return "La key de Gemini no tiene permiso. Revisa GEMINI_API_KEY en GitHub.";
   return msg.slice(0, 220);

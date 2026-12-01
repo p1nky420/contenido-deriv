@@ -89,11 +89,23 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
       attempt = -1;
       continue;
     }
-    if (res.status >= 500 && attempt < 4) {
-      const wait = Math.min(60, 10 * 2 ** attempt);
-      console.warn(`  Gemini ${res.status}, reintento en ${wait}s`);
-      await new Promise((r) => setTimeout(r, wait * 1000));
-      continue;
+    if (res.status >= 500) {
+      // Google saturado (503) o falla temporal: 2 reintentos con espera y luego otro modelo
+      if (attempt < 2) {
+        const wait = 15 * (attempt + 1);
+        console.warn(`  Gemini ${res.status} (${model}), reintento en ${wait}s`);
+        await new Promise((r) => setTimeout(r, wait * 1000));
+        continue;
+      }
+      console.warn(`  ${model} sigue saturado, pruebo otro modelo`);
+      exhausted.add(model);
+      try {
+        model = await pickModel(kind);
+        attempt = -1;
+        continue;
+      } catch {
+        throw new Error(`Gemini saturado (${res.status}) en todos los modelos disponibles. Se reintenta en la próxima corrida.`);
+      }
     }
     throw new Error(`Gemini ${res.status}: ${text.slice(0, 500)}`);
   }

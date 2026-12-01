@@ -85,7 +85,13 @@ export async function produceDay(brandId: string, date: string): Promise<number>
     return failures;
   }
   const recent = await db.listVideos(brandId, { since: new Date(Date.now() - 21 * 864e5).toISOString() });
-  const plan = await planDay(brand, date, recent);
+  let plan: Awaited<ReturnType<typeof planDay>>;
+  try {
+    plan = await planDay(brand, date, recent);
+  } catch (e) {
+    await say(brandId, "director", `No pude planificar con IA (${(e as Error).message.slice(0, 80)}). Uso la parrilla base de la marca.`);
+    plan = brand.slots.map((s) => ({ slot: s.time, format: s.format, angle: s.description, why: "parrilla base" }));
+  }
 
   for (const brief of plan) {
     const slot = slotToUtc(date, brief.slot, brand.timezone);
