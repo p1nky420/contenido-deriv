@@ -34,7 +34,8 @@ async function main() {
   } else if (cmd === "produce") {
     for (const b of brands) {
       await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b }); // aplica cambios de brands/*.json
-      await produceDay(b.id, flag("date") ?? tomorrow(b.timezone));
+      const failed = await produceDay(b.id, flag("date") ?? tomorrow(b.timezone));
+      if (failed) process.exitCode = 1; // GitHub marca la corrida en rojo si algún video falló
     }
   } else if (cmd === "publish") {
     for (const b of brands) await publishDue(await db.getBrand(b.id));

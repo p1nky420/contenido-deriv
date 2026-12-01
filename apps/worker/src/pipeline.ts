@@ -58,7 +58,8 @@ async function makeVideo(brand: Brand, v: Video, initialFeedback?: string | null
 }
 
 /** Produce los videos de un día (idempotente: salta horarios que ya tienen video). */
-export async function produceDay(brandId: string, date: string) {
+export async function produceDay(brandId: string, date: string): Promise<number> {
+  let failures = 0;
   const brand = await db.getBrand(brandId);
   console.log(`▶ ${brand.name} · ${date}`);
 
@@ -75,7 +76,7 @@ export async function produceDay(brandId: string, date: string) {
   const existing = await db.listVideos(brandId, { since: dayStart, until: dayEnd });
   if (brand.slots.every((s) => existing.some((e) => e.slot === slotToUtc(date, s.time, brand.timezone)))) {
     console.log("  La parrilla de ese día ya está completa");
-    return;
+    return failures;
   }
   const recent = await db.listVideos(brandId, { since: new Date(Date.now() - 21 * 864e5).toISOString() });
   const plan = await planDay(brand, date, recent);
@@ -91,10 +92,12 @@ export async function produceDay(brandId: string, date: string) {
     } catch (e) {
       await db.updateVideo(v.id, { status: "failed", feedback: (e as Error).message.slice(0, 500) });
       console.error(`  ✗ ${brief.slot}:`, (e as Error).message);
+      failures++;
     }
   }
   for (const r of ["investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento"] as const) {
     await wait(brandId, r, "Esperando la próxima parrilla");
   }
-  await db.setAgent(brandId, "director", { status: "libre", task: `Parrilla del ${date} lista`, progress: 100 });
+  await db.setAgent(brandId, "director", { status: failures ? "error" : "libre", task: failures ? `${failures} video(s) fallaron el ${date}` : `Parrilla del ${date} lista`, progress: 100 });
+  return failures;
 }
