@@ -62,6 +62,12 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
     });
     if (res.ok) return res.json();
     const text = await res.text();
+    if (res.status === 400 && /JSON mode is not enabled|response_mime_type|responseMimeType/i.test(text) && (body as any).generationConfig?.responseMimeType) {
+      // Este modelo no tiene modo JSON: se pide el JSON en el texto (extractJson lo encuentra igual)
+      delete (body as any).generationConfig.responseMimeType;
+      console.warn(`  ${model} no tiene modo JSON: lo pido en el texto`);
+      continue;
+    }
     if (res.status === 400 && /Developer instruction is not enabled|system_instruction|systemInstruction/i.test(text) && (body as any).systemInstruction) {
       // Este modelo no acepta instrucciones de sistema: van al inicio del mensaje
       const b = body as any;
