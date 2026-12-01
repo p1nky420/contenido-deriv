@@ -64,11 +64,34 @@ export async function produceDay(brandId: string, date: string): Promise<number>
   const brand = await db.getBrand(brandId);
   console.log(`▶ ${brand.name} · ${date}`);
 
-  // 1) Primero, los que devolviste desde el dashboard
+  // 0) Videos atascados a medias por una corrida que se cayó (solo corre una producción a la vez,
+  //    así que todo lo que esté "en proceso" al empezar quedó colgado): vuelven a la fila
+  const WORKING = ["idea", "research", "script", "copy", "editing", "qa", "compliance"];
+  const stuck = await db.listVideos(brandId, { statuses: WORKING, since: new Date().toISOString() });
+  for (const v of stuck) {
+    if (v.research) {
+      await db.updateVideo(v.id, { status: "rejected", feedback: v.feedback ?? "Retomar el video que quedó a medias" });
+      v.status = "rejected";
+    } else {
+      await db.updateVideo(v.id, { status: "failed", video_path: null });
+    }
+    await say(brandId, "director", `Retomo un video que quedó a medias (${v.status === "rejected" ? "se rehace" : "se reintenta"})`, v.id);
+  }
+
+  // 1) Primero, los que devolviste desde el dashboard (y los atascados con investigación)
   const rejected = await db.listVideos(brandId, { statuses: ["rejected"], since: new Date().toISOString() });
   for (const v of rejected) {
-    await say(brandId, "director", `Rehaciendo con tu comentario: ${v.feedback ?? ""}`, v.id);
-    await makeVideo(brand, v, `Comentario del dueño de la marca: ${v.feedback ?? "mejorar"}`);
+    const comentario = v.feedback ?? "mejorar";
+    await say(brandId, "director", `Rehaciendo con tu comentario: ${comentario}`, v.id);
+    try {
+      await makeVideo(brand, v, `Comentario del dueño de la marca: ${comentario}`);
+    } catch (e) {
+      // Si falla, vuelve a "devuelto" con el mismo comentario: la próxima corrida lo reintenta
+      await db.updateVideo(v.id, { status: "rejected", feedback: comentario });
+      console.error(`  ✗ rehacer ${v.id}:`, (e as Error).message);
+      console.log(`::error title=Rehacer video::${(e as Error).message.replace(/\s+/g, " ").slice(0, 400)}`);
+      failures++;
+    }
   }
 
   // 2) La parrilla del día
