@@ -149,6 +149,43 @@ function extractJson(text: string): any {
   return JSON.parse(raw.slice(start, end + 1));
 }
 
+/** Groq (gratis, API compatible con OpenAI): texto y búsqueda web con groq/compound. */
+async function groqJSON(system: string, prompt: string, search: boolean, temperature: number): Promise<string> {
+  const model = search ? env.groqSearchModel : env.groqModel;
+  for (let attempt = 0; ; attempt++) {
+    let res: Response;
+    try {
+      res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.groqKey}` },
+        body: JSON.stringify({
+          model, temperature,
+          messages: [
+            { role: "system", content: system + "\n\nResponde SOLO con JSON válido, sin texto adicional." },
+            { role: "user", content: prompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(120_000),
+      });
+    } catch (e) {
+      if (attempt < 2) { await new Promise((r) => setTimeout(r, 15_000)); continue; }
+      throw new Error(`Groq sin respuesta: ${(e as Error).message}`);
+    }
+    if (res.ok) {
+      const out = await res.json();
+      return out.choices?.[0]?.message?.content ?? "";
+    }
+    const text = await res.text();
+    if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+      const wait = Number(res.headers.get("retry-after")) || 15 * (attempt + 1);
+      console.warn(`  Groq ${res.status} (${model}), reintento en ${wait}s`);
+      await new Promise((r) => setTimeout(r, Math.min(wait, 90) * 1000));
+      continue;
+    }
+    throw new Error(`Groq ${res.status}: ${text.slice(0, 300)}`);
+  }
+}
+
 /**
  * Pide JSON a Gemini. Con `search: true` usa Google Search (grounding) y devuelve las fuentes.
  * Con MOCK_LLM=1 devuelve `mock` sin llamar a nada.
@@ -162,6 +199,19 @@ export async function askJSON<T>(opts: {
   temperature?: number;
 }): Promise<{ data: T; sources: { title: string; url: string }[] }> {
   if (env.mockLlm) return { data: structuredClone(opts.mock), sources: [] };
+
+  // Texto sin imágenes: Groq si hay key (más cuota gratis). Si Groq falla, se sigue con Gemini.
+  if (env.groqKey && !opts.images?.length) {
+    try {
+      for (let tries = 0; tries < 2; tries++) {
+        const text = await groqJSON(opts.system, opts.prompt, Boolean(opts.search), opts.temperature ?? 0.8);
+        try { return { data: extractJson(text) as T, sources: [] }; } catch { /* reintenta una vez */ }
+      }
+      throw new Error("Groq no devolvió JSON válido");
+    } catch (e) {
+      console.warn(`  Groq falló (${(e as Error).message.slice(0, 120)}), uso Gemini`);
+    }
+  }
   const parts: Part[] = [{ text: opts.prompt }, ...(opts.images ?? []).map((i) => ({ inlineData: i }))];
   const body: any = {
     systemInstruction: { parts: [{ text: opts.system }] },

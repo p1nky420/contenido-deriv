@@ -8,8 +8,9 @@
   "voice": {
     "persona": "Asistente de IA de alta gama, estilo mayordomo digital: preciso, calmado, seguro, con ironía sutil. Habla como un sistema que analiza datos: 'Análisis completado', 'Detecté', 'Mi recomendación'.",
     "tts": {
-      "engine": "gemini",
-      "voice": "Charon",
+      "engine": "edge",
+      "voice": "es-MX-JorgeNeural",
+      "rate": "+8%",
       "style": ""
     }
   },

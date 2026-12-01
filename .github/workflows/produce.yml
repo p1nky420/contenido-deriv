@@ -16,6 +16,10 @@ on:
         description: "Prueba sin Supabase: IA y voz reales, los videos se descargan como artefacto"
         type: boolean
         default: false
+      simulado:
+        description: "Solo probar voz y render (textos de ejemplo, no gasta cuota de IA). Usar junto con prueba"
+        type: boolean
+        default: false
 
 concurrency: { group: produce, cancel-in-progress: false }
 
@@ -27,6 +31,7 @@ jobs:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,10 +43,13 @@ jobs:
           curl -sL -o ~/.fonts/Montserrat.ttf "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
           fc-cache -f
       - run: npm ci
+      - name: Voz gratis (edge-tts)
+        run: pipx install edge-tts || pip install --break-system-packages edge-tts
       - name: Modo prueba (sin Supabase)
         if: ${{ inputs.prueba }}
         run: |
           echo "DRY_RUN=1" >> $GITHUB_ENV
+          if [ "${{ inputs.simulado }}" = "true" ]; then echo "MOCK_LLM=1" >> $GITHUB_ENV; fi
           DRY_RUN=1 npm run seed -w apps/worker
       - run: npm run produce -- ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
       - name: Descargar videos de prueba

@@ -17,7 +17,7 @@ export type Brand = {
   timezone: string;
   niche: string;
   audience: string;
-  voice: { persona: string; tts: { engine: "gemini" | "silent"; voice: string; style: string } };
+  voice: { persona: string; tts: { engine: "edge" | "gemini" | "silent"; voice: string; style: string; rate?: string } };
   slots: { time: string; format: string; description: string }[];
   visual: Record<string, string>;
   cta: { keyword: string; spoken: string; link: string; linkLabel: string };

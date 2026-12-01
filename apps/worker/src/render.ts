@@ -37,7 +37,8 @@ function silences(wav: string): number[] {
 export async function voiceOver(brand: Brand, scenes: Scene[], workDir: string, onScene?: (i: number) => Promise<void>) {
   mkdirSync(workDir, { recursive: true });
   const full = resolve(workDir, "full.wav");
-  if (env.mockLlm || brand.voice.tts.engine === "silent") {
+  // En modo simulado la voz es silencio, salvo con Edge (gratis y sin cuota): así se prueba la voz real
+  if (brand.voice.tts.engine === "silent" || (env.mockLlm && brand.voice.tts.engine !== "edge")) {
     const est = scenes.reduce((a, sc) => a + Math.max(2, sc.voice.split(/\s+/).length * 0.38) + 0.4, 0);
     execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", est.toFixed(2), full]);
   } else {
