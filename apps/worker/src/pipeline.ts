@@ -47,6 +47,7 @@ async function makeVideo(brand: Brand, v: Video, initialFeedback?: string | null
     if (attempts >= brand.quality.maxAttempts + (initialFeedback ? 1 : 0)) {
       await db.updateVideo(v.id, { status: "failed" });
       await say(brand.id, "director", `${script.title}: no alcanzó el estándar tras ${attempts} intentos. Queda para revisión manual.`, v.id);
+      console.log(`::warning title=Calidad ${script.title}::QA ${qa.score}/10. ${[...qa.issues, ...comp.violations].join(" | ").slice(0, 400)}`);
       return;
     }
     feedback = [
@@ -113,6 +114,8 @@ export async function produceDay(brandId: string, date: string): Promise<number>
     } catch (e) {
       await db.updateVideo(v.id, { status: "failed", feedback: (e as Error).message.slice(0, 500) });
       console.error(`  ✗ ${brief.slot}:`, (e as Error).message);
+      // Aparece resumido en la página de la corrida en GitHub (sección Annotations)
+      console.log(`::error title=Video ${date} ${brief.slot}::${(e as Error).message.replace(/\s+/g, " ").slice(0, 400)}`);
       failures++;
     }
   }

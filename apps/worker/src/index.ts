@@ -55,4 +55,8 @@ async function main() {
   }
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  console.log(`::error title=La fábrica se detuvo::${String(e?.message ?? e).replace(/\s+/g, " ").slice(0, 400)}`);
+  process.exit(1);
+});
