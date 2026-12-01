@@ -25,7 +25,7 @@ Personaje de la voz: ${brand.voice.persona}
 Audiencia: ${brand.audience}
 Reglas que nunca rompes:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}
 Estándar de calidad:\n${brand.quality.rubric.map((x) => "- " + x).join("\n")}`,
-      prompt: `Escribe el guion de un Short de 30 a 40 segundos: MÁXIMO 85 palabras habladas en total (cuenta las palabras antes de responder).
+      prompt: `Escribe el guion de un Short de 30 a 40 segundos: ENTRE 80 y 100 palabras habladas en total (cuenta las palabras antes de responder).
 Formato: ${brief.format}. Tema: ${r.topic}
 Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
@@ -38,6 +38,9 @@ Reglas del guion:
 - La última es "cta" con keyword "${brand.cta.keyword}" y su voz termina con: "${brand.cta.spoken}"
 - En "voice" escribe los números con letras ("veinte por ciento", no "20%"). Frases cortas.
 - Los textos en pantalla (title, accent, items) son cortos: máximo 6 palabras.
+- "accent" CONTINÚA la frase de "title" y nunca repite sus palabras (title "Arriesga" + accent "solo el 1%", NO title "Práctica" + accent "práctica").
+- Los textos en pantalla son copy final para el público: NUNCA nombres de colores, notas de diseño, corchetes ni marcadores (nada de "ROJO", "AZUL", "[dato]").
+- Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo.
 - Usa escenas visuales variadas; no repitas el mismo tipo seguido.
 
 Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"...","highlight":["..."], ...campos}]}`,

@@ -71,7 +71,10 @@
       "sin riesgo",
       "100% seguro",
       "hazte rico",
-      "se[ñn]al(es)? de (compra|venta)"
+      "se[ñn]al(es)? de (compra|venta)",
+      "cero riesgo",
+      "libre de riesgo",
+      "garantizad"
     ]
   },
   "quality": {
@@ -80,7 +83,7 @@
     "rubric": [
       "Gancho: los primeros 2 segundos generan curiosidad o tensión concreta.",
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
-      "Ritmo: ninguna escena se siente lenta; 30 a 50 segundos en total.",
+      "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",
       "Marca: suena al asistente de IA de MatFx y usa su estilo visual.",
       "CTA: cierra pidiendo comentar la palabra clave."

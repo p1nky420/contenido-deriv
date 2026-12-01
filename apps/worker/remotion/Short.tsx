@@ -75,15 +75,17 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
     <div style={{ position: "absolute", bottom: 440, width: "100%", padding: "0 80px", boxSizing: "border-box", textAlign: "center",
       fontFamily: T.sans, fontWeight: 900, fontSize: 66, lineHeight: 1.15, textTransform: "uppercase", color: T.white,
       textShadow: "0 6px 24px rgba(0,0,0,0.9)" }}>
-      {chunk.map((w, i) => {
-        const gi = chunkStart + i;
-        const active = gi === idx;
-        const color = hl.includes(clean(w)) ? T.green : active ? T.gold : T.white;
-        return (
-          <span key={gi} style={{ color, opacity: gi <= idx ? 1 : 0.35, display: "inline-block", margin: "0 12px",
-            transform: active ? "scale(1.06)" : "none" }}>{w}</span>
-        );
-      })}
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 22, rowGap: 6 }}>
+        {chunk.map((w, i) => {
+          const gi = chunkStart + i;
+          const active = gi === idx;
+          const color = hl.includes(clean(w)) ? T.green : active ? T.gold : T.white;
+          return (
+            <span key={gi} style={{ color, opacity: gi <= idx ? 1 : 0.35, display: "inline-block",
+              transform: active ? "scale(1.06)" : "none" }}>{w}</span>
+          );
+        })}
+      </div>
     </div>
   );
 };
@@ -96,7 +98,7 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px)` }}>
-        <div style={{ position: "absolute", top: 280, left: 60, right: 60, height: 1020 }}>
+        <div style={{ position: "absolute", top: 300, left: 60, right: 60, height: 1000 }}>
           <C scene={scene} />
         </div>
       </AbsoluteFill>
