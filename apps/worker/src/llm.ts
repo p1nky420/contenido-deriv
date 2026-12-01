@@ -62,6 +62,15 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
     });
     if (res.ok) return res.json();
     const text = await res.text();
+    if (res.status === 400 && /Developer instruction is not enabled|system_instruction|systemInstruction/i.test(text) && (body as any).systemInstruction) {
+      // Este modelo no acepta instrucciones de sistema: van al inicio del mensaje
+      const b = body as any;
+      const sys = b.systemInstruction.parts.map((p: Part) => p.text).join("\n");
+      delete b.systemInstruction;
+      b.contents[0].parts[0].text = `INSTRUCCIONES DE TU ROL:\n${sys}\n\nTAREA:\n${b.contents[0].parts[0].text}`;
+      console.warn(`  ${model} no acepta instrucciones de sistema: las paso en el mensaje`);
+      continue;
+    }
     if (res.status === 404) {
       // Modelo retirado o inexistente para esta key: pasa al siguiente disponible
       exhausted.add(model);

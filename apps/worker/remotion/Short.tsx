@@ -72,8 +72,8 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
   const hl = (scene.highlight ?? []).map((h) => h.toLowerCase());
   const clean = (w: string) => w.toLowerCase().replace(/[.,!?¿¡:;…"]/g, "");
   return (
-    <div style={{ position: "absolute", bottom: 380, width: "100%", padding: "0 70px", textAlign: "center",
-      fontFamily: T.sans, fontWeight: 900, fontSize: 74, lineHeight: 1.1, textTransform: "uppercase", color: T.white,
+    <div style={{ position: "absolute", bottom: 440, width: "100%", padding: "0 80px", boxSizing: "border-box", textAlign: "center",
+      fontFamily: T.sans, fontWeight: 900, fontSize: 66, lineHeight: 1.15, textTransform: "uppercase", color: T.white,
       textShadow: "0 6px 24px rgba(0,0,0,0.9)" }}>
       {chunk.map((w, i) => {
         const gi = chunkStart + i;
@@ -96,7 +96,7 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px)` }}>
-        <div style={{ position: "absolute", top: 290, left: 60, right: 60, height: 1120 }}>
+        <div style={{ position: "absolute", top: 280, left: 60, right: 60, height: 1020 }}>
           <C scene={scene} />
         </div>
       </AbsoluteFill>

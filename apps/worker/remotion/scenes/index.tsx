@@ -205,7 +205,7 @@ const Gauge: React.FC<P> = ({ scene }) => {
           stroke={T.white} strokeWidth={14} strokeLinecap="round" />
         <circle cx={cx} cy={cy} r={26} fill={T.white} />
         <text x={cx - R} y={cy + 60} fill={T.muted} fontFamily="DejaVu Sans Mono" fontSize={30}>SEGURO</text>
-        <text x={cx + R - 150} y={cy + 60} fill={T.muted} fontFamily="DejaVu Sans Mono" fontSize={30}>QUIEBRA</text>
+        <text x={cx + R - 200} y={cy + 60} fill={T.muted} fontFamily="DejaVu Sans Mono" fontSize={30}>ALTO RIESGO</text>
       </svg>
       <div style={{ fontFamily: T.sans, fontWeight: 900, fontSize: 130, color: T.green, opacity: s }}>{scene.value ?? "1–2%"}</div>
     </div>

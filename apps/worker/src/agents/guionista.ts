@@ -25,7 +25,7 @@ Personaje de la voz: ${brand.voice.persona}
 Audiencia: ${brand.audience}
 Reglas que nunca rompes:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}
 Estándar de calidad:\n${brand.quality.rubric.map((x) => "- " + x).join("\n")}`,
-      prompt: `Escribe el guion de un Short de 30 a 45 segundos (unas 90-120 palabras habladas en total).
+      prompt: `Escribe el guion de un Short de 30 a 40 segundos: MÁXIMO 85 palabras habladas en total (cuenta las palabras antes de responder).
 Formato: ${brief.format}. Tema: ${r.topic}
 Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
@@ -34,7 +34,7 @@ ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}
 Escenas disponibles:${SCENE_CATALOG}
 
 Reglas del guion:
-- 5 a 7 escenas. La primera es el gancho (hook, stat o text) y debe atrapar en 2 segundos.
+- 5 a 6 escenas. La primera es el gancho (hook, stat o text) y debe atrapar en 2 segundos.
 - La última es "cta" con keyword "${brand.cta.keyword}" y su voz termina con: "${brand.cta.spoken}"
 - En "voice" escribe los números con letras ("veinte por ciento", no "20%"). Frases cortas.
 - Los textos en pantalla (title, accent, items) son cortos: máximo 6 palabras.

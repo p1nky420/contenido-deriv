@@ -77,7 +77,8 @@ export function Office() {
   const working = state.agents.filter((a) => a.status === "trabajando" || a.status === "revisando").length;
   const published = state.videos.filter((v) => v.status === "published").length;
   const pending = state.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path);
-  const broken = state.videos.filter((v) => v.status === "failed" && !v.video_path);
+  const broken = state.videos.filter((v) => v.status === "failed" && !v.video_path
+    && !state.videos.some((o) => o.id !== v.id && o.slot === v.slot && o.video_path));
   const sel = state.agents.find((a) => a.role === selected);
 
   return (
