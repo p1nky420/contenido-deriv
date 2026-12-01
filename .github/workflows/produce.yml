@@ -2,9 +2,11 @@ name: Producir videos (agentes)
 
 on:
   schedule:
-    # 02:00 Ecuador: produce los 3 videos de MAÑANA (te deja todo el día para aprobarlos).
-    # 10:00 y 16:00 Ecuador: rehace los que devolviste desde el dashboard.
-    - cron: "0 7,15,21 * * *"
+    # 03:30 Ecuador (justo después de que se reinicia la cuota gratis de Gemini, 00:00 hora de California):
+    #   rescata los horarios fallidos de hoy y produce los 3 videos de MAÑANA.
+    # 10:00 y 16:00 Ecuador: rehace lo que devolviste desde el dashboard y reintenta lo fallido.
+    - cron: "30 8 * * *"
+    - cron: "0 15,21 * * *"
   workflow_dispatch:
     inputs:
       date:

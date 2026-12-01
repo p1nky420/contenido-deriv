@@ -49,7 +49,7 @@ Repo → Settings → Secrets and variables → Actions → agrega:
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY` (+ los de YouTube del paso 6).
 
 Horarios (en `.github/workflows/`):
-- **produce.yml**: 02:00 Ecuador produce los 3 videos de **mañana** (tienes todo el día para aprobar). A las 10:00 y 16:00 rehace los que devolviste.
+- **produce.yml**: 03:30 Ecuador (después del reinicio de la cuota gratis de Gemini) rescata los fallidos de hoy y produce los 3 videos de **mañana**. A las 10:00 y 16:00 rehace lo que devolviste y reintenta lo fallido.
 - **publish.yml**: justo después de las 07:00, 13:00 y 20:00 publica lo aprobado.
 - **analyze.yml**: 00:00 mide resultados y deja aprendizajes al Director.
 
