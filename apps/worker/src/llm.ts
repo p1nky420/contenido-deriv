@@ -172,7 +172,8 @@ export async function askJSON<T>(opts: {
 /** Texto a voz con Gemini TTS → WAV 44.1 kHz mono. */
 export async function tts(text: string, style: string, voice: string, outWav: string) {
   const out = await call("tts", {
-    contents: [{ role: "user", parts: [{ text: style + text }] }],
+    // Formato "Instrucción: texto". La instrucción va en una sola línea corta para que no se lea en voz alta.
+    contents: [{ role: "user", parts: [{ text: style ? `${style.trim().replace(/[:.\s]+$/, "")}:\n${text}` : text }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },

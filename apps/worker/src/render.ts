@@ -42,7 +42,16 @@ export async function voiceOver(brand: Brand, scenes: Scene[], workDir: string, 
     execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", est.toFixed(2), full]);
   } else {
     // Párrafos separados para que la voz haga una pausa clara entre escenas
-    await tts(scenes.map((sc) => sc.voice.trim()).join("\n\n"), brand.voice.tts.style, brand.voice.tts.voice, full);
+    const script = scenes.map((sc) => sc.voice.trim()).join("\n\n");
+    await tts(script, brand.voice.tts.style, brand.voice.tts.voice, full);
+    // Control: si el audio dura mucho más de lo que se tarda en decir el guion, la voz leyó la instrucción
+    // de estilo. En ese caso se repite sin instrucción.
+    const words = script.split(/\s+/).length;
+    const expected = words / 2.4; // ~2.4 palabras por segundo
+    if (brand.voice.tts.style && seconds(full) > expected * 1.3 + 3) {
+      console.warn(`  La voz duró ${seconds(full).toFixed(0)} s para ${words} palabras (esperado ~${expected.toFixed(0)} s): repito sin instrucción de estilo`);
+      await tts(script, "", brand.voice.tts.voice, full);
+    }
   }
   await onScene?.(scenes.length - 1);
   const total = seconds(full);
