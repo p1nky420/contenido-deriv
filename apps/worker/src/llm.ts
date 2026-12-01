@@ -55,11 +55,26 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
   let model = resolved[kind] ?? (kind === "tts" ? env.geminiTtsModel : env.geminiModel);
   // Reintentos con espera: el plan gratis limita pedidos por minuto
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${API}/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
-      body: JSON.stringify(body),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${API}/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.geminiKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(150_000), // si Google no responde en 2.5 min, se corta y se reintenta
+      });
+    } catch (e) {
+      // Falla de red o Google que no responde: se trata igual que un servidor saturado
+      if (attempt < 2) {
+        const wait = 20 * (attempt + 1);
+        console.warn(`  Sin respuesta de Gemini (${(e as Error).message}), reintento en ${wait}s`);
+        await new Promise((r) => setTimeout(r, wait * 1000));
+        continue;
+      }
+      exhausted.add(model);
+      try { model = await pickModel(kind); attempt = -1; continue; }
+      catch { throw new Error(`Gemini no responde (red o saturación). Se reintenta en la próxima corrida.`); }
+    }
     if (res.ok) return res.json();
     const text = await res.text();
     if (res.status === 400 && /JSON mode is not enabled|response_mime_type|responseMimeType/i.test(text) && (body as any).generationConfig?.responseMimeType) {
