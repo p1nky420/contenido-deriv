@@ -22,7 +22,7 @@ export async function review(brand: Brand, videoId: string, script: Script, file
     const images = readdirSync(dir).filter((f) => f.endsWith(".jpg")).sort()
       .map((f) => ({ mimeType: "image/jpeg", data: readFileSync(resolve(dir, f)).toString("base64") }));
 
-    const { data } = await askJSON<{ score: number; issues: string[]; fixes: string[] }>({
+    const { data } = await askJSON<{ score: number; issues: string[]; fixes: string[]; violations: string[] }>({
       temperature: 0.2,
       images,
       system: `Eres el jefe de Control de Calidad de ${brand.name}. Eres exigente: un 8 es bueno, un 10 es excepcional. No regalas puntos.`,
@@ -34,10 +34,13 @@ Duración: ${seconds.toFixed(0)} s.
 Rúbrica:\n${brand.quality.rubric.map((r) => "- " + r).join("\n")}
 Revisa también en los frames: textos cortados o encimados, legibilidad, que se vea el aviso de riesgo.
 
-Devuelve SOLO JSON: {"score": número 0-10 con un decimal, "issues": ["problemas concretos"], "fixes": ["instrucciones concretas para el Guionista"]}`,
-      mock: { score: 8.7, issues: ["La escena 4 se siente algo larga"], fixes: ["Acortar la voz de la escena 4 a una frase"] },
+Además, revisa estas reglas de la marca (para el equipo de Cumplimiento):
+${brand.compliance.rules.map((r) => "- " + r).join("\n")}
+
+Devuelve SOLO JSON: {"score": número 0-10 con un decimal, "issues": ["problemas concretos"], "fixes": ["instrucciones concretas para el Guionista"], "violations": ["regla rota y el texto exacto que la rompe; vacío si cumple todo"]}`,
+      mock: { score: 8.7, issues: ["La escena 4 se siente algo larga"], fixes: ["Acortar la voz de la escena 4 a una frase"], violations: [] },
     });
     const score = hard.length ? Math.min(data.score, 6) : data.score;
-    return { score, issues: [...hard, ...data.issues], fixes: data.fixes, pass: score >= brand.quality.minScore };
+    return { score, issues: [...hard, ...(data.issues ?? [])], fixes: data.fixes ?? [], pass: score >= brand.quality.minScore, violations: data.violations ?? [] };
   }, videoId);
 }

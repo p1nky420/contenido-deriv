@@ -38,7 +38,7 @@ export type Copy = {
   instagram: { caption: string };
   pinnedComment: string;
 };
-export type QA = { score: number; issues: string[]; fixes: string[]; pass: boolean };
+export type QA = { score: number; issues: string[]; fixes: string[]; pass: boolean; violations?: string[] };
 export type Compliance = { pass: boolean; violations: string[] };
 
 export type Video = {

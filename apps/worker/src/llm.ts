@@ -21,10 +21,11 @@ async function listModels(kind: "text" | "tts"): Promise<string[]> {
   candidates[kind] = models
     .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => n.includes("flash") && !/live|image|embedding|exp|thinking/.test(n))
+    .filter((n) => n.startsWith("gemini") && !/live|image|banana|embedding|exp|thinking|omni|decision|genie/.test(n))
     .filter((n) => (kind === "tts" ? n.includes("tts") : !n.includes("tts") && !n.includes("audio")))
-    // primero los más nuevos; "lite" al final (sirven de respaldo cuando se acaba la cuota del principal)
+    // el preferido primero (si la marca lo fija), luego los más nuevos; "lite" al final como respaldo
     .sort((a, b) => Number(a.includes("lite")) - Number(b.includes("lite")) || ver(b) - ver(a) || a.length - b.length);
+  console.log(`  Modelos ${kind} disponibles: ${candidates[kind].join(", ") || "(ninguno)"}`);
   return candidates[kind];
 }
 
@@ -43,7 +44,13 @@ async function pickModel(kind: "text" | "tts"): Promise<string> {
 
 type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
 
+const lastCall: Record<string, number> = {};
+const GAP = { text: Number(process.env.GEMINI_GAP_MS ?? 13000), tts: Number(process.env.GEMINI_TTS_GAP_MS ?? 21000) };
+
 async function call(kind: "text" | "tts", body: unknown): Promise<any> {
+  const since = Date.now() - (lastCall[kind] ?? 0);
+  if (since < GAP[kind]) await new Promise((r) => setTimeout(r, GAP[kind] - since));
+  lastCall[kind] = Date.now();
   if (!env.geminiKey) throw new Error("Falta GEMINI_API_KEY (o usa MOCK_LLM=1)");
   let model = resolved[kind] ?? (kind === "tts" ? env.geminiTtsModel : env.geminiModel);
   // Reintentos con espera: el plan gratis limita pedidos por minuto
@@ -64,14 +71,15 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
     if (res.status === 429) {
       // Google dice cuánto esperar. Poco (límite por minuto): espera. Mucho (límite diario): cambia de modelo.
       const delay = Number((text.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) ?? [])[1] ?? 0);
-      const daily = /per ?day|PerDay/i.test(text) || delay > 90 || attempt >= 3;
+      const zero = /limit:\s*0\b/.test(text);
+      const daily = zero || /per ?day|PerDay/i.test(text) || delay > 90 || attempt >= 3;
       if (!daily) {
         const wait = Math.max(delay, 15);
         console.warn(`  Gemini 429 (${model}), espero ${wait}s`);
         await new Promise((r) => setTimeout(r, wait * 1000));
         continue;
       }
-      console.warn(`  Cuota agotada en ${model}, pruebo otro modelo`);
+      console.warn(zero ? `  ${model} no tiene cuota gratis, pruebo otro modelo` : `  Cuota del día agotada en ${model}, pruebo otro modelo`);
       exhausted.add(model);
       model = await pickModel(kind);
       attempt = -1;
@@ -118,7 +126,20 @@ export async function askJSON<T>(opts: {
   else body.generationConfig.responseMimeType = "application/json";
 
   for (let tries = 0; ; tries++) {
-    const out = await call("text", body);
+    let out: any;
+    try {
+      out = await call("text", body);
+    } catch (e) {
+      // Si el plan no permite la búsqueda en Google, se sigue sin ella (y sin inventar datos)
+      if (body.tools && /\b40[03]\b|google_search|grounding|tool/i.test((e as Error).message)) {
+        console.warn("  Búsqueda en Google no disponible en este plan: sigo sin búsqueda");
+        delete body.tools;
+        body.generationConfig.responseMimeType = "application/json";
+        body.contents[0].parts[0].text += "\n\nNo tienes acceso a internet ahora: usa solo conocimiento general estable y verificable. No incluyas cifras, fechas ni noticias recientes.";
+        continue;
+      }
+      throw e;
+    }
     const cand = out.candidates?.[0];
     const text = (cand?.content?.parts ?? []).map((p: Part) => p.text ?? "").join("");
     const sources = (cand?.groundingMetadata?.groundingChunks ?? [])
