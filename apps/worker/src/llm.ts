@@ -68,6 +68,10 @@ async function call(kind: "text" | "tts", body: unknown): Promise<any> {
       model = await pickModel(kind);
       continue;
     }
+    if (res.status === 429 && (body as any).tools) {
+      // Con búsqueda en Google el límite puede ser de la búsqueda, no del modelo: no descartamos el modelo
+      throw new Error(`SEARCH_LIMIT ${text.slice(0, 200)}`);
+    }
     if (res.status === 429) {
       // Google dice cuánto esperar. Poco (límite por minuto): espera. Mucho (límite diario): cambia de modelo.
       const delay = Number((text.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) ?? [])[1] ?? 0);
@@ -131,7 +135,7 @@ export async function askJSON<T>(opts: {
       out = await call("text", body);
     } catch (e) {
       // Si el plan no permite la búsqueda en Google, se sigue sin ella (y sin inventar datos)
-      if (body.tools && /\b40[03]\b|google_search|grounding|tool/i.test((e as Error).message)) {
+      if (body.tools && /SEARCH_LIMIT|\b40[03]\b|google_search|grounding|tool/i.test((e as Error).message)) {
         console.warn("  Búsqueda en Google no disponible en este plan: sigo sin búsqueda");
         delete body.tools;
         body.generationConfig.responseMimeType = "application/json";
