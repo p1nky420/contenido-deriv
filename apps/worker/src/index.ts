@@ -15,6 +15,10 @@ function brandsFromDisk(): Brand[] {
   return readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(resolve(dir, f), "utf8")));
 }
 
+function today(tz: string) {
+  return new Date().toLocaleDateString("en-CA", { timeZone: tz });
+}
+
 function tomorrow(tz: string) {
   const d = new Date(Date.now() + 864e5);
   return d.toLocaleDateString("en-CA", { timeZone: tz }); // YYYY-MM-DD
@@ -34,8 +38,12 @@ async function main() {
   } else if (cmd === "produce") {
     for (const b of brands) {
       await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b }); // aplica cambios de brands/*.json
-      const failed = await produceDay(b.id, flag("date") ?? tomorrow(b.timezone));
-      if (failed) process.exitCode = 1; // GitHub marca la corrida en rojo si algún video falló
+      // Sin --date: rescata lo pendiente de hoy (horarios que aún no pasan) y produce mañana
+      const dates = flag("date") ? [flag("date")!] : [today(b.timezone), tomorrow(b.timezone)];
+      for (const d of dates) {
+        const failed = await produceDay(b.id, d);
+        if (failed) process.exitCode = 1; // GitHub marca la corrida en rojo si algún video falló
+      }
     }
   } else if (cmd === "publish") {
     for (const b of brands) await publishDue(await db.getBrand(b.id));

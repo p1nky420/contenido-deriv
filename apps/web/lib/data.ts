@@ -112,14 +112,16 @@ export async function decide(id: string, action: "approve" | "reject", feedback?
     const d = JSON.parse(readFileSync(LOCAL_DB, "utf8"));
     const v = d.videos.find((x: any) => x.id === id);
     if (!v || !["awaiting_approval", "failed"].includes(v.status)) throw new Error("Este video no está esperando aprobación");
+    if (action === "approve" && !v.video_path) throw new Error("Este horario no tiene video: falló antes de renderizarse.");
     Object.assign(v, { status, feedback: fb });
     d.logs.push({ brandId: v.brand_id, agent: "director", message: action === "approve" ? "Aprobado por ti" : `Devuelto por ti: ${fb}`, videoId: id, at: new Date().toISOString() });
     writeFileSync(LOCAL_DB, JSON.stringify(d, null, 2));
     return;
   }
   const c = sb();
-  const { data: v } = await c.from("videos").select("brand_id,status").eq("id", id).single();
+  const { data: v } = await c.from("videos").select("brand_id,status,video_path").eq("id", id).single();
   if (!v || !["awaiting_approval", "failed"].includes(v.status)) throw new Error("Este video no está esperando aprobación");
+  if (action === "approve" && !v.video_path) throw new Error("Este horario no tiene video: falló antes de renderizarse. Se reintenta solo en la próxima corrida.");
   await c.from("videos").update({ status, feedback: fb, updated_at: new Date().toISOString() }).eq("id", id);
   await c.from("logs").insert({ brand_id: v.brand_id, video_id: id, agent: "director", message: action === "approve" ? "Aprobado por ti" : `Devuelto por ti: ${fb}` });
 }

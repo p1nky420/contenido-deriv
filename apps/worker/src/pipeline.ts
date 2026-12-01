@@ -73,8 +73,14 @@ export async function produceDay(brandId: string, date: string): Promise<number>
   // 2) La parrilla del día
   const dayStart = slotToUtc(date, "00:00", brand.timezone);
   const dayEnd = slotToUtc(date, "23:59", brand.timezone);
-  const existing = await db.listVideos(brandId, { since: dayStart, until: dayEnd });
-  if (brand.slots.every((s) => existing.some((e) => e.slot === slotToUtc(date, s.time, brand.timezone)))) {
+  const all = await db.listVideos(brandId, { since: dayStart, until: dayEnd });
+  // Los que fallaron sin llegar a tener video (cuota, error de red...) se reintentan
+  const retry = all.filter((v) => v.status === "failed" && !v.video_path);
+  const existing = all.filter((v) => !retry.includes(v));
+  if (brand.slots.every((s) => {
+    const slot = slotToUtc(date, s.time, brand.timezone);
+    return existing.some((e) => e.slot === slot) || Date.parse(slot) < Date.now() + 45 * 60e3;
+  })) {
     console.log("  La parrilla de ese día ya está completa");
     return failures;
   }
@@ -84,7 +90,16 @@ export async function produceDay(brandId: string, date: string): Promise<number>
   for (const brief of plan) {
     const slot = slotToUtc(date, brief.slot, brand.timezone);
     if (existing.some((e) => e.slot === slot)) { console.log(`  ${brief.slot} ya existe, salto`); continue; }
-    const v = await db.createVideo({ brand_id: brandId, slot, format: brief.format, status: "research", brief });
+    if (Date.parse(slot) < Date.now() + 45 * 60e3) { console.log(`  ${brief.slot} ya pasó o está muy cerca, salto`); continue; }
+    const old = retry.find((r) => r.slot === slot);
+    let v: Video;
+    if (old) {
+      await db.updateVideo(old.id, { status: "research", brief, format: brief.format, feedback: null, attempts: 0 });
+      v = { ...old, status: "research", brief, format: brief.format, attempts: 0 };
+      await say(brandId, "director", `Reintentando el horario ${brief.slot}`, v.id);
+    } else {
+      v = await db.createVideo({ brand_id: brandId, slot, format: brief.format, status: "research", brief });
+    }
     try {
       v.research = await research(brand, brief, v.id);
       await db.updateVideo(v.id, { research: v.research });

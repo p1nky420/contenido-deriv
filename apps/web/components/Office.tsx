@@ -29,8 +29,16 @@ const COLUMNS: { name: string; statuses: string[] }[] = [
   { name: "Aprobación", statuses: ["awaiting_approval", "failed", "rejected"] },
   { name: "Publicado", statuses: ["approved", "publishing", "published"] },
 ];
+/** Convierte errores técnicos en algo legible. */
+function friendly(msg?: string | null) {
+  if (!msg) return "Falló sin detalle.";
+  if (/429|RESOURCE_EXHAUSTED|cuota/i.test(msg)) return "Se acabó la cuota de Gemini (IA). Se reinicia cada día, o activa la facturación en AI Studio.";
+  if (/403|PERMISSION|API key/i.test(msg)) return "La key de Gemini no tiene permiso. Revisa GEMINI_API_KEY en GitHub.";
+  return msg.slice(0, 220);
+}
+
 const BADGE: Record<string, string> = {
-  failed: "Revisión manual", rejected: "Rehaciendo", approved: "Programado", publishing: "Subiendo", published: "Publicado",
+  failed: "Falló", rejected: "Rehaciendo", approved: "Programado", publishing: "Subiendo", published: "Publicado",
 };
 
 export function Office() {
@@ -67,7 +75,8 @@ export function Office() {
   const today = new Date().toLocaleDateString("es-EC", { timeZone: tz, weekday: "long", day: "numeric", month: "short" });
   const working = state.agents.filter((a) => a.status === "trabajando" || a.status === "revisando").length;
   const published = state.videos.filter((v) => v.status === "published").length;
-  const pending = state.videos.filter((v) => v.status === "awaiting_approval" || v.status === "failed");
+  const pending = state.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path);
+  const broken = state.videos.filter((v) => v.status === "failed" && !v.video_path);
   const sel = state.agents.find((a) => a.role === selected);
 
   return (
@@ -163,6 +172,19 @@ export function Office() {
           <h2 className="font-display text-lg font-bold">Bandeja de aprobación</h2>
           {pending.length ? pending.map((v) => <Approval key={v.id} v={v} fmt={(iso) => `${fmtDay(iso)} ${fmtTime(iso)}`} onDone={load} />)
             : <div className="rounded-2xl border border-line bg-panel p-5 text-sm text-muted">Nada por aprobar. Los agentes te avisan aquí cuando un video pase calidad y cumplimiento.</div>}
+
+          {!!broken.length && (
+            <div className="flex flex-col gap-2 rounded-2xl border border-bad/50 bg-bad/5 p-4">
+              <div className="font-display font-bold text-bad">{broken.length} horario(s) sin video</div>
+              {broken.map((v) => (
+                <div key={v.id} className="text-[13px] text-soft">
+                  <span className="font-mono text-muted">{fmtDay(v.slot)} {fmtTime(v.slot)} · {v.format}</span>
+                  <p className="mt-1 break-words text-bad/90">{friendly(v.feedback)}</p>
+                </div>
+              ))}
+              <p className="text-xs text-muted">Se reintentan solos en la próxima corrida (o lanza el workflow a mano en GitHub).</p>
+            </div>
+          )}
 
           <h2 className="mt-1.5 font-display text-lg font-bold">Feed en vivo</h2>
           <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-[#0b0f11] px-4 py-3.5 font-mono text-xs leading-relaxed">
