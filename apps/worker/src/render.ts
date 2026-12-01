@@ -41,6 +41,20 @@ export async function voiceOver(brand: Brand, scenes: Scene[], workDir: string, 
   if (brand.voice.tts.engine === "silent" || (env.mockLlm && brand.voice.tts.engine !== "edge")) {
     const est = scenes.reduce((a, sc) => a + Math.max(2, sc.voice.split(/\s+/).length * 0.38) + 0.4, 0);
     execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", est.toFixed(2), full]);
+  } else if (brand.voice.tts.engine === "edge") {
+    // Voz gratis de Microsoft (edge-tts). Solo lee el guion, sin instrucciones.
+    const mp3 = full + ".mp3";
+    const script = scenes.map((sc) => sc.voice.trim()).join("\n\n");
+    for (let i = 0; ; i++) {
+      try {
+        execFileSync("edge-tts", ["--voice", brand.voice.tts.voice, `--rate=${brand.voice.tts.rate ?? "+0%"}`, "--text", script, "--write-media", mp3], { stdio: "pipe", timeout: 120_000 });
+        break;
+      } catch (e: any) {
+        if (i >= 2) throw new Error(`Edge TTS falló: ${String(e.stderr ?? e.message).slice(0, 200)}`);
+        await new Promise((r) => setTimeout(r, 10_000));
+      }
+    }
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", mp3, "-ar", "44100", "-ac", "1", full]);
   } else {
     // Párrafos separados para que la voz haga una pausa clara entre escenas
     const script = scenes.map((sc) => sc.voice.trim()).join("\n\n");
