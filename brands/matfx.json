@@ -10,7 +10,7 @@
     "tts": {
       "engine": "gemini",
       "voice": "Charon",
-      "style": "Say in a calm, deep, confident and elegant voice, like a sophisticated AI assistant, in Latin American Spanish"
+      "style": ""
     }
   },
   "slots": [

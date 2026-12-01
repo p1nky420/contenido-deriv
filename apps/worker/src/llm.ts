@@ -203,7 +203,9 @@ export async function askJSON<T>(opts: {
 export async function tts(text: string, style: string, voice: string, outWav: string) {
   const out = await call("tts", {
     // Formato "Instrucción: texto". La instrucción va en una sola línea corta para que no se lea en voz alta.
-    contents: [{ role: "user", parts: [{ text: style ? `${style.trim().replace(/[:.\s]+$/, "")}:\n${text}` : text }] }],
+    // Solo el guion. Cualquier instrucción de estilo se lee en voz alta en los modelos de voz gratis,
+    // así que el estilo se controla eligiendo la voz (brands/*.json > voice.tts.voice), no con texto.
+    contents: [{ role: "user", parts: [{ text }] }],
     generationConfig: {
       responseModalities: ["AUDIO"],
       speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
