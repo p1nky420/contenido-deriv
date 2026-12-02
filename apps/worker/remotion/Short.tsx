@@ -93,17 +93,31 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
 const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const enter = spring({ frame: f, fps, config: { damping: 18 } });
+  const enter = spring({ frame: f, fps, config: { damping: 14, mass: 0.7 } });
   const C = SCENES[scene.type] ?? SCENES.text;
+  // Golpe de zoom al entrar + sacudida corta si la escena es de peligro
+  const punch = interpolate(enter, [0, 1], [1.12, 1]);
+  const danger = scene.tone === "bad" || scene.trend === "down" || scene.type === "drain" || scene.type === "candles";
+  const shake = danger && f < 14 ? Math.sin(f * 2.1) * (14 - f) * 1.4 : 0;
   return (
     <AbsoluteFill>
-      <AbsoluteFill style={{ opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px)` }}>
+      <AbsoluteFill style={{ opacity: enter, transform: `translate(${shake}px, ${interpolate(enter, [0, 1], [30, 0])}px) scale(${punch})` }}>
         <div style={{ position: "absolute", top: 300, left: 60, right: 60, height: 1000 }}>
           <C scene={scene} />
         </div>
       </AbsoluteFill>
       <Captions scene={scene} />
     </AbsoluteFill>
+  );
+};
+
+/** Barra de progreso arriba: muestra cuánto falta y empuja a ver hasta el final. */
+const Progress: React.FC<{ total: number }> = ({ total }) => {
+  const f = useCurrentFrame();
+  return (
+    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 12, background: "rgba(255,255,255,0.08)" }}>
+      <div style={{ width: `${Math.min(100, (f / Math.max(1, total)) * 100)}%`, height: "100%", background: T.green, boxShadow: `0 0 18px ${T.green}` }} />
+    </div>
   );
 };
 
@@ -124,6 +138,7 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
         return el;
       })}
       <Chrome />
+      <Progress total={from} />
     </AbsoluteFill>
   );
 };

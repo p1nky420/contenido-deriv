@@ -82,7 +82,8 @@
     "minScore": 8,
     "maxAttempts": 2,
     "rubric": [
-      "Gancho: los primeros 2 segundos generan curiosidad o tensión concreta.",
+      "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
+      "Retención: hay un bucle abierto que se paga al final y un re-gancho a mitad del video; nadie debería poder adivinar el final en el segundo 3.",
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",

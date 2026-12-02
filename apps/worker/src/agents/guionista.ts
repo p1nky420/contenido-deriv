@@ -12,6 +12,8 @@ export const SCENE_CATALOG = `
 - "terminal": consola con líneas que aparecen. Campos: label, title, accent, cmd, lines ([{"t":"texto","c":"ok"|"bad"|"alert"}], máx 8).
 - "gauge": medidor de riesgo. Campos: label, title, accent, value (texto, ej "1–2%"), needle (0 a 1).
 - "text": título simple. Campos: label, title, accent.
+- "icon": un dibujo animado grande que ilustra la idea. Campos: label, title, accent, icon (uno de: "rocket","bomb","shield","brain","target","clock","money","warning","chartUp","chartDown","lock","fire","lightbulb","trophy","robot"), tone ("good"|"bad"|"neutral").
+- "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo para re-enganchar a mitad del video ("Espera, falta lo más importante").
 - "cta": cierre. Campos: title, accent, keyword.
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
@@ -33,15 +35,28 @@ Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
 Escenas disponibles:${SCENE_CATALOG}
 
-Reglas del guion:
-- 5 a 6 escenas. La primera es el gancho (hook, stat o text) y debe atrapar en 2 segundos.
-- La última es "cta" con keyword "${brand.cta.keyword}" y su voz termina con: "${brand.cta.spoken}"
-- En "voice" escribe los números con letras ("veinte por ciento", no "20%"). Frases cortas.
+OBJETIVO Nº1: QUE LO VEAN HASTA EL FINAL. Escribe para retención, no para informar.
+
+Estructura obligatoria:
+1. GANCHO (escena 1, máx 2 segundos hablados): usa UNA de estas fórmulas, nunca un saludo ni "hoy te explico":
+   - Contradicción: "Todo lo que te dijeron sobre X es mentira."
+   - Error caro: "Este error vacía cuentas demo en 10 minutos."
+   - Pregunta que duele: "¿Por qué pierdes aunque aciertas la dirección?"
+   - Número raro y concreto: "El 1% que separa a los que sobreviven."
+   - Promesa de secreto: "Nadie te explica esto de Volatility 75."
+2. BUCLE ABIERTO (escena 1 o 2): promete algo que solo se revela al final ("y el tercero es el que más cuentas quiebra"). Eso obliga a quedarse.
+3. DESARROLLO con un RE-GANCHO cada 2 escenas: giro, dato sorprendente, "pero aquí viene lo peor", o una escena "mascot" ("Espera, que esto es lo importante").
+4. PAGO: cumple la promesa del bucle abierto justo antes del cierre. El dato más fuerte va al final, no al principio.
+5. CTA (última escena "cta"): corto, después del pago. Su voz termina con: "${brand.cta.spoken}"
+
+Reglas:
+- 6 a 7 escenas, entre 80 y 100 palabras habladas en total (cuéntalas). Frases cortas, ritmo rápido, cero relleno.
+- Usa al menos 1 escena "icon" y como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
+- En "voice" escribe los números con letras ("veinte por ciento", no "20%").
 - Los textos en pantalla (title, accent, items) son cortos: máximo 6 palabras.
 - "accent" CONTINÚA la frase de "title" y nunca repite sus palabras (title "Arriesga" + accent "solo el 1%", NO title "Práctica" + accent "práctica").
-- Los textos en pantalla son copy final para el público: NUNCA nombres de colores, notas de diseño, corchetes ni marcadores (nada de "ROJO", "AZUL", "[dato]").
-- Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo.
-- Usa escenas visuales variadas; no repitas el mismo tipo seguido.
+- Los textos en pantalla son copy final para el público: NUNCA nombres de colores, notas de diseño, corchetes ni marcadores.
+- Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo. El gancho genera curiosidad sin prometer ganancias.
 
 Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"...","highlight":["..."], ...campos}]}`,
       mock: {
@@ -68,7 +83,7 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
 
 /** Corrige lo que el modelo pueda dejar mal: tipos desconocidos, CTA final, campos vacíos. */
 function normalize(brand: Brand, s: Script): Script {
-  const known = new Set(["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "cta"]);
+  const known = new Set(["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "cta"]);
   let scenes: Scene[] = (s.scenes ?? [])
     .filter((x) => x && typeof x.voice === "string" && x.voice.trim())
     .map((x) => ({ ...x, type: known.has(String(x.type)) ? x.type : "text", title: x.title ?? "", highlight: x.highlight ?? [] }));
@@ -79,6 +94,6 @@ function normalize(brand: Brand, s: Script): Script {
   } else {
     last.keyword = brand.cta.keyword;
   }
-  scenes = scenes.slice(0, 8);
+  scenes = scenes.slice(0, 9);
   return { title: s.title || "Sin título", scenes };
 }
