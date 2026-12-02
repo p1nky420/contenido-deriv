@@ -26,7 +26,9 @@ function tomorrow(tz: string) {
 
 async function main() {
   const only = flag("brand");
-  const brands = brandsFromDisk().filter((b) => !only || b.id === only);
+  let brands = brandsFromDisk().filter((b) => !only || b.id === only);
+  // Prueba de voz en el dashboard: marca aparte para no ocupar los horarios reales
+  if (process.env.SIMULADO_BRAND === "1") brands = brands.map((b) => ({ ...b, id: `${b.id}-prueba`, name: `${b.name} (prueba)` }));
   if (!brands.length) throw new Error("No hay marcas en brands/");
 
   if (cmd === "seed") {
@@ -36,6 +38,7 @@ async function main() {
       console.log(`✓ Marca ${b.name} y sus 9 agentes cargados`);
     }
   } else if (cmd === "produce") {
+    if (process.env.SIMULADO_BRAND === "1") for (const b of brands) await db.upsertBrand(b);
     for (const b of brands) {
       await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b }); // aplica cambios de brands/*.json
       // Sin --date: rescata lo pendiente de hoy (horarios que aún no pasan) y produce mañana

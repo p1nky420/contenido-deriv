@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
       simulado:
-        description: "Solo probar voz y render (textos de ejemplo, no gasta cuota de IA). Usar junto con prueba"
+        description: "Solo probar voz y render (textos de ejemplo, no gasta cuota de IA). Sin 'prueba' sale en el dashboard como 'MatFx (prueba)'"
         type: boolean
         default: false
 
@@ -51,6 +51,11 @@ jobs:
           echo "DRY_RUN=1" >> $GITHUB_ENV
           if [ "${{ inputs.simulado }}" = "true" ]; then echo "MOCK_LLM=1" >> $GITHUB_ENV; fi
           DRY_RUN=1 npm run seed -w apps/worker
+      - name: Prueba de voz en el dashboard (simulado sin modo prueba)
+        if: ${{ inputs.simulado && !inputs.prueba }}
+        run: |
+          echo "MOCK_LLM=1" >> $GITHUB_ENV
+          echo "SIMULADO_BRAND=1" >> $GITHUB_ENV
       - run: npm run produce -- ${{ inputs.date && format('--date {0}', inputs.date) || '' }}
       - name: Descargar videos de prueba
         if: ${{ always() && inputs.prueba }}
