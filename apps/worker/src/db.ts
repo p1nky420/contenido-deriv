@@ -17,6 +17,7 @@ export interface DB {
   listVideos(brandId: string, opts?: { statuses?: string[]; since?: string; until?: string; limit?: number }): Promise<Video[]>;
   uploadFile(path: string, localFile: string): Promise<void>;
   downloadFile(path: string, localFile: string): Promise<void>;
+  signedUrl(path: string): Promise<string>;
 }
 
 class SupabaseDB implements DB {
@@ -67,6 +68,11 @@ class SupabaseDB implements DB {
     const data = this.ok(await this.sb.storage.from("videos").download(path)) as Blob;
     mkdirSync(dirname(localFile), { recursive: true });
     writeFileSync(localFile, Buffer.from(await data.arrayBuffer()));
+  }
+  /** URL temporal (1 h) para que Instagram descargue el video. */
+  async signedUrl(path: string, seconds = 3600) {
+    const r = this.ok(await this.sb.storage.from("videos").createSignedUrl(path, seconds)) as { signedUrl: string };
+    return r.signedUrl;
   }
 }
 
@@ -126,6 +132,7 @@ class LocalDB implements DB {
     mkdirSync(dirname(localFile), { recursive: true });
     copyFileSync(resolve(TMP, "storage", path), localFile);
   }
+  async signedUrl(path: string) { return "file://" + resolve(TMP, "storage", path); }
 }
 
 export const db: DB = env.dryRun ? new LocalDB() : new SupabaseDB();

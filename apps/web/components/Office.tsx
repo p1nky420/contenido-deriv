@@ -77,6 +77,9 @@ export function Office() {
   const working = state.agents.filter((a) => a.status === "trabajando" || a.status === "revisando").length;
   const published = state.videos.filter((v) => v.status === "published").length;
   const pending = state.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path);
+  const forTiktok = state.videos
+    .filter((v) => ["approved", "publishing", "published"].includes(v.status) && v.video_path)
+    .sort((a, b) => b.slot.localeCompare(a.slot)).slice(0, 3);
   const broken = state.videos.filter((v) => v.status === "failed" && !v.video_path
     && !state.videos.some((o) => o.id !== v.id && o.slot === v.slot && o.video_path));
   const sel = state.agents.find((a) => a.role === selected);
@@ -188,6 +191,13 @@ export function Office() {
             </div>
           )}
 
+          {!!forTiktok.length && (
+            <>
+              <h2 className="mt-1.5 font-display text-lg font-bold">Para TikTok (súbelo tú)</h2>
+              {forTiktok.map((v) => <TiktokCard key={v.id} v={v} when={`${fmtDay(v.slot)} ${fmtTime(v.slot)}`} />)}
+            </>
+          )}
+
           <h2 className="mt-1.5 font-display text-lg font-bold">Feed en vivo</h2>
           <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-[#0b0f11] px-4 py-3.5 font-mono text-xs leading-relaxed">
             {state.logs.slice(0, 14).map((l, i) => (
@@ -267,6 +277,29 @@ function Approval({ v, fmt, onDone }: { v: VideoRow; fmt: (iso: string) => strin
         </div>
       )}
       {err && <p className="text-[13px] text-bad">{err}</p>}
+    </div>
+  );
+}
+
+function TiktokCard({ v, when }: { v: VideoRow; when: string }) {
+  const [copied, setCopied] = useState(false);
+  const caption = v.copy?.tiktok.caption ?? "";
+  const yt = v.published?.youtube?.url;
+  const ig = v.published?.instagram?.url;
+  return (
+    <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-panel p-4 text-[13px]">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="font-semibold">{v.copy?.youtube.title ?? v.script?.title}</span>
+        <span className="shrink-0 font-mono text-muted">{when}</span>
+      </div>
+      <p className="whitespace-pre-line rounded-[10px] bg-panel-2 px-3 py-2.5 text-soft">{caption}</p>
+      <div className="flex flex-wrap gap-2">
+        <a href={`/api/media/${v.id}`} download className="rounded-full bg-go px-3.5 py-2 font-semibold text-black">Descargar video</a>
+        <button onClick={async () => { await navigator.clipboard.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+          className="rounded-full border border-line-2 px-3.5 py-2">{copied ? "Copiado ✓" : "Copiar texto"}</button>
+        {yt && <a href={yt} target="_blank" rel="noreferrer" className="rounded-full border border-line-2 px-3.5 py-2">Ver en YouTube</a>}
+        {ig && <a href={ig} target="_blank" rel="noreferrer" className="rounded-full border border-line-2 px-3.5 py-2">Ver en Instagram</a>}
+      </div>
     </div>
   );
 }

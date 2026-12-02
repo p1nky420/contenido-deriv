@@ -24,6 +24,9 @@ export const env = {
   ytClientId: process.env.YOUTUBE_CLIENT_ID ?? "",
   ytClientSecret: process.env.YOUTUBE_CLIENT_SECRET ?? "",
   ytRefreshToken: process.env.YOUTUBE_REFRESH_TOKEN ?? "",
+  igUserId: process.env.INSTAGRAM_USER_ID ?? "",
+  igToken: process.env.INSTAGRAM_ACCESS_TOKEN ?? "",
+  graphVersion: process.env.GRAPH_API_VERSION || "v23.0",
 };
 
 export const ROOT = resolve(import.meta.dirname, "../../..");

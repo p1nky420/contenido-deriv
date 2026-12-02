@@ -10,7 +10,7 @@ export type VideoRow = {
   copy?: { youtube: { title: string; description: string }; tiktok: { caption: string } } | null;
   qa?: { score: number; issues: string[]; pass: boolean } | null;
   compliance?: { pass: boolean; violations: string[] } | null;
-  published?: { youtube?: { url: string } } | null;
+  published?: { youtube?: { url: string }; instagram?: { url?: string; id?: string } } | null;
   video_path?: string | null;
 };
 export type LogRow = { agent: string; message: string; created_at: string };

@@ -3,6 +3,7 @@ import { db } from "../db.js";
 import { TMP } from "../env.js";
 import { say, work } from "../office.js";
 import { comment, uploadShort, youtubeReady } from "../publish/youtube.js";
+import { commentReel, instagramReady, uploadReel } from "../publish/instagram.js";
 import type { Brand } from "../types.js";
 
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
@@ -20,21 +21,41 @@ export async function publishDue(brand: Brand) {
         await db.downloadFile(v.video_path!, file);
         const published: Record<string, unknown> = { ...(v.published ?? {}) };
 
-        if (youtubeReady()) {
-          const yt = await uploadShort(file, v.copy!);
-          published.youtube = yt;
-          await say(brand.id, "publicador", `YouTube listo: ${yt.url}`, v.id);
-          try { await comment(yt.id, v.copy!.pinnedComment); } catch (e) {
-            await say(brand.id, "publicador", `No pude comentar en YouTube: ${(e as Error).message.slice(0, 120)}`, v.id);
-          }
-        } else {
-          await say(brand.id, "publicador", "YouTube sin conectar (faltan credenciales): no se subió", v.id);
-        }
-        // TikTok e Instagram: se conectan en la fase 2 (Metricool o APIs oficiales).
-        published.tiktok = { pending: true, caption: v.copy!.tiktok.caption };
-        published.instagram = { pending: true, caption: v.copy!.instagram.caption };
+        const errors: string[] = [];
+        // YouTube (si ya se subió en un intento anterior, no se repite)
+        if (!published.youtube && youtubeReady()) {
+          try {
+            const yt = await uploadShort(file, v.copy!);
+            published.youtube = yt;
+            await say(brand.id, "publicador", `YouTube listo: ${yt.url}`, v.id);
+            try { await comment(yt.id, v.copy!.pinnedComment); } catch (e) {
+              await say(brand.id, "publicador", `No pude comentar en YouTube: ${(e as Error).message.slice(0, 120)}`, v.id);
+            }
+          } catch (e) { errors.push(`YouTube: ${(e as Error).message.slice(0, 160)}`); }
+        } else if (!youtubeReady()) await say(brand.id, "publicador", "YouTube sin conectar (faltan credenciales)", v.id);
 
-        await db.updateVideo(v.id, { status: published.youtube ? "published" : "approved", published });
+        // Instagram Reels
+        const ig = published.instagram as { id?: string } | undefined;
+        if (!ig?.id && instagramReady()) {
+          try {
+            const url = await db.signedUrl(v.video_path!);
+            const r = await uploadReel(url, v.copy!.instagram.caption);
+            published.instagram = r;
+            await say(brand.id, "publicador", `Instagram listo: ${r.url || r.id}`, v.id);
+            try { await commentReel(r.id, v.copy!.pinnedComment); } catch { /* el comentario es opcional */ }
+          } catch (e) { errors.push(`Instagram: ${(e as Error).message.slice(0, 160)}`); }
+        } else if (!instagramReady()) {
+          published.instagram = { pending: true, caption: v.copy!.instagram.caption };
+          await say(brand.id, "publicador", "Instagram sin conectar (faltan credenciales)", v.id);
+        }
+
+        // TikTok: lo sube Mateo a mano; dejamos el caption listo en el dashboard
+        published.tiktok = { manual: true, caption: v.copy!.tiktok.caption };
+
+        // Publicado solo si todo lo conectado salió bien; si algo falló se reintenta (sin repetir lo ya subido)
+        const any = Boolean(published.youtube) || Boolean((published.instagram as { id?: string })?.id);
+        await db.updateVideo(v.id, { status: any && !errors.length ? "published" : "approved", published });
+        if (errors.length) throw new Error(errors.join(" | "));
       } catch (e) {
         await db.updateVideo(v.id, { status: "approved" }); // se reintenta en la próxima corrida
         throw e;
