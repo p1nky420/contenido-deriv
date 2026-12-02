@@ -18,7 +18,7 @@ export async function review(brand: Brand, videoId: string, script: Script, file
     const dir = resolve(dirname(file), "frames");
     mkdirSync(dir, { recursive: true });
     const every = Math.max(1, seconds / 6);
-    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-vf", `fps=1/${every.toFixed(2)},scale=360:-1`, "-frames:v", "6", resolve(dir, "f%02d.jpg")]);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-vf", `fps=1/${every.toFixed(2)},scale=540:-1`, "-frames:v", "6", resolve(dir, "f%02d.jpg")]);
     const images = readdirSync(dir).filter((f) => f.endsWith(".jpg")).sort()
       .map((f) => ({ mimeType: "image/jpeg", data: readFileSync(resolve(dir, f)).toString("base64") }));
 
@@ -32,7 +32,8 @@ ${script.scenes.map((s, i) => `${i + 1}. [${s.type}] ${s.voice}`).join("\n")}
 Duración: ${seconds.toFixed(0)} s.
 
 Rúbrica:\n${brand.quality.rubric.map((r) => "- " + r).join("\n")}
-Revisa también en los frames: textos cortados o encimados, legibilidad, que se vea el aviso de riesgo.
+Revisa también en los frames: legibilidad, textos encimados entre sí, que se vea el aviso de riesgo.
+IMPORTANTE sobre los subtítulos: salen A PROPÓSITO en bloques de 2-3 palabras que van cambiando (estilo karaoke), así que es normal que una frase aparezca incompleta en un frame ("PARA ABRIR TU"). Eso NO es un error. Las imágenes están reducidas: no marques palabras "pegadas" salvo que sea evidente.
 
 Además, revisa estas reglas de la marca (para el equipo de Cumplimiento):
 ${brand.compliance.rules.map((r) => "- " + r).join("\n")}

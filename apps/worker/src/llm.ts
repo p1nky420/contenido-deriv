@@ -21,7 +21,7 @@ async function listModels(kind: "text" | "tts"): Promise<string[]> {
   candidates[kind] = models
     .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
     .map((m) => m.name.replace(/^models\//, ""))
-    .filter((n) => n.startsWith("gemini") && !/live|image|banana|embedding|exp|thinking|omni|decision|genie/.test(n))
+    .filter((n) => n.startsWith("gemini") && !/live|image|banana|embedding|exp|thinking|omni|decision|genie|transcribe|computer-use|robotics|customtools|audio|vision-only/.test(n))
     .filter((n) => (kind === "tts" ? n.includes("tts") : !n.includes("tts") && !n.includes("audio")))
     // el preferido primero (si la marca lo fija), luego los más nuevos; "lite" al final como respaldo
     .sort((a, b) => Number(a.includes("lite")) - Number(b.includes("lite")) || ver(b) - ver(a) || a.length - b.length);
