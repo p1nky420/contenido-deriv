@@ -14,4 +14,12 @@ export const T = {
   handle: "@MatFx99",
   pill: "MatFx · Trading desde cero",
   disclaimer: "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo",
+  // Estilo de plantilla: "terminal" (MatFx) o "studio" (MG Web Studio)
+  style: "terminal",
+  accent: "#7C5CFF",
+  accent2: "#2A1A6B",
+  studioDark: "#08080A",
+  studioLight: "#F2F0F6",
+  studioTint: "#DCD3FF",
+  studioTint2: "#F6E7F0",
 };

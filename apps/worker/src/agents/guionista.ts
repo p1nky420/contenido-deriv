@@ -2,7 +2,7 @@ import { askJSON } from "../llm.js";
 import { work } from "../office.js";
 import type { Brand, Brief, Research, Scene, Script } from "../types.js";
 
-/** Catálogo de escenas que sabe dibujar la plantilla de Remotion. */
+/** Catálogo de escenas que sabe dibujar la plantilla de Remotion (estilo "terminal", MatFx). */
 export const SCENE_CATALOG = `
 - "hook": gráfico de una métrica que cae o sube. Campos: title, accent, trend ("down"|"up"), metricLabel (ej. "SALDO DEMO"), prefix ("$"), from, to (números).
 - "stat": un número gigante. Campos: label, value (texto corto, ej "75%" o "24/7"), title, accent, tone ("good"|"bad"|"neutral"), source (opcional).
@@ -17,8 +17,33 @@ export const SCENE_CATALOG = `
 - "cta": cierre. Campos: title, accent, keyword.
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
+/** Estilo "studio" (MG Web Studio): mockups de interfaces limpias, palabras gigantes, fondo fluido. */
+export const STUDIO_CATALOG = `
+Todas las escenas aceptan "mood": "dark" (fondo oscuro) o "light" (fondo claro). Alterna dark y light para dar ritmo.
+- "bigword": UNA palabra gigante que llena la pantalla (el golpe visual). Campos: word (1 palabra, máx 9 letras), sub (opcional, frase corta debajo), star (true para que caiga una estrella dorada).
+- "serp": resultados de Google. Campos: query (lo que busca el cliente, ej "dentista quito norte"), results ([{"site":"nombre","url":"dominio.com","title":"título del resultado","desc":"descripción corta","stars":0-5,"badge":"texto corto opcional, ej TU COMPETENCIA"}], 2-3 resultados).
+- "webpage": una web en un navegador. Campos: url, kicker (texto chico arriba), title, subtitle (precio o dato), button (texto del botón), icon ("tooth","building","heart","bag","calendar","chart").
+- "chat": conversación de WhatsApp. Campos: name (nombre del contacto o negocio), messages ([{"from":"client"|"business","text":"..."}], 2-4 mensajes cortos).
+- "toggles": panel de ajustes con interruptores que se encienden. Campos: title, subtitle, items ([{"label":"...","on":true|false}], 3-4).
+- "compare": dos tarjetas lado a lado, una con y otra sin. Campos: good ({"label":"CON WEB","title":"...","stars":5}), bad ({"label":"SIN WEB","title":"...","stars":0}).
+- "stat": un número gigante que cuenta. Campos: value (número), prefix (opcional), suffix (ej "%"), label (texto chico, ej "DATO DE GOOGLE"), source (opcional), bars (opcional, [{"label":"...","value":número}] 2 barras para comparar).
+- "phone": un celular que recibe notificaciones. Campos: title (texto arriba del celular, opcional), notifications ([{"app":"WhatsApp"|"Gmail"|"Calendario"|"Web","text":"..."}], 2-4).
+- "checklist": lista que se va marcando. Campos: title, items (3-4 textos cortos).
+- "cta": cierre con la barra de búsqueda del perfil. Campos: title, keyword.
+Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
+
+const STYLE_RULES: Record<string, string> = {
+  terminal: `- Usa al menos 1 escena "icon" y como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
+- Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo. El gancho genera curiosidad sin prometer ganancias.`,
+  studio: `- Es un video que MUESTRA, no que cuenta: casi todas las escenas son mockups (serp, webpage, chat, toggles, compare, phone). Usa al menos 3 mockups distintos.
+- Usa 1 o 2 "bigword" como golpe visual en los momentos clave (la palabra que el espectador debe recordar).
+- Los mockups usan ejemplos realistas de negocios de Ecuador (clínicas, consultorios, estudios de arquitectura, tiendas). Nombres de negocios inventados y genéricos, nunca marcas reales.
+- Nunca prometas "primer lugar en Google", resultados garantizados ni cifras de clientes que no estén en los datos verificados.`,
+};
+
 export async function writeScript(brand: Brand, brief: Brief, r: Research, videoId: string, feedback?: string | null): Promise<Script> {
   const task = feedback ? `Reescribiendo guion: ${r.topic}` : `Escribiendo guion: ${r.topic}`;
+  const style = brand.visual.style ?? "terminal";
   return work(brand.id, "guionista", task, async () => {
     const { data } = await askJSON<Script>({
       temperature: 0.9,
@@ -33,12 +58,13 @@ Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
-Escenas disponibles:${SCENE_CATALOG}
+Escenas disponibles:${style === "studio" ? STUDIO_CATALOG : SCENE_CATALOG}
 
 OBJETIVO Nº1: QUE LO VEAN HASTA EL FINAL. Escribe para retención, no para informar.
 
 Estructura obligatoria:
 1. GANCHO (escena 1, máx 2 segundos hablados): usa UNA de estas fórmulas, nunca un saludo ni "hoy te explico":
+   (Ejemplos de FORMA; adapta el contenido al nicho de la marca)
    - Contradicción: "Todo lo que te dijeron sobre X es mentira."
    - Error caro: "Este error vacía cuentas demo en 10 minutos."
    - Pregunta que duele: "¿Por qué pierdes aunque aciertas la dirección?"
@@ -51,12 +77,11 @@ Estructura obligatoria:
 
 Reglas:
 - 6 a 7 escenas, entre 80 y 100 palabras habladas en total (cuéntalas). Frases cortas, ritmo rápido, cero relleno.
-- Usa al menos 1 escena "icon" y como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
+${STYLE_RULES[style] ?? STYLE_RULES.terminal}
 - En "voice" escribe los números con letras ("veinte por ciento", no "20%").
 - Los textos en pantalla (title, accent, items) son cortos: máximo 6 palabras.
 - "accent" CONTINÚA la frase de "title" y nunca repite sus palabras (title "Arriesga" + accent "solo el 1%", NO title "Práctica" + accent "práctica").
 - Los textos en pantalla son copy final para el público: NUNCA nombres de colores, notas de diseño, corchetes ni marcadores.
-- Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo. El gancho genera curiosidad sin prometer ganancias.
 
 Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"...","highlight":["..."], ...campos}]}`,
       mock: {
@@ -83,14 +108,18 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
 
 /** Corrige lo que el modelo pueda dejar mal: tipos desconocidos, CTA final, campos vacíos. */
 function normalize(brand: Brand, s: Script): Script {
-  const known = new Set(["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "cta"]);
+  const studio = brand.visual.style === "studio";
+  const known = new Set(studio
+    ? ["bigword", "serp", "webpage", "chat", "toggles", "compare", "stat", "phone", "checklist", "cta"]
+    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "cta"]);
+  const fallback = studio ? "bigword" : "text";
   let scenes: Scene[] = (s.scenes ?? [])
     .filter((x) => x && typeof x.voice === "string" && x.voice.trim())
-    .map((x) => ({ ...x, type: known.has(String(x.type)) ? x.type : "text", title: x.title ?? "", highlight: x.highlight ?? [] }));
+    .map((x) => ({ ...x, type: known.has(String(x.type)) ? x.type : fallback, ...(studio && !known.has(String(x.type)) ? { word: String(x.title ?? x.word ?? "").split(" ")[0] } : {}), title: x.title ?? "", highlight: x.highlight ?? [] }));
   if (!scenes.length) throw new Error("El guion llegó vacío");
   const last = scenes[scenes.length - 1];
   if (last.type !== "cta") {
-    scenes.push({ type: "cta", title: "Practica primero", accent: "en demo", keyword: brand.cta.keyword, voice: brand.cta.spoken, highlight: [brand.cta.keyword.toLowerCase()] });
+    scenes.push({ type: "cta", title: brand.cta.linkLabel, accent: "", keyword: brand.cta.keyword, voice: brand.cta.spoken, highlight: [brand.cta.keyword.toLowerCase()] });
   } else {
     last.keyword = brand.cta.keyword;
   }

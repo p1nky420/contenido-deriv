@@ -12,8 +12,8 @@ export async function check(brand: Brand, videoId: string, script: Script, copy:
       const m = all.match(new RegExp(p, "i"));
       if (m) violations.push(`Frase prohibida: "${m[0]}"`);
     }
-    if (!copy.youtube.description.includes(brand.copy.riskWarning)) violations.push("Falta el aviso de riesgo en la descripción");
-    if (!copy.youtube.description.includes(brand.copy.affiliateDisclosure)) violations.push("Falta declarar la relación de afiliado");
+    if (brand.copy.riskWarning && !copy.youtube.description.includes(brand.copy.riskWarning)) violations.push("Falta el aviso de riesgo en la descripción");
+    if (brand.copy.affiliateDisclosure && !copy.youtube.description.includes(brand.copy.affiliateDisclosure)) violations.push("Falta declarar la relación de afiliado");
 
     // Las reglas de criterio (promesas, señales, etc.) ya las revisó la IA en la misma llamada de QA,
     // así cada video gasta una llamada menos de la cuota de Gemini.

@@ -1,0 +1,85 @@
+{
+  "id": "mgwebstudio",
+  "name": "MG Web Studio",
+  "language": "es-419",
+  "timezone": "America/Guayaquil",
+  "niche": "Webs que traen clientes para negocios en Ecuador y Latinoamérica: páginas web, SEO local, Google y Meta Ads, asistentes de WhatsApp con IA, CRM y automatizaciones. Foco en clínicas, consultorios y estudios de arquitectura.",
+  "audience": "Dueños de negocios y profesionales independientes (médicos, odontólogos, arquitectos, tiendas) de 28 a 55 años en Ecuador y Latinoamérica que reciben pocos clientes por internet y no saben por qué.",
+  "voice": {
+    "persona": "Mateo, de MG Web Studio: directo, cercano y seguro, como un amigo que sabe de marketing y te dice la verdad sin tecnicismos. Explica con ejemplos de negocios reales del día a día.",
+    "tts": {
+      "engine": "edge",
+      "voice": "es-EC-LuisNeural",
+      "rate": "+6%",
+      "style": ""
+    }
+  },
+  "slots": [
+    {
+      "time": "13:00",
+      "format": "educativo",
+      "description": "Un error o secreto concreto de webs, Google o anuncios que le cuesta clientes a un negocio, mostrado con mockups."
+    },
+    {
+      "time": "20:00",
+      "format": "caso",
+      "description": "Antes y después: cómo un tipo de negocio (clínica, consultorio, estudio) consigue más clientes con web, SEO, WhatsApp con IA o automatización."
+    }
+  ],
+  "visual": {
+    "style": "studio",
+    "accent": "#7C5CFF",
+    "accent2": "#2A1A6B",
+    "studioDark": "#08080A",
+    "studioLight": "#F2F0F6",
+    "studioTint": "#DCD3FF",
+    "studioTint2": "#F6E7F0",
+    "handle": "@mgwebstudio1"
+  },
+  "cta": {
+    "keyword": "WEB",
+    "spoken": "Comenta web y te hago un diagnóstico gratis de tu negocio.",
+    "link": "https://mateoguerrero.lat/contacto?oferta=web-captacion",
+    "linkLabel": "Pide tu diagnóstico gratis"
+  },
+  "copy": {
+    "affiliateDisclosure": "",
+    "riskWarning": "",
+    "baseHashtags": [
+      "#paginasweb",
+      "#marketingdigital",
+      "#emprendedoresecuador",
+      "#shorts"
+    ]
+  },
+  "compliance": {
+    "rules": [
+      "Nunca prometer el primer lugar en Google, ventas o clientes garantizados.",
+      "No inventar casos, clientes ni resultados de MG Web Studio; los datos vienen del Investigador con su fuente.",
+      "No usar logos, nombres ni capturas de marcas o negocios reales en los mockups; los negocios de ejemplo son inventados.",
+      "No hablar mal de competidores con nombre propio.",
+      "Los precios, si se mencionan, son los de mateoguerrero.lat."
+    ],
+    "bannedPatterns": [
+      "primer lugar garantizad",
+      "garantizad",
+      "100% seguro",
+      "clientes asegurados",
+      "hazte rico"
+    ]
+  },
+  "quality": {
+    "minScore": 8,
+    "maxAttempts": 2,
+    "rubric": [
+      "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
+      "Retención: hay un bucle abierto que se paga al final y un re-gancho a mitad del video; nadie debería poder adivinar el final en el segundo 3.",
+      "Muestra, no cuenta: cada idea se ve en un mockup (Google, web, WhatsApp, celular) además de decirse.",
+      "Claridad: un dueño de negocio sin conocimientos técnicos entiende la idea.",
+      "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
+      "Precisión: los datos son correctos y coherentes con la investigación.",
+      "CTA: cierra pidiendo comentar la palabra clave."
+    ]
+  },
+  "autoApprove": false
+}

@@ -2,6 +2,7 @@ import React from "react";
 import { AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { T } from "./theme";
 import { SCENES } from "./scenes";
+import { STUDIO_SCENES, StudioBg, StudioCaptions, StudioChrome, isDark } from "./scenes/studio";
 
 export type Scene = {
   type: string;
@@ -90,6 +91,27 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
   );
 };
 
+/** Escena del estilo studio: fondo propio (claro u oscuro), mockup centrado, subtítulos limpios. */
+const StudioWrap: React.FC<{ scene: Scene; i: number }> = ({ scene, i }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const dark = isDark(scene, i);
+  const C = STUDIO_SCENES[scene.type] ?? STUDIO_SCENES.bigword;
+  const enter = spring({ frame: f, fps, config: { damping: 16, mass: 0.7 } });
+  return (
+    <AbsoluteFill>
+      <StudioBg dark={dark} />
+      <AbsoluteFill style={{ transform: `scale(${interpolate(enter, [0, 1], [1.06, 1])})` }}>
+        <div style={{ position: "absolute", top: 230, left: 40, right: 40, height: 1080 }}>
+          <C scene={scene} dark={dark} />
+        </div>
+      </AbsoluteFill>
+      <StudioCaptions scene={scene} dark={dark} />
+      <StudioChrome dark={dark} />
+    </AbsoluteFill>
+  );
+};
+
 const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -116,28 +138,29 @@ const Progress: React.FC<{ total: number }> = ({ total }) => {
   const f = useCurrentFrame();
   return (
     <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 12, background: "rgba(255,255,255,0.08)" }}>
-      <div style={{ width: `${Math.min(100, (f / Math.max(1, total)) * 100)}%`, height: "100%", background: T.green, boxShadow: `0 0 18px ${T.green}` }} />
+      <div style={{ width: `${Math.min(100, (f / Math.max(1, total)) * 100)}%`, height: "100%", background: T.style === "studio" ? T.accent : T.green, boxShadow: `0 0 18px ${T.style === "studio" ? T.accent : T.green}` }} />
     </div>
   );
 };
 
 export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
   if (brand) Object.assign(T, brand);
+  const studio = T.style === "studio";
   let from = 0;
   return (
     <AbsoluteFill>
-      <Background />
+      {studio ? null : <Background />}
       {audio ? <Audio src={staticFile(audio)} /> : null}
       {scenes.map((s, i) => {
         const el = (
           <Sequence key={i} from={from} durationInFrames={s.frames ?? 90}>
-            <SceneWrap scene={s} />
+            {studio ? <StudioWrap scene={s} i={i} /> : <SceneWrap scene={s} />}
           </Sequence>
         );
         from += s.frames ?? 90;
         return el;
       })}
-      <Chrome />
+      {studio ? null : <Chrome />}
       <Progress total={from} />
     </AbsoluteFill>
   );

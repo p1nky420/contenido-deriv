@@ -22,7 +22,7 @@ Devuelve SOLO JSON:
       },
     });
     const tags = Array.from(new Set([...data.hashtags, ...brand.copy.baseHashtags])).slice(0, 8);
-    const legal = `${brand.copy.affiliateDisclosure} ${brand.copy.riskWarning}`;
+    const legal = [brand.copy.affiliateDisclosure, brand.copy.riskWarning].filter(Boolean).join(" ");
     const link = `👉 ${brand.cta.linkLabel}: ${brand.cta.link}`;
     return {
       youtube: {
