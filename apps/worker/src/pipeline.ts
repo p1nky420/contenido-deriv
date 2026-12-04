@@ -25,7 +25,8 @@ async function makeVideo(brand: Brand, v: Video, initialFeedback?: string | null
   while (true) {
     attempts++;
     await db.updateVideo(v.id, { status: "script", attempts, feedback });
-    const script = await writeScript(brand, v.brief!, r, v.id, feedback);
+    const script = await writeScript(brand, v.brief!, r, v.id, feedback)
+      .catch((e) => /vacío/.test((e as Error).message) ? writeScript(brand, v.brief!, r, v.id, feedback) : Promise.reject(e)); // a veces el modelo devuelve vacío: un reintento
     await db.updateVideo(v.id, { status: "copy", script });
     const copy = await writeCopy(brand, script, r, v.id);
     await db.updateVideo(v.id, { status: "editing", copy });

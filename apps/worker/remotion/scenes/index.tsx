@@ -248,7 +248,7 @@ const Stat: React.FC<P> = ({ scene }) => {
       {scene.label ? <Label color={col}>{scene.label}</Label> : null}
       <div style={{ fontFamily: T.sans, fontWeight: 900, fontSize: 220, lineHeight: 1, color: col, transform: `scale(${0.6 + 0.4 * s})`, transformOrigin: "left center" }}>{scene.value}</div>
       <Title text={scene.title} accent={scene.accent} size={76} />
-      {scene.source ? <div style={{ fontFamily: T.mono, fontSize: 28, color: T.muted }}>Fuente: {scene.source}</div> : null}
+      {scene.source ? <div style={{ fontFamily: T.mono, fontSize: 28, color: T.muted }}>Fuente: {String(scene.source).replace(/^\s*fuente\s*:\s*/i, "")}</div> : null}
     </div>
   );
 };

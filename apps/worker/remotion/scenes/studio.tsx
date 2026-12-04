@@ -367,7 +367,7 @@ const Stat: React.FC<P & { dark: boolean }> = ({ scene, dark }) => {
           })}
         </div>
       ) : null}
-      {scene.source ? <div style={{ fontFamily: font, fontSize: 24, color: dark ? "rgba(255,255,255,0.5)" : SOFT }}>Fuente: {String(scene.source)}</div> : null}
+      {scene.source ? <div style={{ fontFamily: font, fontSize: 24, color: dark ? "rgba(255,255,255,0.5)" : SOFT }}>Fuente: {String(scene.source).replace(/^\s*fuente\s*:\s*/i, "")}</div> : null}
     </div>
   );
 };

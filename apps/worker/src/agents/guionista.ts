@@ -38,6 +38,8 @@ const STYLE_RULES: Record<string, string> = {
   studio: `- Es un video que MUESTRA, no que cuenta: casi todas las escenas son mockups (serp, webpage, chat, toggles, compare, phone). Usa al menos 3 mockups distintos.
 - Usa 1 o 2 "bigword" como golpe visual en los momentos clave (la palabra que el espectador debe recordar).
 - Los mockups usan ejemplos realistas de negocios de Ecuador (clínicas, consultorios, estudios de arquitectura, tiendas). Nombres de negocios inventados y genéricos, nunca marcas reales.
+- Cada mockup muestra EXACTAMENTE lo que dice la voz en esa escena (si la voz habla de velocidad de carga, el mockup muestra la web cargando o un número de segundos, no otra cosa).
+- No prometas resultados ("duplica tus citas", "más ventas seguro"): habla de lo que el cliente ve y hace, y usa cifras solo si vienen de los datos verificados con su fuente.
 - Nunca prometas "primer lugar en Google", resultados garantizados ni cifras de clientes que no estén en los datos verificados.`,
 };
 

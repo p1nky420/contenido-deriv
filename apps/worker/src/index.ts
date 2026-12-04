@@ -31,6 +31,12 @@ async function main() {
   if (process.env.SIMULADO_BRAND === "1") brands = brands.map((b) => ({ ...b, id: `${b.id}-prueba`, name: `${b.name} (prueba)` }));
   if (!brands.length) throw new Error("No hay marcas en brands/");
 
+  // Marca nueva en brands/ que aún no está en la base: se crea al vuelo
+  const load = async (b: (typeof brands)[number]) => {
+    await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b });
+    return db.getBrand(b.id);
+  };
+
   if (cmd === "seed") {
     for (const b of brands) {
       await db.upsertBrand(b);
@@ -49,9 +55,9 @@ async function main() {
       }
     }
   } else if (cmd === "publish") {
-    for (const b of brands) await publishDue(await db.getBrand(b.id));
+    for (const b of brands) await publishDue(await load(b));
   } else if (cmd === "analyze") {
-    for (const b of brands) console.log(await analyze(await db.getBrand(b.id)));
+    for (const b of brands) console.log(await analyze(await load(b)));
   } else {
     console.log("Uso: produce [--brand matfx] [--date 2026-12-01] | publish | analyze | seed");
     process.exit(1);

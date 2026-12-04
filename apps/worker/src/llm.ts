@@ -149,6 +149,8 @@ function extractJson(text: string): any {
   return JSON.parse(raw.slice(start, end + 1));
 }
 
+let groqSearchOff = false;
+
 /** Groq (gratis, API compatible con OpenAI): texto y búsqueda web con groq/compound. */
 async function groqJSON(system: string, prompt: string, search: boolean, temperature: number): Promise<string> {
   const model = search ? env.groqSearchModel : env.groqModel;
@@ -201,7 +203,7 @@ export async function askJSON<T>(opts: {
   if (env.mockLlm) return { data: structuredClone(opts.mock), sources: [] };
 
   // Texto sin imágenes: Groq si hay key (más cuota gratis). Si Groq falla, se sigue con Gemini.
-  if (env.groqKey && !opts.images?.length) {
+  if (env.groqKey && !opts.images?.length && !(opts.search && groqSearchOff)) {
     try {
       for (let tries = 0; tries < 2; tries++) {
         const text = await groqJSON(opts.system, opts.prompt, Boolean(opts.search), opts.temperature ?? 0.8);
@@ -209,6 +211,7 @@ export async function askJSON<T>(opts: {
       }
       throw new Error("Groq no devolvió JSON válido");
     } catch (e) {
+      if (opts.search && /Groq 40[34]/.test((e as Error).message)) groqSearchOff = true; // el modelo de búsqueda no está disponible: no insistir
       console.warn(`  Groq falló (${(e as Error).message.slice(0, 120)}), uso Gemini`);
     }
   }
