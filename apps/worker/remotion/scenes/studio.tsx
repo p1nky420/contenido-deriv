@@ -66,7 +66,7 @@ export const StudioCaptions: React.FC<{ scene: Scene; dark: boolean }> = ({ scen
   const on = dark ? "#FFFFFF" : INK;
   const off = dark ? "rgba(255,255,255,0.38)" : "rgba(18,18,22,0.35)";
   return (
-    <div style={{ position: "absolute", top: 1360, width: "100%", padding: "0 90px", boxSizing: "border-box",
+    <div style={{ position: "absolute", top: 1240, left: 60, right: 210, boxSizing: "border-box",
       fontFamily: font, fontWeight: 900, fontSize: 64, lineHeight: 1.1, letterSpacing: -1, textTransform: "uppercase" }}>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 20 }}>
         {chunk.map((w, i) => {

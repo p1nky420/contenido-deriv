@@ -31,7 +31,7 @@ export type Brand = {
 export type Brief = { slot: string; format: string; angle: string; why: string };
 export type Research = { topic: string; facts: { fact: string; source?: string }[]; hooks: string[]; sources: { title: string; url: string }[] };
 export type Scene = { type: string; voice: string; highlight?: string[]; [k: string]: unknown };
-export type Script = { title: string; scenes: Scene[] };
+export type Script = { title: string; scenes: Scene[]; hook?: { formula: string; score: number; verdict: string } };
 export type Copy = {
   youtube: { title: string; description: string; tags: string[] };
   tiktok: { caption: string };

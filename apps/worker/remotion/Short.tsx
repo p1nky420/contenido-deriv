@@ -43,12 +43,12 @@ const Background: React.FC = () => {
 
 const Chrome: React.FC = () => (
   <AbsoluteFill style={{ fontFamily: T.sans }}>
-    <div style={{ position: "absolute", top: 120, width: "100%", display: "flex", justifyContent: "center" }}>
+    <div style={{ position: "absolute", top: 240, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
       <div style={{ background: T.white, color: "#000", fontWeight: 800, fontSize: 36, padding: "14px 34px", borderRadius: 14 }}>
         📈 {T.pill}
       </div>
     </div>
-    <div style={{ position: "absolute", top: 205, width: "100%", textAlign: "center", fontFamily: T.mono, fontSize: 24, color: T.muted, letterSpacing: 1 }}>
+    <div style={{ position: "absolute", top: 318, left: 60, right: 200, textAlign: "center", fontFamily: T.mono, fontSize: 24, lineHeight: 1.35, color: T.muted, letterSpacing: 1 }}>
       {T.disclaimer}
     </div>
     <div style={{ position: "absolute", bottom: 150, width: "100%", textAlign: "center", fontFamily: T.mono, fontSize: 28, color: T.green, opacity: 0.6, letterSpacing: 4 }}>
@@ -73,7 +73,7 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
   const hl = (scene.highlight ?? []).map((h) => h.toLowerCase());
   const clean = (w: string) => w.toLowerCase().replace(/[.,!?¿¡:;…"]/g, "");
   return (
-    <div style={{ position: "absolute", bottom: 440, width: "100%", padding: "0 80px", boxSizing: "border-box", textAlign: "center",
+    <div style={{ position: "absolute", bottom: 500, left: 60, right: 200, boxSizing: "border-box", textAlign: "center",
       fontFamily: T.sans, fontWeight: 900, fontSize: 66, lineHeight: 1.15, textTransform: "uppercase", color: T.white,
       textShadow: "0 6px 24px rgba(0,0,0,0.9)" }}>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 22, rowGap: 6 }}>
@@ -102,7 +102,8 @@ const StudioWrap: React.FC<{ scene: Scene; i: number }> = ({ scene, i }) => {
     <AbsoluteFill>
       <StudioBg dark={dark} />
       <AbsoluteFill style={{ transform: `scale(${interpolate(enter, [0, 1], [1.06, 1])})` }}>
-        <div style={{ position: "absolute", top: 230, left: 40, right: 40, height: 1080 }}>
+        {/* zona segura: el mockup se escala para dejar libre la columna de botones de la derecha */}
+        <div style={{ position: "absolute", top: 240, left: 50, width: 1000, height: 1080, transform: "scale(0.82)", transformOrigin: "top left" }}>
           <C scene={scene} dark={dark} />
         </div>
       </AbsoluteFill>
@@ -124,7 +125,7 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ opacity: enter, transform: `translate(${shake}px, ${interpolate(enter, [0, 1], [30, 0])}px) scale(${punch})` }}>
-        <div style={{ position: "absolute", top: 300, left: 60, right: 60, height: 1000 }}>
+        <div style={{ position: "absolute", top: 400, left: 60, right: 200, height: 880 }}>
           <C scene={scene} />
         </div>
       </AbsoluteFill>

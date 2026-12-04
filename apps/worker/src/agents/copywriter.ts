@@ -1,12 +1,13 @@
 import { askJSON } from "../llm.js";
 import { work } from "../office.js";
+import { humanizeDeep } from "../hooks.js";
 import type { Brand, Copy, Research, Script } from "../types.js";
 
 /** Copywriter: títulos, descripciones y hashtags por red. Los avisos legales se agregan siempre por código. */
 export async function writeCopy(brand: Brand, script: Script, r: Research, videoId: string): Promise<Copy> {
   return work(brand.id, "copywriter", `Copy para: ${script.title}`, async () => {
     const voice = script.scenes.map((s) => s.voice).join(" ");
-    const { data } = await askJSON<{ ytTitle: string; hook: string; hashtags: string[]; tiktok: string; pinned: string }>({
+    const { data: raw } = await askJSON<{ ytTitle: string; hook: string; hashtags: string[]; tiktok: string; pinned: string }>({
       system: `Eres el Copywriter de ${brand.name}. Escribes títulos y textos que generan clics sin engañar ni prometer ganancias.
 Reglas:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}`,
       prompt: `Guion del Short: "${voice}"
@@ -21,6 +22,7 @@ Devuelve SOLO JSON:
         pinned: "¿Ya probaste V75 en demo? Comenta DEMO y te paso el link 👇",
       },
     });
+    const data = humanizeDeep(raw);
     const tags = Array.from(new Set([...data.hashtags, ...brand.copy.baseHashtags])).slice(0, 8);
     const legal = [brand.copy.affiliateDisclosure, brand.copy.riskWarning].filter(Boolean).join(" ");
     const link = `👉 ${brand.cta.linkLabel}: ${brand.cta.link}`;

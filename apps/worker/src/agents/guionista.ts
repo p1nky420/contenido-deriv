@@ -1,5 +1,6 @@
 import { askJSON } from "../llm.js";
-import { work } from "../office.js";
+import { say, work } from "../office.js";
+import { HOOK_FORMULAS, HOOK_RULES, humanizeDeep, scoreHook } from "../hooks.js";
 import type { Brand, Brief, Research, Scene, Script } from "../types.js";
 
 /** Catálogo de escenas que sabe dibujar la plantilla de Remotion (estilo "terminal", MatFx). */
@@ -47,6 +48,7 @@ export async function writeScript(brand: Brand, brief: Brief, r: Research, video
   const task = feedback ? `Reescribiendo guion: ${r.topic}` : `Escribiendo guion: ${r.topic}`;
   const style = brand.visual.style ?? "terminal";
   return work(brand.id, "guionista", task, async () => {
+    const hook = await pickHook(brand, brief, r, videoId, feedback);
     const { data } = await askJSON<Script>({
       temperature: 0.9,
       system: `Eres el Guionista de Shorts verticales de ${brand.name}.
@@ -60,6 +62,9 @@ Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
+GANCHO YA ELEGIDO Y PROBADO (fórmula "${hook.formula}", puntaje ${hook.score}/100). La escena 1 lleva EXACTAMENTE esta voz: "${hook.voice}"
+y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el resto del guion cumple la promesa de ese gancho.
+
 Escenas disponibles:${style === "studio" ? STUDIO_CATALOG : SCENE_CATALOG}
 
 OBJETIVO Nº1: QUE LO VEAN HASTA EL FINAL. Escribe para retención, no para informar.
@@ -104,8 +109,49 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
         ],
       },
     });
-    return normalize(brand, data);
+    const script = normalize(brand, humanizeDeep(data));
+    // Garantiza que la escena 1 diga el gancho ganador aunque el modelo lo haya parafraseado
+    if (script.scenes[0] && hook.voice) script.scenes[0].voice = hook.voice;
+    script.hook = { formula: hook.formula, score: hook.score, verdict: hook.verdict };
+    return script;
   }, videoId);
+}
+
+/**
+ * Paso 1 del Guionista: 3 ganchos con fórmulas distintas → puntaje → gana el mejor.
+ * Si el mejor queda bajo 50, se pide una segunda tanda con la debilidad señalada.
+ */
+async function pickHook(brand: Brand, brief: Brief, r: Research, videoId: string, feedback?: string | null) {
+  type H = { formula: string; voice: string; onScreen: string };
+  const formulas = HOOK_FORMULAS.map((f) => `${f.id}. ${f.name}: ${f.template}  [pantalla: ${f.onScreen}]`).join("\n");
+  let best: (H & { score: number; verdict: string }) | null = null;
+  let note = "";
+  for (let round = 0; round < 2; round++) {
+    const { data } = await askJSON<{ hooks: H[] }>({
+      temperature: 1,
+      system: `Eres el especialista en ganchos de ${brand.name}. Personaje de la voz: ${brand.voice.persona}. Audiencia: ${brand.audience}
+Reglas de la marca:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}
+Reglas de gancho:\n${HOOK_RULES.map((x) => "- " + x).join("\n")}`,
+      prompt: `Tema del video: ${r.topic} (formato ${brief.format}).
+Datos verificados que puedes usar: ${r.facts.map((f) => f.fact).join(" | ")}
+${feedback ? `Corrección de la revisión anterior: ${feedback}\n` : ""}${note}
+Fórmulas disponibles:\n${formulas}
+
+Escribe 3 ganchos con 3 fórmulas DISTINTAS que encajen de verdad con el tema. Cada uno: frase hablada de 5 a 12 palabras, con un número o algo concreto, algo en juego, y hablándole al espectador (tú). Sin saludos ni "en este video". Números con dígitos en la frase.
+Devuelve JSON: {"hooks":[{"formula":"nombre de la fórmula","voice":"frase hablada","onScreen":"texto en pantalla, máx 6 palabras"}]}`,
+      mock: { hooks: [{ formula: "Confesión de costo", voice: "Este error te vacía la cuenta demo en 10 minutos", onScreen: "ERROR DE 10 MINUTOS" }] },
+    }).catch(() => ({ data: { hooks: [] as H[] } }));
+    for (const h of data.hooks ?? []) {
+      if (!h?.voice) continue;
+      const s = scoreHook(h.voice);
+      if (!best || s.score > best.score) best = { ...h, score: s.score, verdict: s.verdict };
+      if (s.score < 50) note = `El intento anterior quedó débil en "${s.weakest}". Mejóralo.`;
+    }
+    if (best && best.score >= 50) break;
+  }
+  const chosen = best ?? { formula: "libre", voice: "", onScreen: "", score: 0, verdict: "—" };
+  await say(brand.id, "guionista", `Gancho elegido (${chosen.formula}, ${chosen.score}/100 ${chosen.verdict}): "${chosen.voice}"`, videoId);
+  return chosen;
 }
 
 /** Corrige lo que el modelo pueda dejar mal: tipos desconocidos, CTA final, campos vacíos. */
