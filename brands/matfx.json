@@ -81,5 +81,10 @@
       "CTA: cierra pidiendo comentar la palabra clave."
     ]
   },
-  "autoApprove": false
+  "autoApprove": false,
+  "instagram": {
+    "userId": "17841456629396747",
+    "handle": "@matfx.trading",
+    "tokenEnv": "INSTAGRAM_TOKEN_MATFX"
+  }
 }

@@ -3,7 +3,7 @@ import { db } from "../db.js";
 import { TMP } from "../env.js";
 import { say, work } from "../office.js";
 import { comment, uploadShort, youtubeReady } from "../publish/youtube.js";
-import { commentReel, instagramReady, uploadReel } from "../publish/instagram.js";
+import { commentReel, igFor, uploadReel } from "../publish/instagram.js";
 import type { Brand } from "../types.js";
 
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
@@ -36,15 +36,16 @@ export async function publishDue(brand: Brand) {
 
         // Instagram Reels
         const ig = published.instagram as { id?: string } | undefined;
-        if (!ig?.id && instagramReady()) {
+        const igAcc = igFor(brand);
+        if (!ig?.id && igAcc) {
           try {
             const url = await db.signedUrl(v.video_path!);
-            const r = await uploadReel(url, v.copy!.instagram.caption);
+            const r = await uploadReel(igAcc, url, v.copy!.instagram.caption);
             published.instagram = r;
             await say(brand.id, "publicador", `Instagram listo: ${r.url || r.id}`, v.id);
-            try { await commentReel(r.id, v.copy!.pinnedComment); } catch { /* el comentario es opcional */ }
+            try { await commentReel(igAcc, r.id, v.copy!.pinnedComment); } catch { /* el comentario es opcional */ }
           } catch (e) { errors.push(`Instagram: ${(e as Error).message.slice(0, 160)}`); }
-        } else if (!instagramReady()) {
+        } else if (!igAcc) {
           published.instagram = { pending: true, caption: v.copy!.instagram.caption };
           await say(brand.id, "publicador", "Instagram sin conectar (faltan credenciales)", v.id);
         }
