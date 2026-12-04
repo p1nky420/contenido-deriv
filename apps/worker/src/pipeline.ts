@@ -7,6 +7,7 @@ import { writeCopy } from "./agents/copywriter.js";
 import { edit } from "./agents/editor.js";
 import { review } from "./agents/qa.js";
 import { check } from "./agents/cumplimiento.js";
+import { reviewRepeat } from "./agents/repeticion.js";
 import type { Brand, Video } from "./types.js";
 
 /** Convierte "2026-12-01" + "07:00" en la zona de la marca a ISO UTC. */
@@ -27,6 +28,19 @@ async function makeVideo(brand: Brand, v: Video, initialFeedback?: string | null
     await db.updateVideo(v.id, { status: "script", attempts, feedback });
     const script = await writeScript(brand, v.brief!, r, v.id, feedback)
       .catch((e) => /vacío/.test((e as Error).message) ? writeScript(brand, v.brief!, r, v.id, feedback) : Promise.reject(e)); // a veces el modelo devuelve vacío: un reintento
+    // Revisión de repetición antes de gastar tiempo en renderizar
+    const repeat = await reviewRepeat(brand, v, script);
+    if (repeat) {
+      if (attempts >= brand.quality.maxAttempts + 1) {
+        await db.updateVideo(v.id, { status: "failed", script, feedback: repeat });
+        await say(brand.id, "director", `${script.title}: sigue repitiendo un video anterior. Queda para revisión manual.`, v.id);
+        console.log(`::warning title=Repetido ${script.title}::${repeat.slice(0, 300)}`);
+        return;
+      }
+      feedback = `REPETICIÓN: ${repeat} Cambia el ángulo, el gancho y el título por completo; no puede parecerse a ningún video anterior.`;
+      await say(brand.id, "director", `Devuelto al Guionista: ${repeat}`, v.id);
+      continue;
+    }
     await db.updateVideo(v.id, { status: "copy", script });
     const copy = await writeCopy(brand, script, r, v.id);
     await db.updateVideo(v.id, { status: "editing", copy });
@@ -109,7 +123,7 @@ export async function produceDay(brandId: string, date: string): Promise<number>
     console.log("  La parrilla de ese día ya está completa");
     return failures;
   }
-  const recent = await db.listVideos(brandId, { since: new Date(Date.now() - 21 * 864e5).toISOString() });
+  const recent = await db.listVideos(brandId, { since: new Date(Date.now() - 90 * 864e5).toISOString() });
   let plan: Awaited<ReturnType<typeof planDay>>;
   try {
     plan = await planDay(brand, date, recent);
