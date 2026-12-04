@@ -56,6 +56,14 @@ async function main() {
     }
   } else if (cmd === "publish") {
     for (const b of brands) await publishDue(await load(b));
+  } else if (cmd === "verify") {
+    const { verifyInstagram } = await import("./publish/instagram.js");
+    for (const b of brands) {
+      const msg = await verifyInstagram(b).catch((e) => `${b.name}: Instagram ERROR → ${(e as Error).message}`);
+      console.log(msg);
+      console.log(`::notice title=Conexión ${b.name}::${msg}`);
+      if (msg.includes("ERROR")) process.exitCode = 1;
+    }
   } else if (cmd === "analyze") {
     for (const b of brands) console.log(await analyze(await load(b)));
   } else {

@@ -6,6 +6,7 @@
     "produce": "tsx src/index.ts produce",
     "publish": "tsx src/index.ts publish",
     "analyze": "tsx src/index.ts analyze",
+    "verify": "tsx src/index.ts verify",
     "seed": "tsx src/index.ts seed",
     "studio": "remotion studio remotion/index.ts",
     "typecheck": "tsc --noEmit"

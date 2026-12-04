@@ -6,6 +6,11 @@ on:
     # GitHub puede retrasar el cron unos minutos. Si cambias los horarios en brands/*.json, cambia esto también.
     - cron: "2 18,1 * * *"   # 13:00 (MatFx) y 20:00 (MG Web Studio) Ecuador
   workflow_dispatch:
+    inputs:
+      verificar:
+        description: "Solo verificar conexiones (no publica nada)"
+        type: boolean
+        default: false
 
 concurrency: { group: publish, cancel-in-progress: false }
 
@@ -29,4 +34,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci --workspace apps/worker --include-workspace-root
-      - run: npm run publish
+      - if: ${{ inputs.verificar }}
+        run: npm run verify --workspace apps/worker
+      - if: ${{ !inputs.verificar }}
+        run: npm run publish

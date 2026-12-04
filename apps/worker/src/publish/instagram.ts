@@ -44,3 +44,11 @@ export async function uploadReel(ig: IG, videoUrl: string, caption: string) {
 export async function commentReel(ig: IG, mediaId: string, text: string) {
   await graph(ig, `${mediaId}/comments`, { message: text });
 }
+
+/** Verifica la conexión sin publicar nada: lee la cuenta y la vigencia del token. */
+export async function verifyInstagram(brand: Brand): Promise<string> {
+  const ig = igFor(brand);
+  if (!ig) return `${brand.name}: Instagram sin conectar (falta userId o token)`;
+  const acc = await graph(ig, ig.userId, { fields: "username,name" }, "GET");
+  return `${brand.name}: Instagram OK → @${acc.username} (${acc.name})`;
+}
