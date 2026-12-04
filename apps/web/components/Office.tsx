@@ -191,12 +191,12 @@ export function Office() {
             </div>
           )}
 
-          {!!forTiktok.length && (
-            <>
-              <h2 className="mt-1.5 font-display text-lg font-bold">Listos para subir</h2>
-              {forTiktok.map((v) => <TiktokCard key={v.id} v={v} when={`${fmtDay(v.slot)} ${fmtTime(v.slot)}`} />)}
-            </>
-          )}
+          <h2 className="mt-1.5 font-display text-lg font-bold">Listos para subir</h2>
+          {forTiktok.length
+            ? forTiktok.map((v) => <TiktokCard key={v.id} v={v} when={`${fmtDay(v.slot)} ${fmtTime(v.slot)}`} />)
+            : <p className="rounded-2xl border border-dashed border-line-2 p-4 text-[13px] text-muted">
+                Aquí aparecen los videos que apruebes, con el botón para descargarlos y el texto listo para TikTok, Instagram y YouTube.
+              </p>}
 
           <h2 className="mt-1.5 font-display text-lg font-bold">Feed en vivo</h2>
           <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-[#0b0f11] px-4 py-3.5 font-mono text-xs leading-relaxed">
