@@ -1,16 +1,26 @@
 import { readFileSync, statSync } from "node:fs";
 import { env } from "../env.js";
-import type { Copy } from "../types.js";
+import { db } from "../db.js";
+import type { Brand, Copy } from "../types.js";
 
-export const youtubeReady = () => Boolean(env.ytClientId && env.ytClientSecret && env.ytRefreshToken);
+/**
+ * Cada marca sube a SU canal. El refresh token lo guarda el dashboard al tocar "Conectar YouTube"
+ * (bucket privado: connections/<marca>/youtube.json). Client ID/secret vienen de los secrets.
+ */
+export type YT = { refresh: string; channel?: string };
+export async function ytFor(brand: Brand): Promise<YT | null> {
+  if (!env.ytClientId || !env.ytClientSecret) return null;
+  const c = await db.readConnection(brand.id, "youtube").catch(() => null);
+  return c?.refresh_token ? { refresh: c.refresh_token, channel: c.channel_title } : null;
+}
 
-async function accessToken() {
+async function accessToken(yt: YT) {
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: env.ytClientId, client_secret: env.ytClientSecret,
-      refresh_token: env.ytRefreshToken, grant_type: "refresh_token",
+      refresh_token: yt.refresh, grant_type: "refresh_token",
     }),
   });
   if (!res.ok) throw new Error(`YouTube OAuth ${res.status}: ${await res.text()}`);
@@ -18,8 +28,8 @@ async function accessToken() {
 }
 
 /** Sube un Short a YouTube (subida resumable). Devuelve el id del video. */
-export async function uploadShort(file: string, copy: Copy): Promise<{ id: string; url: string }> {
-  const token = await accessToken();
+export async function uploadShort(yt: YT, file: string, copy: Copy): Promise<{ id: string; url: string }> {
+  const token = await accessToken(yt);
   const title = copy.youtube.title.includes("#shorts") ? copy.youtube.title : `${copy.youtube.title} #shorts`.slice(0, 100);
   const meta = {
     snippet: { title, description: copy.youtube.description, tags: copy.youtube.tags, categoryId: "27" /* Educación */ },
@@ -44,8 +54,8 @@ export async function uploadShort(file: string, copy: Copy): Promise<{ id: strin
 }
 
 /** Publica un comentario en el video (la API no permite fijarlo: eso se hace a mano o queda sin fijar). */
-export async function comment(videoId: string, text: string) {
-  const token = await accessToken();
+export async function comment(yt: YT, videoId: string, text: string) {
+  const token = await accessToken(yt);
   const res = await fetch("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -55,9 +65,9 @@ export async function comment(videoId: string, text: string) {
 }
 
 /** Estadísticas de varios videos (para el Analista). */
-export async function stats(ids: string[]) {
+export async function stats(yt: YT, ids: string[]) {
   if (!ids.length) return {} as Record<string, { views: number; likes: number; comments: number }>;
-  const token = await accessToken();
+  const token = await accessToken(yt);
   const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=statistics&id=${ids.join(",")}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -67,4 +77,15 @@ export async function stats(ids: string[]) {
     out[it.id] = { views: +it.statistics.viewCount || 0, likes: +it.statistics.likeCount || 0, comments: +it.statistics.commentCount || 0 };
   }
   return out;
+}
+
+/** Verifica la conexión sin subir nada. */
+export async function verifyYoutube(brand: Brand): Promise<string> {
+  const yt = await ytFor(brand);
+  if (!yt) return `${brand.name}: YouTube sin conectar`;
+  const token = await accessToken(yt);
+  const r = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`YouTube ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const ch = (await r.json()).items?.[0]?.snippet?.title ?? "?";
+  return `${brand.name}: YouTube OK → canal "${ch}"`;
 }

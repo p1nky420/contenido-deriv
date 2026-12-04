@@ -1,7 +1,7 @@
 import { db } from "../db.js";
 import { askJSON } from "../llm.js";
 import { work } from "../office.js";
-import { stats, youtubeReady } from "../publish/youtube.js";
+import { stats, ytFor } from "../publish/youtube.js";
 import type { Brand } from "../types.js";
 
 /** Analista: mide lo publicado y deja aprendizajes para el Director. */
@@ -10,9 +10,10 @@ export async function analyze(brand: Brand) {
     const since = new Date(Date.now() - 14 * 864e5).toISOString();
     const vids = (await db.listVideos(brand.id, { statuses: ["published"], since }))
       .filter((v) => (v.published as any)?.youtube?.id);
-    if (!vids.length || !youtubeReady()) return [] as string[];
+    const yt = await ytFor(brand);
+    if (!vids.length || !yt) return [] as string[];
 
-    const s = await stats(vids.map((v) => (v.published as any).youtube.id));
+    const s = await stats(yt, vids.map((v) => (v.published as any).youtube.id));
     for (const v of vids) await db.updateVideo(v.id, { stats: s[(v.published as any).youtube.id] ?? null });
 
     const table = vids

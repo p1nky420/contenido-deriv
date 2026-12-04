@@ -18,6 +18,7 @@ export interface DB {
   uploadFile(path: string, localFile: string): Promise<void>;
   downloadFile(path: string, localFile: string): Promise<void>;
   signedUrl(path: string): Promise<string>;
+  readConnection(brandId: string, provider: string): Promise<Record<string, string> | null>;
 }
 
 class SupabaseDB implements DB {
@@ -68,6 +69,12 @@ class SupabaseDB implements DB {
     const data = this.ok(await this.sb.storage.from("videos").download(path)) as Blob;
     mkdirSync(dirname(localFile), { recursive: true });
     writeFileSync(localFile, Buffer.from(await data.arrayBuffer()));
+  }
+  /** Conexiones guardadas por el dashboard (p. ej. YouTube) en el bucket privado: connections/<marca>/<proveedor>.json */
+  async readConnection(brandId: string, provider: string) {
+    const { data, error } = await this.sb.storage.from("videos").download(`connections/${brandId}/${provider}.json`);
+    if (error || !data) return null;
+    return JSON.parse(await data.text()) as Record<string, string>;
   }
   /** URL temporal (1 h) para que Instagram descargue el video. */
   async signedUrl(path: string, seconds = 3600) {
@@ -133,6 +140,10 @@ class LocalDB implements DB {
     copyFileSync(resolve(TMP, "storage", path), localFile);
   }
   async signedUrl(path: string) { return "file://" + resolve(TMP, "storage", path); }
+  async readConnection(brandId: string, provider: string) {
+    const f = resolve(TMP, "storage", "connections", brandId, `${provider}.json`);
+    return existsSync(f) ? (JSON.parse(readFileSync(f, "utf8")) as Record<string, string>) : null;
+  }
 }
 
 export const db: DB = env.dryRun ? new LocalDB() : new SupabaseDB();

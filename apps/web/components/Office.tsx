@@ -46,6 +46,14 @@ export function Office() {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [brand, setBrand] = useState<string | undefined>();
+  const [notice, setNotice] = useState<string | null>(null);
+  // Vuelta de "Conectar YouTube": ?brand=...&yt=ok: canal
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("brand")) setBrand(q.get("brand")!);
+    if (q.get("yt")) setNotice(q.get("yt")!.startsWith("ok") ? `YouTube conectado: ${q.get("yt")!.slice(4)}` : `YouTube: ${q.get("yt")}`);
+    if (q.toString()) window.history.replaceState(null, "", "/");
+  }, []);
   const [selected, setSelected] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -86,6 +94,12 @@ export function Office() {
 
   return (
     <main className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-7 sm:px-8">
+      {notice && (
+        <div role="status" className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${notice.includes("conectado") ? "border-go text-go" : "border-warn text-warn"}`}>
+          {notice}
+          <button onClick={() => setNotice(null)} className="text-muted" aria-label="Cerrar aviso">✕</button>
+        </div>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-go font-display text-lg font-bold text-ink">Fx</div>
@@ -100,6 +114,14 @@ export function Office() {
             className="min-h-11 rounded-[10px] border border-line-2 bg-panel px-3 text-sm font-medium">
             {state.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
+          <a href={`/api/youtube/connect?brand=${encodeURIComponent(state.brand.id)}`}
+            title={state.brand.youtube ? "Cambiar el canal conectado" : "Conectar el canal de YouTube de esta marca"}
+            className={`rounded-full border px-3.5 py-2.5 text-[13px] ${state.brand.youtube ? "border-line-2 bg-panel text-go" : "border-warn bg-panel text-warn"}`}>
+            {state.brand.youtube ? `YouTube ✓ ${state.brand.youtube}` : "Conectar YouTube"}
+          </a>
+          <span className={`rounded-full border border-line-2 bg-panel px-3.5 py-2.5 text-[13px] ${state.brand.instagram ? "text-go" : "text-muted"}`}>
+            {state.brand.instagram ? `Instagram ✓ ${state.brand.instagram}` : "Instagram sin conectar"}
+          </span>
           <span className="rounded-full border border-line-2 bg-panel px-3.5 py-2.5 font-mono text-[13px]">{state.videos.length} en producción</span>
           <span className="rounded-full border border-line-2 bg-panel px-3.5 py-2.5 font-mono text-[13px] text-go">{published} publicados</span>
           <span className="rounded-full border border-line-2 bg-panel px-3.5 py-2.5 font-mono text-[13px] text-warn">{pending.length} por aprobar</span>

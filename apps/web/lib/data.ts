@@ -14,7 +14,7 @@ export type VideoRow = {
   video_path?: string | null;
 };
 export type LogRow = { agent: string; message: string; created_at: string };
-export type State = { brand: { id: string; name: string; timezone: string }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
+export type State = { brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
 
 const ROLES = ["director", "investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento", "publicador", "analista"];
 const LOCAL = process.env.DRY_RUN === "1";
@@ -94,8 +94,9 @@ export async function getState(brandId?: string): Promise<State> {
       .eq("brand_id", b.id).gte("slot", since).lte("slot", until).order("slot"),
     c.from("logs").select("agent,message,created_at").eq("brand_id", b.id).order("created_at", { ascending: false }).limit(40),
   ]);
+  const yt = await readConnection(b.id, "youtube");
   return {
-    brand: { id: b.id, name: b.name, timezone: b.config.timezone },
+    brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, instagram: b.config.instagram?.handle ?? null },
     brands: brandsData.map((x) => ({ id: x.id, name: x.name })),
     agents: ROLES.map((r) => ({ role: r, status: "libre", task: "", progress: 0, ...(agents.data?.find((a) => a.role === r) ?? {}) })),
     videos: (videos.data ?? []) as VideoRow[],
@@ -139,4 +140,24 @@ export async function mediaUrl(id: string): Promise<{ url?: string; localFile?: 
   if (!v?.video_path) return {};
   const { data } = await c.storage.from("videos").createSignedUrl(v.video_path, 3600);
   return { url: data?.signedUrl };
+}
+
+/* ---------- Conexiones (YouTube): se guardan en el bucket privado, nunca se mandan al navegador ---------- */
+export async function readConnection(brandId: string, provider: string): Promise<Record<string, string> | null> {
+  if (DEMO || LOCAL) return null;
+  const { data, error } = await sb().storage.from("videos").download(`connections/${brandId}/${provider}.json`);
+  if (error || !data) return null;
+  return JSON.parse(await data.text());
+}
+
+export async function saveConnection(brandId: string, provider: string, value: Record<string, string>) {
+  const body = new Blob([JSON.stringify(value)], { type: "application/json" });
+  const { error } = await sb().storage.from("videos").upload(`connections/${brandId}/${provider}.json`, body, { upsert: true, contentType: "application/json" });
+  if (error) throw new Error(error.message);
+}
+
+export async function brandExists(brandId: string) {
+  if (DEMO || LOCAL) return false;
+  const { data } = await sb().from("brands").select("id").eq("id", brandId).maybeSingle();
+  return Boolean(data);
 }

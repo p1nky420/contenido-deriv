@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { db } from "../db.js";
 import { TMP } from "../env.js";
 import { say, work } from "../office.js";
-import { comment, uploadShort, youtubeReady } from "../publish/youtube.js";
+import { comment, uploadShort, ytFor } from "../publish/youtube.js";
 import { commentReel, igFor, uploadReel } from "../publish/instagram.js";
 import type { Brand } from "../types.js";
 
@@ -23,16 +23,17 @@ export async function publishDue(brand: Brand) {
 
         const errors: string[] = [];
         // YouTube (si ya se subió en un intento anterior, no se repite)
-        if (!published.youtube && youtubeReady()) {
+        const yt = await ytFor(brand);
+        if (!published.youtube && yt) {
           try {
-            const yt = await uploadShort(file, v.copy!);
-            published.youtube = yt;
-            await say(brand.id, "publicador", `YouTube listo: ${yt.url}`, v.id);
-            try { await comment(yt.id, v.copy!.pinnedComment); } catch (e) {
+            const up = await uploadShort(yt, file, v.copy!);
+            published.youtube = up;
+            await say(brand.id, "publicador", `YouTube listo: ${up.url}`, v.id);
+            try { await comment(yt, up.id, v.copy!.pinnedComment); } catch (e) {
               await say(brand.id, "publicador", `No pude comentar en YouTube: ${(e as Error).message.slice(0, 120)}`, v.id);
             }
           } catch (e) { errors.push(`YouTube: ${(e as Error).message.slice(0, 160)}`); }
-        } else if (!youtubeReady()) await say(brand.id, "publicador", "YouTube sin conectar (faltan credenciales)", v.id);
+        } else if (!yt) await say(brand.id, "publicador", "YouTube sin conectar (usa el botón Conectar YouTube del dashboard)", v.id);
 
         // Instagram Reels
         const ig = published.instagram as { id?: string } | undefined;
