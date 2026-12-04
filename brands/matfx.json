@@ -16,19 +16,9 @@
   },
   "slots": [
     {
-      "time": "07:00",
-      "format": "noticia",
-      "description": "Noticia o dato del día del nicho, explicado en simple."
-    },
-    {
       "time": "13:00",
       "format": "educativo",
       "description": "Concepto, error de principiante o gestión de riesgo."
-    },
-    {
-      "time": "20:00",
-      "format": "herramienta",
-      "description": "Deriv Bot, plataforma o herramienta: cómo funciona, qué evitar."
     }
   ],
   "visual": {

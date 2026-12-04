@@ -16,14 +16,9 @@
   },
   "slots": [
     {
-      "time": "13:00",
-      "format": "educativo",
-      "description": "Un error o secreto concreto de webs, Google o anuncios que le cuesta clientes a un negocio, mostrado con mockups."
-    },
-    {
       "time": "20:00",
-      "format": "caso",
-      "description": "Antes y después: cómo un tipo de negocio (clínica, consultorio, estudio) consigue más clientes con web, SEO, WhatsApp con IA o automatización."
+      "format": "educativo",
+      "description": "Un error, secreto o antes y después concreto de webs, Google, anuncios o WhatsApp con IA que le cuesta (o le trae) clientes a un negocio, mostrado con mockups."
     }
   ],
   "visual": {
@@ -34,7 +29,7 @@
     "studioLight": "#F2F0F6",
     "studioTint": "#DCD3FF",
     "studioTint2": "#F6E7F0",
-    "handle": "@mgwebstudio1"
+    "handle": "@mgwstudio.ec"
   },
   "cta": {
     "keyword": "WEB",

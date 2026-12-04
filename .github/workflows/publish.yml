@@ -3,8 +3,8 @@ name: Publicar aprobados
 on:
   schedule:
     # Justo después de cada horario de MatFx (07:00, 13:00, 20:00 Ecuador = 12:00, 18:00, 01:00 UTC).
-    # GitHub puede retrasar el cron unos minutos. Si cambias los horarios en brands/matfx.json, cambia esto también.
-    - cron: "2 12,18,1 * * *"
+    # GitHub puede retrasar el cron unos minutos. Si cambias los horarios en brands/*.json, cambia esto también.
+    - cron: "2 18,1 * * *"   # 13:00 (MatFx) y 20:00 (MG Web Studio) Ecuador
   workflow_dispatch:
 
 concurrency: { group: publish, cancel-in-progress: false }

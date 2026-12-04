@@ -6,7 +6,7 @@ on:
     #   rescata los horarios fallidos de hoy y produce los 3 videos de MAÑANA.
     # 10:00 y 16:00 Ecuador: rehace lo que devolviste desde el dashboard y reintenta lo fallido.
     - cron: "30 8 * * *"
-    - cron: "0 12,15,18,21 * * *"   # 07:00, 10:00, 13:00 y 16:00 Ecuador: reintentos si Google estuvo saturado
+    - cron: "0 15 * * *"   # 10:00 Ecuador: un reintento por si algo falló en la madrugada
   workflow_dispatch:
     inputs:
       date:
