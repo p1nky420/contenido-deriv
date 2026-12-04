@@ -81,8 +81,9 @@ export async function stats(yt: YT, ids: string[]) {
 
 /** Verifica la conexión sin subir nada. */
 export async function verifyYoutube(brand: Brand): Promise<string> {
+  if (!env.ytClientId || !env.ytClientSecret) return `${brand.name}: YouTube sin conectar (faltan YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET en GitHub Secrets)`;
   const yt = await ytFor(brand);
-  if (!yt) return `${brand.name}: YouTube sin conectar`;
+  if (!yt) return `${brand.name}: YouTube sin conectar (toca "Conectar YouTube" en el dashboard)`;
   const token = await accessToken(yt);
   const r = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true", { headers: { Authorization: `Bearer ${token}` } });
   if (!r.ok) throw new Error(`YouTube ${r.status}: ${(await r.text()).slice(0, 200)}`);
