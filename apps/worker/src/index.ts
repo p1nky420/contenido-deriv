@@ -59,7 +59,8 @@ async function main() {
   } else if (cmd === "verify") {
     const { verifyInstagram } = await import("./publish/instagram.js");
     const { verifyYoutube } = await import("./publish/youtube.js");
-    for (const b of brands) {
+    for (const b0 of brands) {
+      const b = await load(b0); // también actualiza la config de la marca en la base (dashboard)
       for (const [net, fn] of [["Instagram", verifyInstagram], ["YouTube", verifyYoutube]] as const) {
         const msg = await fn(b).catch((e) => `${b.name}: ${net} ERROR → ${(e as Error).message}`);
         console.log(msg);
