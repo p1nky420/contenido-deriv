@@ -7,7 +7,7 @@ export type Agent = { role: string; status: string; task: string; progress: numb
 export type VideoRow = {
   id: string; slot: string; format: string; status: string; attempts: number; feedback?: string | null;
   script?: { title: string; scenes: { voice: string }[] } | null;
-  copy?: { youtube: { title: string; description: string }; tiktok: { caption: string } } | null;
+  copy?: { youtube: { title: string; description: string }; tiktok: { caption: string }; instagram?: { caption: string }; pinnedComment?: string } | null;
   qa?: { score: number; issues: string[]; pass: boolean } | null;
   compliance?: { pass: boolean; violations: string[] } | null;
   published?: { youtube?: { url: string }; instagram?: { url?: string; id?: string } } | null;

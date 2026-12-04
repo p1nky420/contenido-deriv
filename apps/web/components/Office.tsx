@@ -193,7 +193,7 @@ export function Office() {
 
           {!!forTiktok.length && (
             <>
-              <h2 className="mt-1.5 font-display text-lg font-bold">Para TikTok (súbelo tú)</h2>
+              <h2 className="mt-1.5 font-display text-lg font-bold">Listos para subir</h2>
               {forTiktok.map((v) => <TiktokCard key={v.id} v={v} when={`${fmtDay(v.slot)} ${fmtTime(v.slot)}`} />)}
             </>
           )}
@@ -282,21 +282,36 @@ function Approval({ v, fmt, onDone }: { v: VideoRow; fmt: (iso: string) => strin
 }
 
 function TiktokCard({ v, when }: { v: VideoRow; when: string }) {
-  const [copied, setCopied] = useState(false);
-  const caption = v.copy?.tiktok.caption ?? "";
   const yt = v.published?.youtube?.url;
   const ig = v.published?.instagram?.url;
+  const nets = [
+    { key: "tt", name: "TikTok", text: v.copy?.tiktok.caption ?? "", done: false },
+    { key: "ig", name: "Instagram", text: v.copy?.instagram?.caption ?? v.copy?.tiktok.caption ?? "", done: Boolean(ig) },
+    { key: "yt", name: "YouTube", text: `${v.copy?.youtube.title ?? ""}\n\n${v.copy?.youtube.description ?? ""}`.trim(), done: Boolean(yt) },
+  ];
+  const [tab, setTab] = useState(nets.find((n) => !n.done)?.key ?? "tt");
+  const [copied, setCopied] = useState(false);
+  const cur = nets.find((n) => n.key === tab)!;
   return (
     <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-panel p-4 text-[13px]">
       <div className="flex items-baseline justify-between gap-2">
         <span className="font-semibold">{v.copy?.youtube.title ?? v.script?.title}</span>
         <span className="shrink-0 font-mono text-muted">{when}</span>
       </div>
-      <p className="whitespace-pre-line rounded-[10px] bg-panel-2 px-3 py-2.5 text-soft">{caption}</p>
+      <div className="flex gap-1.5">
+        {nets.map((n) => (
+          <button key={n.key} onClick={() => setTab(n.key)}
+            className={`rounded-full px-3 py-1.5 ${tab === n.key ? "bg-fg text-ink font-semibold" : "border border-line-2"}`}>
+            {n.name}{n.done ? " ✓" : ""}
+          </button>
+        ))}
+      </div>
+      <p className="whitespace-pre-line rounded-[10px] bg-panel-2 px-3 py-2.5 text-soft">{cur.text}</p>
+      {v.copy?.pinnedComment ? <p className="text-muted">Comentario fijado: <span className="text-soft">{v.copy.pinnedComment}</span></p> : null}
       <div className="flex flex-wrap gap-2">
         <a href={`/api/media/${v.id}`} download className="rounded-full bg-go px-3.5 py-2 font-semibold text-black">Descargar video</a>
-        <button onClick={async () => { await navigator.clipboard.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-          className="rounded-full border border-line-2 px-3.5 py-2">{copied ? "Copiado ✓" : "Copiar texto"}</button>
+        <button onClick={async () => { await navigator.clipboard.writeText(cur.text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+          className="rounded-full border border-line-2 px-3.5 py-2">{copied ? "Copiado ✓" : `Copiar texto de ${cur.name}`}</button>
         {yt && <a href={yt} target="_blank" rel="noreferrer" className="rounded-full border border-line-2 px-3.5 py-2">Ver en YouTube</a>}
         {ig && <a href={ig} target="_blank" rel="noreferrer" className="rounded-full border border-line-2 px-3.5 py-2">Ver en Instagram</a>}
       </div>
