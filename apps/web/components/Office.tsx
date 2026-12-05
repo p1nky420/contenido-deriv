@@ -50,6 +50,7 @@ export function Office() {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [brand, setBrand] = useState<string | undefined>();
+  const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
@@ -60,6 +61,7 @@ export function Office() {
     let b = q.get("brand");
     try { b = b ?? localStorage.getItem("fabrica.brand"); } catch { /* sin almacenamiento */ }
     if (b) setBrand(b);
+    setReady(true);
     if (q.get("yt")) setNotice(q.get("yt")!.startsWith("ok") ? `YouTube conectado: ${q.get("yt")!.slice(4)}` : `YouTube: ${q.get("yt")}`);
     if (q.toString()) window.history.replaceState(null, "", "/");
   }, []);
@@ -77,10 +79,11 @@ export function Office() {
     } catch (e) { setError((e as Error).message); }
   }, [brand]);
   useEffect(() => {
+    if (!ready) return;
     load();
     const t = setInterval(load, 5000);
     return () => clearInterval(t);
-  }, [load]);
+  }, [load, ready]);
 
   const d = useMemo(() => state && derive(state), [state]);
 
@@ -195,7 +198,9 @@ function derive(s: State) {
     const vids = [...bySlot.values()].filter((v) => dayKey(v.slot) === key).sort((a, b) => a.slot.localeCompare(b.slot));
     return { key, label: i === 0 ? "Hoy" : i === 1 ? "Mañana" : dayName(date), date: dayName(date), vids };
   });
-  const toApprove = s.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path)
+  // Solo lo que todavía tiene sentido publicar (horario de hoy en adelante, o de las últimas 12 h)
+  const toApprove = s.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path
+    && new Date(v.slot).getTime() > now - 12 * 3600e3)
     .sort((a, b) => a.slot.localeCompare(b.slot));
   const upcoming = [...bySlot.values()].filter((v) => new Date(v.slot).getTime() > now - 864e5 && v.status !== "published")
     .sort((a, b) => a.slot.localeCompare(b.slot));
