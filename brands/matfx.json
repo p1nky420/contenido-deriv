@@ -33,7 +33,7 @@
   "cta": {
     "keyword": "DEMO",
     "spoken": "Comenta demo y te envío el enlace para abrir tu cuenta demo gratis.",
-    "link": "[TU_LINK_DE_AFILIADO_DERIV]",
+    "link": "https://matfx.vercel.app/demo",
     "linkLabel": "Abre tu cuenta demo gratis"
   },
   "copy": {
@@ -215,8 +215,11 @@
     "broker": {
       "keyword": "DEMO",
       "spoken": "Comenta demo y te envío el enlace para abrir tu cuenta demo gratis.",
-      "link": "[TU_LINK_DE_AFILIADO_DERIV]",
+      "link": "https://matfx.vercel.app/demo",
       "linkLabel": "Abre tu cuenta demo gratis"
     }
+  },
+  "links": {
+    "demo": "https://t.deriv.link?t=LES77XMRQDF5"
   }
 }

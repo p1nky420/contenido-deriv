@@ -161,3 +161,13 @@ export async function brandExists(brandId: string) {
   const { data } = await sb().from("brands").select("id").eq("id", brandId).maybeSingle();
   return Boolean(data);
 }
+
+/* ---------- Links cortos (/demo): redirige al link de afiliado y registra el clic ---------- */
+export async function goLink(slug: string, videoId?: string | null): Promise<string | null> {
+  if (DEMO || LOCAL) return null;
+  const { data } = await sb().from("brands").select("id, config");
+  const b = (data ?? []).find((x) => x.config?.links?.[slug]);
+  if (!b) return null;
+  await sb().from("logs").insert({ brand_id: b.id, agent: "analista", message: `Clic en el link /${slug}`, video_id: videoId || null }).then(() => null, () => null);
+  return b.config.links[slug] as string;
+}
