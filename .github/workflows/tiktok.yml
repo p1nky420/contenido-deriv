@@ -1,0 +1,51 @@
+name: Preparar TikTok
+
+# Deja los videos pendientes de TikTok listos para que Claude los suba desde el Chrome de Mateo
+# (copia comprimida a menos de 3.7 MB, porque la subida desde Chrome tiene ese límite).
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "IDs de video separados por coma (vacío = todos los publicados que faltan en TikTok, últimos 7 días)"
+        required: false
+        default: ""
+      brand:
+        description: "Marca"
+        required: false
+        default: "matfx"
+
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      IDS: ${{ inputs.ids }}
+      BRAND: ${{ inputs.brand }}
+    steps:
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg jq >/dev/null
+      - name: Descargar y comprimir
+        run: |
+          mkdir -p out
+          SINCE=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          curl -s "$SUPABASE_URL/rest/v1/videos?select=id,video_path,published,copy,script&brand_id=eq.$BRAND&status=eq.published&slot=gte.$SINCE&order=slot.asc" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" > list.json
+          jq -c '.[] | select(.video_path != null) | select((.published.tiktok.uploaded // false) | not)' list.json > todo.jsonl
+          if [ -n "$IDS" ]; then
+            jq -c --arg ids "$IDS" 'select(.id as $i | ($ids | split(",") | index($i)))' todo.jsonl > t2 && mv t2 todo.jsonl
+          fi
+          while read -r row; do
+            id=$(echo "$row" | jq -r .id); path=$(echo "$row" | jq -r .video_path)
+            curl -s -o "src_$id.mp4" "$SUPABASE_URL/storage/v1/object/videos/$path" -H "apikey: $KEY" -H "Authorization: Bearer $KEY"
+            dur=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "src_$id.mp4")
+            # objetivo 3.5 MB: bitrate de video = (3.5 MB * 8 / duración) - 96 kbps de audio
+            vb=$(python3 -c "print(max(400, int(3.5*8*1024/float('$dur') - 96)))")
+            ffmpeg -y -v error -i "src_$id.mp4" -vf scale=720:1280 -c:v libx264 -preset slow -b:v ${vb}k -pass 1 -an -f mp4 /dev/null
+            ffmpeg -y -v error -i "src_$id.mp4" -vf scale=720:1280 -c:v libx264 -preset slow -b:v ${vb}k -pass 2 -c:a aac -b:a 96k -movflags +faststart "out/$id.mp4"
+            echo "$row" | jq '{id, title: .script.title, caption: (.copy.tiktok.caption // .published.tiktok.caption // "")}' > "out/$id.json"
+            echo "$id $(stat -c %s out/$id.mp4) bytes ($dur s)"
+          done < todo.jsonl
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: tiktok, path: out/, retention-days: 3 }
