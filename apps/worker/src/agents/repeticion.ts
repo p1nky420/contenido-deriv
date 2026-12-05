@@ -13,7 +13,7 @@ const tokens = (t: string) =>
   new Set(t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9ñ ]/g, " ")
     .split(/\s+/).filter((w) => w.length > 3 && !STOP.has(w)));
 
-function jaccard(a: string, b: string) {
+export function jaccard(a: string, b: string) {
   const A = tokens(a), B = tokens(b);
   if (A.size < 2 || B.size < 2) return 0;
   let inter = 0;
@@ -21,7 +21,7 @@ function jaccard(a: string, b: string) {
   return inter / (A.size + B.size - inter);
 }
 
-const hookOf = (s?: Script | null) => s?.scenes?.[0]?.voice ?? "";
+export const hookOf = (s?: Script | null) => s?.scenes?.[0]?.voice ?? "";
 const topicOf = (v: Video) => `${v.research?.topic ?? ""} ${v.brief?.angle ?? ""}`;
 
 export async function checkRepeat(brand: Brand, v: Video, script: Script): Promise<string | null> {

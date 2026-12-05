@@ -4,7 +4,8 @@ import { TMP } from "../env.js";
 import { say, work } from "../office.js";
 import { comment, uploadShort, ytFor } from "../publish/youtube.js";
 import { commentReel, igFor, uploadReel } from "../publish/instagram.js";
-import type { Brand } from "../types.js";
+import type { Brand, Video } from "../types.js";
+import { hookOf, jaccard } from "./repeticion.js";
 
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
 export async function publishDue(brand: Brand) {
@@ -13,7 +14,20 @@ export async function publishDue(brand: Brand) {
     await db.setAgent(brand.id, "publicador", { status: "libre", task: "Nada pendiente por publicar", progress: 0 });
     return;
   }
+  // Control final: nunca publicar dos videos con el mismo gancho (ni contra lo ya publicado ni entre sí)
+  const published = await db.listVideos(brand.id, { statuses: ["published"], since: new Date(Date.now() - 90 * 864e5).toISOString() });
+  const seen: Video[] = [...published];
+  const ok: Video[] = [];
   for (const v of due) {
+    const twin = seen.find((x) => jaccard(hookOf(v.script), hookOf(x.script)) >= 0.5);
+    if (twin) {
+      await db.updateVideo(v.id, { status: "rejected", feedback: `REPETICIÓN: el gancho es casi igual al de "${twin.script?.title}". Escribe un gancho y un ángulo totalmente nuevos.` });
+      await say(brand.id, "publicador", `No publiqué "${v.script?.title}": empieza igual que "${twin.script?.title}". Lo devolví para rehacerlo.`, v.id);
+      continue;
+    }
+    seen.push(v); ok.push(v);
+  }
+  for (const v of ok) {
     await work(brand.id, "publicador", `Publicando: ${v.copy?.youtube.title ?? v.id}`, async () => {
       await db.updateVideo(v.id, { status: "publishing" });
       const file = resolve(TMP, "publish", `${v.id}.mp4`);

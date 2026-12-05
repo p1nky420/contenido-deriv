@@ -1,4 +1,6 @@
 import { askJSON } from "../llm.js";
+import { db } from "../db.js";
+import { hookOf, jaccard } from "./repeticion.js";
 import { say, work } from "../office.js";
 import { HOOK_FORMULAS, HOOK_RULES, humanizeDeep, scoreHook } from "../hooks.js";
 import type { Brand, Brief, Research, Scene, Script } from "../types.js";
@@ -75,13 +77,8 @@ OBJETIVO Nº1: QUE LO VEAN HASTA EL FINAL. Escribe para retención, no para info
 
 Estructura obligatoria:
 1. GANCHO (escena 1, máx 2 segundos hablados): usa UNA de estas fórmulas, nunca un saludo ni "hoy te explico":
-   (Ejemplos de FORMA; adapta el contenido al nicho de la marca)
-   - Contradicción: "Todo lo que te dijeron sobre X es mentira."
-   - Error caro: "Este error vacía cuentas demo en 10 minutos."
-   - Pregunta que duele: "¿Por qué pierdes aunque aciertas la dirección?"
-   - Número raro y concreto: "El 1% que separa a los que sobreviven."
-   - Promesa de secreto: "Nadie te explica esto de Volatility 75."
-2. BUCLE ABIERTO (escena 1 o 2): promete algo que solo se revela al final ("y el tercero es el que más cuentas quiebra"). Eso obliga a quedarse.
+   contradicción, error caro, pregunta que duele, número raro y concreto o promesa de secreto, siempre con palabras PROPIAS del tema de este video (nunca frases genéricas que sirvan para cualquier video).
+2. BUCLE ABIERTO (escena 1 o 2): promete algo que solo se revela al final (algo concreto de ESTE tema que solo se revela al final). Eso obliga a quedarse.
 3. DESARROLLO con un RE-GANCHO cada 2 escenas: giro, dato sorprendente, "pero aquí viene lo peor", o una escena "mascot" ("Espera, que esto es lo importante").
 4. PAGO: cumple la promesa del bucle abierto justo antes del cierre. El dato más fuerte va al final, no al principio.
 5. CTA (última escena "cta"): corto, después del pago. Su voz termina con: "${brand.cta.spoken}"
@@ -130,6 +127,10 @@ async function pickHook(brand: Brand, brief: Brief, r: Research, videoId: string
   const formulas = HOOK_FORMULAS.map((f) => `${f.id}. ${f.name}: ${f.template}  [pantalla: ${f.onScreen}]`).join("\n");
   let best: (H & { score: number; verdict: string }) | null = null;
   let note = "";
+  // Ganchos ya usados (90 días, cualquier estado): no se pueden repetir ni parafrasear
+  const used = (await db.listVideos(brand.id, { since: new Date(Date.now() - 90 * 864e5).toISOString() }))
+    .filter((x) => x.id !== videoId).map((x) => hookOf(x.script)).filter(Boolean);
+  const usedList = used.slice(-40).map((h) => `- ${h.slice(0, 110)}`).join("\n");
   for (let round = 0; round < 2; round++) {
     const { data } = await askJSON<{ hooks: H[] }>({
       temperature: 1,
@@ -139,6 +140,7 @@ Reglas de gancho:\n${HOOK_RULES.map((x) => "- " + x).join("\n")}`,
       prompt: `Tema del video: ${r.topic} (formato ${brief.format}).
 Datos verificados que puedes usar: ${r.facts.map((f) => f.fact).join(" | ")}
 ${feedback ? `Corrección de la revisión anterior: ${feedback}\n` : ""}${note}
+${usedList ? `GANCHOS YA USADOS (prohibido repetirlos o decir lo mismo con otras palabras):\n${usedList}\n` : ""}
 Fórmulas disponibles:\n${formulas}
 
 Escribe 3 ganchos con 3 fórmulas DISTINTAS que encajen de verdad con el tema. Cada uno: frase hablada de 5 a 12 palabras, con un número o algo concreto, algo en juego, y hablándole al espectador (tú). Sin saludos ni "en este video". Números con dígitos en la frase.
@@ -147,6 +149,7 @@ Devuelve JSON: {"hooks":[{"formula":"nombre de la fórmula","voice":"frase habla
     }).catch(() => ({ data: { hooks: [] as H[] } }));
     for (const h of data.hooks ?? []) {
       if (!h?.voice) continue;
+      if (used.some((u) => jaccard(h.voice, u) >= 0.4)) { note = `"${h.voice}" ya se usó en otro video. Escribe ganchos nuevos.`; continue; }
       const s = scoreHook(h.voice);
       if (!best || s.score > best.score) best = { ...h, score: s.score, verdict: s.verdict };
       if (s.score < 50) note = `El intento anterior quedó débil en "${s.weakest}". Mejóralo.`;
