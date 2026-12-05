@@ -41,7 +41,7 @@ jobs:
       - if: ${{ inputs.verificar }}
         run: npm run verify --workspace apps/worker
       - if: ${{ inputs.borrar_youtube != '' && inputs.borrar_youtube != null }}
-        run: npx --workspace apps/worker tsx src/index.ts yt-delete $(echo "$BORRAR" | cut -d: -f1) $(echo "$BORRAR" | cut -d: -f2)
+        run: cd apps/worker && npx tsx src/index.ts yt-delete $(echo "$BORRAR" | cut -d: -f1) $(echo "$BORRAR" | cut -d: -f2)
         env: { BORRAR: "${{ inputs.borrar_youtube }}" }
       - if: ${{ !inputs.verificar && !inputs.borrar_youtube }}
         run: npm run publish
