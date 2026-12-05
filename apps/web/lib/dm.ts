@@ -28,14 +28,14 @@ export async function handleInstagramComment(entryId: string, v: Record<string, 
   const sb = db();
   const { data: brands } = await sb.from("brands").select("id, config");
   const brand = (brands ?? []).find((b) => b.config?.instagram?.userId === igUserId || (b.config?.instagram?.altIds ?? []).includes(igUserId));
-  if (!brand) return;
+  if (!brand) { console.log("dm: ninguna marca con id", igUserId); return; }
   const ig = brand.config.instagram;
   if ([ig.userId, ...(ig.altIds ?? [])].includes(String(from.id))) return; // ignora los comentarios de la propia cuenta
   igUserId = ig.userId;
   const rules: Rule[] = brand.config.dm ?? [];
   const t = ` ${norm(text)} `;
   const rule = rules.find((r) => new RegExp(`[^A-Z0-9]${norm(r.keyword)}[^A-Z0-9]`).test(t));
-  if (!rule) return;
+  if (!rule) { console.log("dm: sin palabra clave en", text); return; }
 
   // Una sola respuesta por comentario (Meta reenvía avisos a veces)
   const tag = `[c:${commentId}]`;

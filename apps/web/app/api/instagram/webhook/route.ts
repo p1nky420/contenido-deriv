@@ -14,11 +14,13 @@ export async function GET(req: NextRequest) {
 /** Cada comentario nuevo en Instagram llega aquí. Solo se aceptan avisos firmados por Meta. */
 export async function POST(req: NextRequest) {
   const raw = await req.text();
+  console.log("ig-webhook POST", raw.slice(0, 500));
   const secret = process.env.META_APP_SECRET;
   const sig = req.headers.get("x-hub-signature-256") ?? "";
   if (!secret) return new NextResponse("missing META_APP_SECRET", { status: 500 });
   const expected = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
   if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
+    console.error("ig-webhook firma inválida (revisa META_APP_SECRET)");
     return new NextResponse("bad signature", { status: 401 });
   }
   const body = JSON.parse(raw) as { object?: string; entry?: { id: string; changes?: { field: string; value: Record<string, any> }[] }[] };
