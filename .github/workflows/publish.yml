@@ -5,6 +5,8 @@ on:
     # Justo después de cada horario de MatFx (07:00, 13:00, 20:00 Ecuador = 12:00, 18:00, 01:00 UTC).
     # GitHub puede retrasar el cron unos minutos. Si cambias los horarios en brands/*.json, cambia esto también.
     - cron: "2 18,1 * * *"   # 13:00 (MatFx) y 20:00 (MG Web Studio) Ecuador
+    # Repesca: si GitHub se saltó un horario, o aprobaste tarde, sale en la siguiente (15:00, 17:00, 22:00 Ecuador)
+    - cron: "2 20,22,3 * * *"
   workflow_dispatch:
     inputs:
       verificar:
