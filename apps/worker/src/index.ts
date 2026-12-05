@@ -68,6 +68,18 @@ async function main() {
         if (msg.includes("ERROR")) process.exitCode = 1;
       }
     }
+  } else if (cmd === "yt-delete") {
+    // Uso: yt-delete <marca> <idVideo1,idVideo2>
+    const { ytFor, deleteVideo } = await import("./publish/youtube.js");
+    const [brandId, ids = ""] = args;
+    const b = brands.find((x) => x.id === brandId);
+    if (!b) throw new Error(`Marca desconocida: ${brandId}`);
+    const yt = await ytFor(await load(b));
+    if (!yt) throw new Error("YouTube no está conectado para esa marca");
+    for (const id of ids.split(",").map((x) => x.trim()).filter(Boolean)) {
+      await deleteVideo(yt, id);
+      console.log(`::notice title=YouTube borrado::${b.name}: ${id}`);
+    }
   } else if (cmd === "analyze") {
     for (const b of brands) console.log(await analyze(await load(b)));
   } else {

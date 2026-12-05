@@ -90,3 +90,12 @@ export async function verifyYoutube(brand: Brand): Promise<string> {
   const ch = (await r.json()).items?.[0]?.snippet?.title ?? "?";
   return `${brand.name}: YouTube OK → canal "${ch}"`;
 }
+
+/** Borra un video del canal (solo cuando Mateo lo pide). */
+export async function deleteVideo(yt: YT, videoId: string) {
+  const token = await accessToken(yt);
+  const res = await fetch(`https://www.googleapis.com/youtube/v3/videos?id=${encodeURIComponent(videoId)}`, {
+    method: "DELETE", headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`YouTube delete ${res.status}: ${await res.text()}`);
+}
