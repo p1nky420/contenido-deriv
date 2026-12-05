@@ -3,340 +3,506 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { State, VideoRow } from "@/lib/data";
 
-const ROLE: Record<string, { name: string; ini: string }> = {
-  director: { name: "Director", ini: "DI" },
-  investigador: { name: "Investigador", ini: "IN" },
-  guionista: { name: "Guionista", ini: "GU" },
-  copywriter: { name: "Copywriter", ini: "CO" },
-  editor: { name: "Editor", ini: "ED" },
-  qa: { name: "Control de calidad", ini: "QA" },
-  cumplimiento: { name: "Cumplimiento", ini: "CU" },
-  publicador: { name: "Publicador", ini: "PU" },
-  analista: { name: "Analista", ini: "AN" },
+/* ---------- Vocabulario ---------- */
+const ROLE: Record<string, string> = {
+  director: "Director", investigador: "Investigador", guionista: "Guionista", copywriter: "Copywriter", editor: "Editor",
+  qa: "Control de calidad", cumplimiento: "Cumplimiento", publicador: "Publicador", analista: "Analista",
 };
-const STATUS: Record<string, { label: string; color: string }> = {
-  trabajando: { label: "Trabajando", color: "var(--color-go)" },
-  revisando: { label: "Revisando", color: "var(--color-info)" },
-  esperando: { label: "Esperando", color: "var(--color-warn)" },
-  error: { label: "Con error", color: "var(--color-bad)" },
-  libre: { label: "Libre", color: "#5b6a64" },
+const AGENT_STATE: Record<string, { label: string; tone: string }> = {
+  trabajando: { label: "Trabajando", tone: "text-work" },
+  revisando: { label: "Revisando", tone: "text-work" },
+  esperando: { label: "En espera", tone: "text-faint" },
+  error: { label: "Con error", tone: "text-air" },
+  libre: { label: "Libre", tone: "text-faint" },
 };
-const COLUMNS: { name: string; statuses: string[] }[] = [
-  { name: "Idea", statuses: ["idea", "research"] },
-  { name: "Guion", statuses: ["script", "copy"] },
-  { name: "Edición", statuses: ["editing"] },
-  { name: "Control de calidad", statuses: ["qa", "compliance"] },
-  { name: "Aprobación", statuses: ["awaiting_approval", "failed", "rejected"] },
-  { name: "Publicado", statuses: ["approved", "publishing", "published"] },
-];
+type Phase = "published" | "approved" | "waiting" | "working" | "retry" | "failed" | "empty";
+const PHASE: Record<Phase, { label: string; tone: string; fill: string }> = {
+  published: { label: "Publicado", tone: "text-ink", fill: "bg-ink text-white" },
+  approved: { label: "Programado", tone: "text-ok", fill: "bg-ok/10 text-ok" },
+  waiting: { label: "Espera tu OK", tone: "text-wait", fill: "bg-wait/15 text-[#8a5d00]" },
+  working: { label: "En producción", tone: "text-work", fill: "bg-work/10 text-work" },
+  retry: { label: "Rehaciendo", tone: "text-work", fill: "bg-work/10 text-work" },
+  failed: { label: "Falló", tone: "text-air", fill: "bg-air/10 text-air" },
+  empty: { label: "Sin video", tone: "text-faint", fill: "bg-well text-faint" },
+};
+function phaseOf(v?: VideoRow): Phase {
+  if (!v) return "empty";
+  if (v.status === "published") return "published";
+  if (v.status === "approved" || v.status === "publishing") return "approved";
+  if (v.status === "awaiting_approval") return "waiting";
+  if (v.status === "rejected") return "retry";
+  if (v.status === "failed") return v.video_path ? "waiting" : "failed";
+  return "working";
+}
 /** Convierte errores técnicos en algo legible. */
 function friendly(msg?: string | null) {
-  if (!msg) return "Falló sin detalle.";
-  if (/503|UNAVAILABLE|saturado|high demand/i.test(msg)) return "Gemini estaba saturado en ese momento (no es tu cuota). Se reintenta solo.";
-  if (/429|RESOURCE_EXHAUSTED|cuota/i.test(msg)) return "Se acabó la cuota de Gemini (IA). Se reinicia cada día, o activa la facturación en AI Studio.";
-  if (/403|PERMISSION|API key/i.test(msg)) return "La key de Gemini no tiene permiso. Revisa GEMINI_API_KEY en GitHub.";
+  if (!msg) return "Falló sin detalle. Se reintenta en la próxima corrida.";
+  if (/503|UNAVAILABLE|saturado|high demand/i.test(msg)) return "La IA estaba saturada en ese momento. Se reintenta sola.";
+  if (/429|RESOURCE_EXHAUSTED|cuota/i.test(msg)) return "Se acabó la cuota diaria de la IA. Se reinicia mañana.";
+  if (/403|PERMISSION|API key/i.test(msg)) return "La clave de la IA no tiene permiso. Revisa GEMINI_API_KEY en GitHub.";
   return msg.slice(0, 220);
 }
+const title = (v: VideoRow) => v.copy?.youtube.title ?? v.script?.title ?? (v as any).brief?.angle ?? "Planificando…";
 
-const BADGE: Record<string, string> = {
-  failed: "Falló", rejected: "Rehaciendo", approved: "Programado", publishing: "Subiendo", published: "Publicado",
-};
+type Tab = "aprobar" | "programacion" | "publicados";
 
 export function Office() {
   const [state, setState] = useState<State | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [brand, setBrand] = useState<string | undefined>();
   const [notice, setNotice] = useState<string | null>(null);
-  // Vuelta de "Conectar YouTube": ?brand=...&yt=ok: canal
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+
+  // Marca recordada + vuelta de "Conectar YouTube" (?brand=…&yt=ok: canal)
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    if (q.get("brand")) setBrand(q.get("brand")!);
+    let b = q.get("brand");
+    try { b = b ?? localStorage.getItem("fabrica.brand"); } catch { /* sin almacenamiento */ }
+    if (b) setBrand(b);
     if (q.get("yt")) setNotice(q.get("yt")!.startsWith("ok") ? `YouTube conectado: ${q.get("yt")!.slice(4)}` : `YouTube: ${q.get("yt")}`);
     if (q.toString()) window.history.replaceState(null, "", "/");
   }, []);
-  const [selected, setSelected] = useState<string | null>(null);
+  const pickBrand = (id: string) => {
+    setBrand(id); setTab(null); setFocus(null);
+    try { localStorage.setItem("fabrica.brand", id); } catch { /* sin almacenamiento */ }
+  };
 
   const load = useCallback(async () => {
     try {
       const res = await fetch(`/api/state${brand ? `?brand=${encodeURIComponent(brand)}` : ""}`, { cache: "no-store" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Error");
-      setState(json);
-      setError(null);
-    } catch (e) {
-      setError((e as Error).message);
-    }
+      setState(json); setError(null);
+    } catch (e) { setError((e as Error).message); }
   }, [brand]);
-
   useEffect(() => {
     load();
-    const t = setInterval(load, 4000); // la oficina se actualiza sola
+    const t = setInterval(load, 5000);
     return () => clearInterval(t);
   }, [load]);
 
-  if (!state) {
-    return <main className="p-8 text-muted">{error ? `No pude cargar la oficina: ${error}` : "Abriendo la oficina…"}</main>;
-  }
+  const d = useMemo(() => state && derive(state), [state]);
 
-  const tz = state.brand.timezone;
-  const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("es-EC", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false });
-  const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("es-EC", { timeZone: tz, weekday: "short", day: "numeric" });
-  const today = new Date().toLocaleDateString("es-EC", { timeZone: tz, weekday: "long", day: "numeric", month: "short" });
-  const working = state.agents.filter((a) => a.status === "trabajando" || a.status === "revisando").length;
-  const published = state.videos.filter((v) => v.status === "published").length;
-  const pending = state.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path);
-  const forTiktok = state.videos
-    .filter((v) => ["approved", "publishing", "published"].includes(v.status) && v.video_path)
-    .sort((a, b) => b.slot.localeCompare(a.slot)).slice(0, 3);
-  const broken = state.videos.filter((v) => v.status === "failed" && !v.video_path
-    && !state.videos.some((o) => o.id !== v.id && o.slot === v.slot && o.video_path));
-  const sel = state.agents.find((a) => a.role === selected);
+  if (!state || !d) {
+    return <main className="grid min-h-screen place-items-center p-8 text-sub">{error ? `No pude abrir la sala de control: ${error}` : "Abriendo la sala de control…"}</main>;
+  }
+  const current: Tab = tab ?? (d.toApprove.length ? "aprobar" : "programacion");
+  const accent = state.brand.accent ?? "#0f9d58";
+  const brands = state.brands.filter((b) => !b.id.endsWith("-prueba") || b.id === state.brand.id);
 
   return (
-    <main className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-7 sm:px-8">
-      {notice && (
-        <div role="status" className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm ${notice.includes("conectado") ? "border-go text-go" : "border-warn text-warn"}`}>
-          {notice}
-          <button onClick={() => setNotice(null)} className="text-muted" aria-label="Cerrar aviso">✕</button>
-        </div>
-      )}
-      <header className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-go font-display text-lg font-bold text-ink">Fx</div>
-          <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">Fábrica de Contenido</h1>
-            <p className="text-[13px] text-muted">{today} · {working} de 9 agentes trabajando</p>
+    <div style={{ ["--brand" as string]: accent }} className="min-h-screen pb-16">
+      {/* ---------- Barra superior ---------- */}
+      <header className="sticky top-0 z-20 border-b border-rule bg-fog/90 backdrop-blur">
+        <div className="mx-auto flex max-w-[1320px] flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <span className="tally text-air tally-live" aria-hidden />
+            <span className="cond text-[22px] font-extrabold uppercase">Fábrica</span>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
-          <label htmlFor="brand" className="text-[13px] text-muted">Marca</label>
-          <select id="brand" value={state.brand.id} onChange={(e) => setBrand(e.target.value)}
-            className="min-h-11 rounded-[10px] border border-line-2 bg-panel px-3 text-sm font-medium">
-            {state.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-          <a href={`/api/youtube/connect?brand=${encodeURIComponent(state.brand.id)}`}
-            title={state.brand.youtube ? "Cambiar el canal conectado" : "Conectar el canal de YouTube de esta marca"}
-            className={`rounded-full border px-3.5 py-2.5 text-[13px] ${state.brand.youtube ? "border-line-2 bg-panel text-go" : "border-warn bg-panel text-warn"}`}>
-            {state.brand.youtube ? `YouTube ✓ ${state.brand.youtube}` : "Conectar YouTube"}
-          </a>
-          <span className={`rounded-full border border-line-2 bg-panel px-3.5 py-2.5 text-[13px] ${state.brand.instagram ? "text-go" : "text-muted"}`}>
-            {state.brand.instagram ? `Instagram ✓ ${state.brand.instagram}` : "Instagram sin conectar"}
-          </span>
-          <span className="rounded-full border border-line-2 bg-panel px-3.5 py-2.5 font-mono text-[13px]">{state.videos.length} en producción</span>
-          <span className="rounded-full border border-line-2 bg-panel px-3.5 py-2.5 font-mono text-[13px] text-go">{published} publicados</span>
-          <span className="rounded-full border border-line-2 bg-panel px-3.5 py-2.5 font-mono text-[13px] text-warn">{pending.length} por aprobar</span>
+          <nav aria-label="Marca" className="flex rounded-full bg-card p-1 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+            {brands.map((b) => (
+              <button key={b.id} onClick={() => pickBrand(b.id)} aria-pressed={b.id === state.brand.id}
+                className={`min-h-9 rounded-full px-4 text-sm font-semibold transition-colors ${b.id === state.brand.id ? "bg-ink text-white" : "text-sub hover:text-ink"}`}>
+                {b.name}
+              </button>
+            ))}
+          </nav>
+          <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-sub">
+            <Conn ok={!!state.brand.instagram} label="Instagram" detail={state.brand.instagram ?? "sin conectar"} />
+            <a href={`/api/youtube/connect?brand=${encodeURIComponent(state.brand.id)}`} title={state.brand.youtube ? "Cambiar el canal conectado" : "Conectar YouTube"}>
+              <Conn ok={!!state.brand.youtube} label="YouTube" detail={state.brand.youtube ?? "conectar"} />
+            </a>
+            <Conn ok label="TikTok" detail="desde Chrome" />
+          </div>
         </div>
       </header>
-      {error && <p className="rounded-xl border border-bad/40 bg-bad/10 px-4 py-3 text-sm text-bad">Sin conexión: {error}. Reintentando…</p>}
 
-      <div className="flex flex-wrap items-start gap-6">
-        <section aria-labelledby="ofi" className="flex min-w-0 flex-[999_1_640px] flex-col gap-3.5">
-          <div className="flex items-baseline justify-between">
-            <h2 id="ofi" className="font-display text-lg font-bold">La oficina</h2>
-            <span className="text-[13px] text-muted">Toca un escritorio para ver su trabajo</span>
+      <main className="mx-auto flex max-w-[1320px] flex-col gap-6 px-4 pt-5 sm:px-6">
+        {notice && (
+          <div role="status" className={`flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${notice.includes("conectado") ? "bg-ok/10 text-ok" : "bg-wait/15 text-[#8a5d00]"}`}>
+            {notice}<button onClick={() => setNotice(null)} aria-label="Cerrar aviso" className="px-2">✕</button>
           </div>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3.5">
-            {state.agents.map((a) => {
-              const s = STATUS[a.status] ?? STATUS.libre;
-              const r = ROLE[a.role] ?? { name: a.role, ini: a.role.slice(0, 2).toUpperCase() };
-              return (
-                <button key={a.role} onClick={() => setSelected(selected === a.role ? null : a.role)}
-                  aria-pressed={selected === a.role}
-                  className="flex min-h-[168px] flex-col gap-3 rounded-2xl border bg-panel p-4 text-left transition-colors"
-                  style={{ borderColor: selected === a.role ? s.color : "var(--color-line)" }}>
-                  <div className="flex items-center gap-3">
-                    <div className={`flex h-11 w-11 items-center justify-center rounded-xl border-2 bg-panel-2 font-mono text-sm font-semibold ${a.status === "trabajando" ? "animate-pulse" : ""}`}
-                      style={{ borderColor: s.color, color: s.color }}>{r.ini}</div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[15px] font-semibold">{r.name}</div>
-                      <div className="flex items-center gap-1.5 text-xs text-muted">
-                        <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />{s.label}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex-1 rounded-[10px] bg-panel-2 px-3 py-2.5 text-[13px] leading-snug text-soft">{a.task || "Sin tareas"}</div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-line">
-                    <div className="h-1.5 rounded-full transition-all duration-700" style={{ width: `${a.status === "libre" ? 0 : a.progress}%`, background: s.color }} />
-                  </div>
+        )}
+        {error && <p className="rounded-xl bg-air/10 px-4 py-3 text-sm text-air">Sin conexión con el servidor: {error}. Reintentando…</p>}
+
+        <div className="lg:hidden"><NextOnAir d={d} /></div>
+        <Rundown state={state} d={d} onPick={(id, p) => { setFocus(id); setTab(p === "waiting" ? "aprobar" : p === "published" ? "publicados" : "programacion"); }} />
+
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <section className="min-w-0">
+            <div role="tablist" aria-label="Secciones" className="mb-4 flex gap-1 overflow-x-auto scrollbar-none">
+              {([
+                ["aprobar", "Por aprobar", d.toApprove.length],
+                ["programacion", "Programación", d.upcoming.length],
+                ["publicados", "Publicados", d.published.length],
+              ] as [Tab, string, number][]).map(([k, label, n]) => (
+                <button key={k} role="tab" aria-selected={current === k} onClick={() => setTab(k)}
+                  className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-semibold ${current === k ? "bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-rule)]" : "text-sub hover:text-ink"}`}>
+                  {label}
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${k === "aprobar" && n ? "bg-wait text-ink" : "bg-well text-sub"}`}>{n}</span>
                 </button>
-              );
-            })}
-          </div>
-
-          {sel && (
-            <div className="flex flex-col gap-2 rounded-2xl border border-line-2 bg-panel px-4.5 py-4">
-              <div className="font-display font-bold">{ROLE[sel.role]?.name} · historial reciente</div>
-              {state.logs.filter((l) => l.agent === sel.role).slice(0, 8).map((l, i) => (
-                <div key={i} className="font-mono text-[13px] text-soft"><span className="text-muted">{fmtTime(l.created_at)}</span>  {l.message}</div>
               ))}
-              {!state.logs.some((l) => l.agent === sel.role) && <div className="text-[13px] text-muted">Todavía no registra actividad.</div>}
             </div>
-          )}
 
-          <h2 className="mt-2.5 font-display text-lg font-bold">Producción</h2>
-          <div className="overflow-x-auto">
-            <div className="grid min-w-[920px] grid-cols-6 gap-2.5">
-              {COLUMNS.map((c) => {
-                const items = state.videos.filter((v) => c.statuses.includes(v.status));
-                return (
-                  <div key={c.name} className="flex min-h-[150px] flex-col gap-2.5 rounded-[14px] border border-line bg-[#0b0f11] p-3">
-                    <div className="text-xs font-semibold tracking-wider text-muted uppercase">{c.name} · {items.length}</div>
-                    {items.map((v) => (
-                      <div key={v.id} className="flex flex-col gap-1.5 rounded-[10px] border border-line-2 bg-panel p-2.5">
-                        <div className="font-mono text-xs text-muted">{fmtDay(v.slot)} {fmtTime(v.slot)} · {v.format}</div>
-                        <div className="text-[13px] leading-snug">{v.script?.title ?? (v as any).brief?.angle ?? "Planificando…"}</div>
-                        {BADGE[v.status] && <div className={`font-mono text-[11px] ${v.status === "failed" ? "text-bad" : v.status === "rejected" ? "text-warn" : "text-go"}`}>{BADGE[v.status]}</div>}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        <aside className="flex min-w-0 flex-[1_1_360px] flex-col gap-3.5">
-          <h2 className="font-display text-lg font-bold">Bandeja de aprobación</h2>
-          {pending.length ? pending.map((v) => <Approval key={v.id} v={v} fmt={(iso) => `${fmtDay(iso)} ${fmtTime(iso)}`} onDone={load} />)
-            : <div className="rounded-2xl border border-line bg-panel p-5 text-sm text-muted">Nada por aprobar. Los agentes te avisan aquí cuando un video pase calidad y cumplimiento.</div>}
-
-          {!!broken.length && (
-            <div className="flex flex-col gap-2 rounded-2xl border border-bad/50 bg-bad/5 p-4">
-              <div className="font-display font-bold text-bad">{broken.length} horario(s) sin video</div>
-              {broken.map((v) => (
-                <div key={v.id} className="text-[13px] text-soft">
-                  <span className="font-mono text-muted">{fmtDay(v.slot)} {fmtTime(v.slot)} · {v.format}</span>
-                  <p className="mt-1 break-words text-bad/90">{friendly(v.feedback)}</p>
-                </div>
-              ))}
-              <p className="text-xs text-muted">Se reintentan solos en la próxima corrida (o lanza el workflow a mano en GitHub).</p>
-            </div>
-          )}
-
-          <h2 className="mt-1.5 font-display text-lg font-bold">Listos para subir</h2>
-          {forTiktok.length
-            ? forTiktok.map((v) => <TiktokCard key={v.id} v={v} when={`${fmtDay(v.slot)} ${fmtTime(v.slot)}`} />)
-            : <p className="rounded-2xl border border-dashed border-line-2 p-4 text-[13px] text-muted">
-                Aquí aparecen los videos que apruebes, con el botón para descargarlos y el texto listo para TikTok, Instagram y YouTube.
-              </p>}
-
-          <h2 className="mt-1.5 font-display text-lg font-bold">Feed en vivo</h2>
-          <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-[#0b0f11] px-4 py-3.5 font-mono text-xs leading-relaxed">
-            {state.logs.slice(0, 14).map((l, i) => (
-              <div key={i} className="flex gap-2.5">
-                <span className="shrink-0 text-muted">{fmtTime(l.created_at)}</span>
-                <span className="shrink-0 text-go">{ROLE[l.agent]?.name ?? l.agent}</span>
-                <span className="text-soft">{l.message}</span>
+            {current === "aprobar" && (
+              <div className="flex flex-col gap-4">
+                {d.toApprove.length ? d.toApprove.map((v) => <Approval key={v.id} v={v} d={d} highlight={focus === v.id} onDone={load} />)
+                  : <Empty title="Nada por aprobar." body="Cuando un video pase calidad y cumplimiento aparece aquí, listo para darle el OK." />}
               </div>
-            ))}
-            {!state.logs.length && <div className="text-muted">Sin actividad todavía.</div>}
-          </div>
-        </aside>
-      </div>
-    </main>
+            )}
+            {current === "programacion" && <Schedule d={d} focus={focus} />}
+            {current === "publicados" && (
+              <div className="flex flex-col gap-3">
+                {d.published.length ? d.published.map((v) => <Published key={v.id} v={v} d={d} />)
+                  : <Empty title="Todavía no hay videos publicados esta semana." body="Los que apruebes salen en su horario y aparecen aquí con sus enlaces." />}
+              </div>
+            )}
+          </section>
+
+          <aside className="flex flex-col gap-6">
+            <div className="hidden lg:block"><NextOnAir d={d} /></div>
+            <Agents state={state} d={d} />
+            <Activity state={state} d={d} />
+          </aside>
+        </div>
+      </main>
+    </div>
   );
 }
 
-function Approval({ v, fmt, onDone }: { v: VideoRow; fmt: (iso: string) => string; onDone: () => void }) {
+/* ---------- Datos derivados ---------- */
+type D = ReturnType<typeof derive>;
+function derive(s: State) {
+  const tz = s.brand.timezone;
+  const dayKey = (iso: string | Date) => new Date(iso).toLocaleDateString("en-CA", { timeZone: tz });
+  const time = (iso: string) => new Date(iso).toLocaleTimeString("es-EC", { timeZone: tz, hour: "2-digit", minute: "2-digit", hour12: false });
+  const dayName = (iso: string | Date) => new Date(iso).toLocaleDateString("es-EC", { timeZone: tz, weekday: "short", day: "numeric" });
+  const now = Date.now();
+  const todayKey = dayKey(new Date());
+
+  // Un video por horario: si hay varios (reintentos), gana el más avanzado
+  const rank: Record<Phase, number> = { published: 6, approved: 5, waiting: 4, working: 3, retry: 2, failed: 1, empty: 0 };
+  const bySlot = new Map<string, VideoRow>();
+  for (const v of s.videos) {
+    const k = v.slot;
+    const cur = bySlot.get(k);
+    if (!cur || rank[phaseOf(v)] > rank[phaseOf(cur)]) bySlot.set(k, v);
+  }
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(now + i * 864e5);
+    const key = dayKey(date);
+    const vids = [...bySlot.values()].filter((v) => dayKey(v.slot) === key).sort((a, b) => a.slot.localeCompare(b.slot));
+    return { key, label: i === 0 ? "Hoy" : i === 1 ? "Mañana" : dayName(date), date: dayName(date), vids };
+  });
+  const toApprove = s.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path)
+    .sort((a, b) => a.slot.localeCompare(b.slot));
+  const upcoming = [...bySlot.values()].filter((v) => new Date(v.slot).getTime() > now - 864e5 && v.status !== "published")
+    .sort((a, b) => a.slot.localeCompare(b.slot));
+  const published = s.videos.filter((v) => v.status === "published").sort((a, b) => b.slot.localeCompare(a.slot));
+  const next = [...bySlot.values()].filter((v) => v.status !== "published" && new Date(v.slot).getTime() > now - 3 * 3600e3)
+    .sort((a, b) => a.slot.localeCompare(b.slot))[0];
+  const working = s.agents.filter((a) => a.status === "trabajando" || a.status === "revisando").length;
+  return { tz, time, dayName, dayKey, todayKey, days, toApprove, upcoming, published, next, working, now };
+}
+
+/* ---------- Piezas ---------- */
+function Conn({ ok, label, detail }: { ok: boolean; label: string; detail: string }) {
+  return (
+    <span className="flex items-center gap-1.5" title={`${label}: ${detail}`}>
+      <span className={`tally !h-2 !w-2 ${ok ? "text-ok" : "text-wait"}`} aria-hidden />
+      <span className="font-semibold text-ink">{label}</span>
+      <span className="hidden xl:inline">{detail}</span>
+    </span>
+  );
+}
+
+function Empty({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-rule px-6 py-10 text-center">
+      <p className="font-semibold">{title}</p>
+      <p className="mx-auto mt-1 max-w-md text-sm text-sub">{body}</p>
+    </div>
+  );
+}
+
+/** Parrilla de la semana: el elemento principal de la sala de control. */
+function Rundown({ state, d, onPick }: { state: State; d: D; onPick: (id: string, p: Phase) => void }) {
+  return (
+    <section aria-labelledby="parrilla" className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)] sm:p-5">
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <h2 id="parrilla" className="cond text-2xl font-extrabold">Parrilla de {state.brand.name}</h2>
+        <p className="text-sm text-sub">
+          {state.brand.slots?.length ? `Sale ${state.brand.slots.map((x) => `a las ${x.time}`).join(" y ")} si lo apruebas` : ""}
+        </p>
+      </div>
+      <ol className="grid grid-flow-col auto-cols-[minmax(132px,1fr)] gap-2 overflow-x-auto scrollbar-none pb-1">
+        {d.days.map((day) => {
+          const isToday = day.key === d.todayKey;
+          return (
+            <li key={day.key} className={`flex min-h-[112px] flex-col gap-2 rounded-xl p-2.5 ${isToday ? "bg-ink text-white" : "bg-well"}`}>
+              <div className="flex items-baseline justify-between">
+                <span className="text-sm font-bold">{day.label}</span>
+                <span className={`text-xs ${isToday ? "text-white/60" : "text-faint"}`}>{day.label === day.date ? "" : day.date}</span>
+              </div>
+              {day.vids.length ? day.vids.map((v) => {
+                const p = phaseOf(v);
+                return (
+                  <button key={v.id} onClick={() => onPick(v.id, p)}
+                    className={`flex flex-1 flex-col gap-1 rounded-lg p-2 text-left transition-colors ${isToday ? "bg-white/10 hover:bg-white/15" : "bg-card hover:shadow-[inset_0_0_0_1px_var(--color-rule)]"}`}>
+                    <span className="flex items-center gap-1.5">
+                      <span className={`tally !h-2 !w-2 ${isToday && p === "published" ? "text-white" : PHASE[p].tone} ${p === "waiting" ? "tally-live" : ""}`} aria-hidden />
+                      <span className="cond text-xl font-bold leading-none">{d.time(v.slot)}</span>
+                    </span>
+                    <span className={`line-clamp-2 text-[12.5px] leading-snug ${isToday ? "text-white/85" : "text-sub"}`}>{title(v)}</span>
+                    <span className={`mt-auto text-[11.5px] font-semibold ${isToday ? "text-white/70" : PHASE[p].tone}`}>{PHASE[p].label}</span>
+                  </button>
+                );
+              }) : <span className={`m-auto text-xs ${isToday ? "text-white/50" : "text-faint"}`}>Sin video</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function NextOnAir({ d }: { d: D }) {
+  const v = d.next;
+  if (!v) return null;
+  const p = phaseOf(v);
+  const mins = Math.round((new Date(v.slot).getTime() - d.now) / 60000);
+  const when = mins <= 0 ? "sale en la próxima revisión" : mins < 60 ? `en ${mins} min` : mins < 24 * 60 ? `en ${Math.floor(mins / 60)} h ${mins % 60} min` : d.dayName(v.slot);
+  const msg: Partial<Record<Phase, string>> = {
+    waiting: "Necesita tu OK para salir.",
+    approved: "Aprobado. Sale solo en su horario.",
+    working: "Los agentes lo están terminando.",
+    retry: "Se está rehaciendo con tus cambios.",
+    failed: "No se pudo producir. Se reintenta solo.",
+  };
+  return (
+    <section aria-labelledby="proximo" className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+      <h2 id="proximo" className="text-sm font-semibold text-sub">Próximo al aire</h2>
+      <div className="mt-1 flex items-end gap-3">
+        <span className="cond text-[56px] font-extrabold leading-[0.9]">{d.time(v.slot)}</span>
+        <span className="pb-1 text-sm text-sub">{when}</span>
+      </div>
+      <p className="mt-2 font-semibold leading-snug">{title(v)}</p>
+      <p className={`mt-2 flex items-center gap-2 text-sm font-semibold ${PHASE[p].tone}`}>
+        <span className={`tally !h-2 !w-2 ${p === "waiting" ? "tally-live" : ""}`} aria-hidden />{msg[p] ?? PHASE[p].label}
+      </p>
+    </section>
+  );
+}
+
+function Agents({ state, d }: { state: State; d: D }) {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <section aria-labelledby="equipo" className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 id="equipo" className="text-sm font-semibold text-sub">Equipo</h2>
+        <span className="text-xs text-faint">{d.working ? `${d.working} trabajando ahora` : "Todos en pausa"}</span>
+      </div>
+      <ul className="flex flex-col">
+        {state.agents.map((a) => {
+          const st = AGENT_STATE[a.status] ?? AGENT_STATE.libre;
+          const busy = a.status === "trabajando" || a.status === "revisando";
+          const logs = state.logs.filter((l) => l.agent === a.role).slice(0, 5);
+          return (
+            <li key={a.role} className="border-t border-rule/70 first:border-t-0">
+              <button onClick={() => setOpen(open === a.role ? null : a.role)} aria-expanded={open === a.role}
+                className="flex w-full items-start gap-2.5 py-2.5 text-left">
+                <span className={`tally mt-1.5 !h-2 !w-2 ${st.tone} ${busy ? "tally-live" : ""}`} aria-hidden />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="text-[14px] font-semibold">{ROLE[a.role] ?? a.role}</span>
+                    <span className={`shrink-0 text-xs ${st.tone}`}>{st.label}</span>
+                  </span>
+                  <span className="block truncate text-[13px] text-sub">{a.task || "Sin tareas"}</span>
+                  {busy && a.progress > 0 && (
+                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-well">
+                      <span className="block h-1 rounded-full bg-work transition-all duration-700" style={{ width: `${a.progress}%` }} />
+                    </span>
+                  )}
+                </span>
+              </button>
+              {open === a.role && (
+                <ul className="mb-2 ml-[18px] flex flex-col gap-1 rounded-lg bg-well p-2.5 text-[12.5px] text-sub">
+                  {logs.length ? logs.map((l, i) => <li key={i}><span className="text-faint">{d.time(l.created_at)}</span> {l.message}</li>)
+                    : <li>Sin actividad reciente.</li>}
+                </ul>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function Activity({ state, d }: { state: State; d: D }) {
+  const [all, setAll] = useState(false);
+  const logs = state.logs.slice(0, all ? 60 : 10);
+  return (
+    <section aria-labelledby="actividad" className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+      <h2 id="actividad" className="mb-2 text-sm font-semibold text-sub">Actividad</h2>
+      <ol className="flex flex-col gap-2 text-[13px] leading-snug">
+        {logs.map((l, i) => (
+          <li key={i} className="grid grid-cols-[42px_1fr] gap-2">
+            <span className="text-faint">{d.time(l.created_at)}</span>
+            <span><span className="font-semibold">{ROLE[l.agent] ?? l.agent}:</span> <span className="text-sub">{l.message}</span></span>
+          </li>
+        ))}
+        {!state.logs.length && <li className="text-sub">Sin actividad todavía.</li>}
+      </ol>
+      {state.logs.length > 10 && (
+        <button onClick={() => setAll(!all)} className="mt-3 text-sm font-semibold text-sub hover:text-ink">{all ? "Ver menos" : "Ver toda la actividad"}</button>
+      )}
+    </section>
+  );
+}
+
+function Schedule({ d, focus }: { d: D; focus: string | null }) {
+  const groups = d.days.map((day) => ({ ...day, vids: day.vids.filter((v) => v.status !== "published") })).filter((g) => g.vids.length);
+  if (!groups.length) return <Empty title="No hay videos en producción." body="El Director arma la parrilla de mañana cada madrugada." />;
+  return (
+    <div className="flex flex-col gap-5">
+      {groups.map((g) => (
+        <div key={g.key}>
+          <h3 className="mb-2 text-sm font-bold text-sub">{g.label}{g.label !== g.date ? `, ${g.date}` : ""}</h3>
+          <ul className="flex flex-col gap-2">
+            {g.vids.map((v) => {
+              const p = phaseOf(v);
+              return (
+                <li key={v.id} className={`grid grid-cols-[64px_1fr] gap-3 rounded-xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--color-rule)] ${focus === v.id ? "ring-2 ring-[var(--brand)]" : ""}`}>
+                  <span className="cond text-2xl font-bold leading-none">{d.time(v.slot)}</span>
+                  <div className="min-w-0">
+                    <p className="font-semibold leading-snug">{title(v)}</p>
+                    <p className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-sub">
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${PHASE[p].fill}`}>{PHASE[p].label}</span>
+                      <span>{v.format}</span>
+                      {v.attempts > 1 && <span>intento {v.attempts}</span>}
+                    </p>
+                    {(p === "failed" || p === "retry") && v.feedback && <p className="mt-2 text-[13px] text-sub">{p === "failed" ? friendly(v.feedback) : `Cambios pedidos: ${v.feedback}`}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Approval({ v, d, highlight, onDone }: { v: VideoRow; d: D; highlight: boolean; onDone: () => void }) {
   const [mode, setMode] = useState<"idle" | "reject">("idle");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const failed = v.status === "failed";
+  const failedQa = v.status === "failed";
+  const late = new Date(v.slot).getTime() < d.now;
 
   const send = async (action: "approve" | "reject") => {
     setBusy(true); setErr(null);
     const res = await fetch(`/api/videos/${v.id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, feedback: note }) });
     setBusy(false);
-    if (!res.ok) { setErr((await res.json()).error ?? "Error"); return; }
+    if (!res.ok) { setErr((await res.json()).error ?? "No se pudo guardar. Intenta otra vez."); return; }
     setMode("idle"); setNote(""); onDone();
   };
-  const checks = useMemo(() => [
-    ...(v.qa?.issues ?? []).map((t) => ({ ok: false, t: `Calidad: ${t}` })),
-    ...(v.compliance?.violations ?? []).map((t) => ({ ok: false, t: `Cumplimiento: ${t}` })),
-    ...(v.compliance?.pass ? [{ ok: true, t: "Cumplimiento: sin promesas de ganancia, avisos presentes" }] : []),
-  ], [v]);
+  const issues = [...(v.qa?.issues ?? []).map((t) => ({ who: "Calidad", t })), ...(v.compliance?.violations ?? []).map((t) => ({ who: "Cumplimiento", t }))];
+  const hook = v.script?.scenes?.[0]?.voice;
 
   return (
-    <div className={`flex flex-col gap-3.5 rounded-[18px] border bg-panel p-4.5 ${failed ? "border-bad" : "border-warn"}`}>
-      <div className="flex gap-3.5">
-        <video src={`/api/media/${v.id}`} controls playsInline preload="metadata"
-          className="h-[213px] w-[120px] shrink-0 rounded-xl border border-line-2 bg-black object-cover" />
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className={`font-mono text-xs ${failed ? "text-bad" : "text-warn"}`}>{fmt(v.slot)} · {v.format}{failed ? " · no pasó calidad" : ""}</div>
-          <div className="text-[15px] leading-snug font-semibold">{v.copy?.youtube.title ?? v.script?.title}</div>
-          {v.qa && <div className="flex items-baseline gap-1.5"><span className={`font-display text-[32px] font-bold ${v.qa.pass ? "text-go" : "text-bad"}`}>{v.qa.score.toFixed(1)}</span><span className="text-[13px] text-muted">/10 calidad · intento {v.attempts}</span></div>}
+    <article className={`grid gap-4 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)] sm:grid-cols-[168px_1fr] sm:p-5 ${highlight ? "ring-2 ring-[var(--brand)]" : ""}`}>
+      <video src={`/api/media/${v.id}`} controls playsInline preload="metadata"
+        className="aspect-[9/16] w-full max-w-[220px] justify-self-center rounded-xl bg-ink object-cover sm:max-w-none" />
+      <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sub">
+          <span className="cond text-2xl font-bold leading-none text-ink">{d.time(v.slot)}</span>
+          <span>{d.dayName(v.slot)}</span>
+          <span>{v.format}</span>
+          {late && <span className="font-semibold text-wait">Horario pasado: sale en la próxima revisión</span>}
         </div>
-      </div>
-      {!!checks.length && (
-        <ul className="flex flex-col gap-2 text-[13px]">
-          {checks.map((c, i) => <li key={i} className="flex gap-2.5"><span className={`min-w-7 font-mono font-semibold ${c.ok ? "text-go" : "text-warn"}`}>{c.ok ? "OK" : "!"}</span><span className="text-soft">{c.t}</span></li>)}
-        </ul>
-      )}
-      {v.copy && (
-        <details className="rounded-[10px] bg-panel-2 p-3 text-[13px] text-soft">
-          <summary className="cursor-pointer text-xs text-muted">Copy · YouTube / TikTok / IG</summary>
-          <p className="mt-2 whitespace-pre-line">{v.copy.youtube.description}</p>
-        </details>
-      )}
-      {mode === "idle" ? (
-        <div className="flex gap-2.5">
-          <button disabled={busy} onClick={() => send("approve")} className="min-h-12 flex-1 rounded-xl bg-go text-[15px] font-semibold text-ink disabled:opacity-60">
-            {failed ? "Aprobar igual" : `Aprobar y publicar ${fmt(v.slot).split(" ").pop()}`}
-          </button>
-          <button disabled={busy} onClick={() => setMode("reject")} className="min-h-12 rounded-xl border border-[#3a474d] px-4 text-[15px]">Devolver</button>
+        <h3 className="text-lg font-bold leading-snug">{title(v)}</h3>
+        {hook && <p className="rounded-lg bg-well px-3 py-2 text-[14px] text-sub">Arranca con: <span className="text-ink">“{hook}”</span></p>}
+
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          {v.qa && <span><span className={`cond text-3xl font-extrabold ${v.qa.pass ? "text-ok" : "text-air"}`}>{v.qa.score.toFixed(1)}</span> <span className="text-sub">de 10 en calidad{v.attempts > 1 ? `, intento ${v.attempts}` : ""}</span></span>}
+          {v.compliance && <span className={`font-semibold ${v.compliance.pass ? "text-ok" : "text-air"}`}>{v.compliance.pass ? "Cumple las reglas" : "No cumple las reglas"}</span>}
         </div>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`note-${v.id}`} className="text-[13px] text-muted">¿Qué debe cambiar? (lo recibe el Director)</label>
-          <textarea id={`note-${v.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)}
-            placeholder="Ej: el gancho está lento, que entre el dato en el primer segundo."
-            className="resize-y rounded-[10px] border border-[#3a474d] bg-panel-2 p-2.5 text-sm" />
-          <div className="flex gap-2.5">
-            <button disabled={busy || !note.trim()} onClick={() => send("reject")} className="min-h-11 flex-1 rounded-xl bg-warn font-semibold text-ink disabled:opacity-60">Enviar al Director</button>
-            <button onClick={() => setMode("idle")} className="min-h-11 rounded-xl border border-[#3a474d] px-4">Cancelar</button>
+
+        {!!issues.length && (
+          <details className="rounded-lg bg-well px-3 py-2 text-[13.5px]">
+            <summary className="cursor-pointer font-semibold">{issues.length} observación{issues.length > 1 ? "es" : ""} de los revisores</summary>
+            <ul className="mt-2 flex flex-col gap-1.5 text-sub">{issues.map((x, i) => <li key={i}><span className="font-semibold text-ink">{x.who}:</span> {x.t}</li>)}</ul>
+          </details>
+        )}
+        {v.copy && (
+          <details className="rounded-lg bg-well px-3 py-2 text-[13.5px]">
+            <summary className="cursor-pointer font-semibold">Texto de la publicación</summary>
+            <p className="mt-2 whitespace-pre-line text-sub">{v.copy.instagram?.caption ?? v.copy.youtube.description}</p>
+          </details>
+        )}
+
+        {mode === "idle" ? (
+          <div className="mt-auto flex flex-wrap gap-2.5 pt-1">
+            <button disabled={busy} onClick={() => send("approve")}
+              className="min-h-12 flex-1 rounded-xl bg-ink px-5 text-[15px] font-bold text-white disabled:opacity-50">
+              {busy ? "Guardando…" : failedQa ? "Aprobar de todos modos" : late ? "Aprobar y publicar" : `Aprobar para las ${d.time(v.slot)}`}
+            </button>
+            <button disabled={busy} onClick={() => setMode("reject")}
+              className="min-h-12 rounded-xl px-5 text-[15px] font-semibold shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-well">Pedir cambios</button>
           </div>
-        </div>
-      )}
-      {err && <p className="text-[13px] text-bad">{err}</p>}
-    </div>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={`note-${v.id}`} className="text-sm font-semibold">¿Qué debe cambiar?</label>
+            <textarea id={`note-${v.id}`} rows={3} value={note} onChange={(e) => setNote(e.target.value)} autoFocus
+              placeholder="Ej.: el gancho es lento, que el dato entre en el primer segundo."
+              className="resize-y rounded-xl bg-well p-3 text-[15px] shadow-[inset_0_0_0_1px_var(--color-rule)]" />
+            <div className="flex gap-2.5">
+              <button disabled={busy || !note.trim()} onClick={() => send("reject")} className="min-h-11 flex-1 rounded-xl bg-ink font-bold text-white disabled:opacity-40">Enviar cambios</button>
+              <button onClick={() => setMode("idle")} className="min-h-11 rounded-xl px-4 font-semibold shadow-[inset_0_0_0_1px_var(--color-rule)]">Cancelar</button>
+            </div>
+          </div>
+        )}
+        {err && <p className="text-sm text-air">{err}</p>}
+      </div>
+    </article>
   );
 }
 
-function TiktokCard({ v, when }: { v: VideoRow; when: string }) {
+function Published({ v, d }: { v: VideoRow; d: D }) {
   const yt = v.published?.youtube?.url;
   const ig = v.published?.instagram?.url;
-  const nets = [
-    { key: "tt", name: "TikTok", text: v.copy?.tiktok.caption ?? "", done: false },
-    { key: "ig", name: "Instagram", text: v.copy?.instagram?.caption ?? v.copy?.tiktok.caption ?? "", done: Boolean(ig) },
-    { key: "yt", name: "YouTube", text: `${v.copy?.youtube.title ?? ""}\n\n${v.copy?.youtube.description ?? ""}`.trim(), done: Boolean(yt) },
-  ];
-  const [tab, setTab] = useState(nets.find((n) => !n.done)?.key ?? "tt");
+  const tt = v.published?.tiktok?.uploaded;
   const [copied, setCopied] = useState(false);
-  const cur = nets.find((n) => n.key === tab)!;
+  const caption = v.copy?.tiktok.caption ?? "";
   return (
-    <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-panel p-4 text-[13px]">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold">{v.copy?.youtube.title ?? v.script?.title}</span>
-        <span className="shrink-0 font-mono text-muted">{when}</span>
+    <article className="grid grid-cols-[64px_1fr] gap-3 rounded-xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+      <div className="flex flex-col">
+        <span className="cond text-2xl font-bold leading-none">{d.time(v.slot)}</span>
+        <span className="mt-1 text-xs text-faint">{d.dayName(v.slot)}</span>
       </div>
-      <div className="flex gap-1.5">
-        {nets.map((n) => (
-          <button key={n.key} onClick={() => setTab(n.key)}
-            className={`rounded-full px-3 py-1.5 ${tab === n.key ? "bg-fg text-ink font-semibold" : "border border-line-2"}`}>
-            {n.name}{n.done ? " ✓" : ""}
-          </button>
-        ))}
+      <div className="min-w-0">
+        <p className="font-semibold leading-snug">{title(v)}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">
+          <NetLink href={ig} label="Instagram" />
+          <NetLink href={yt} label="YouTube" />
+          <span className={`rounded-full px-2.5 py-1 font-semibold ${tt ? "bg-ink text-white" : "bg-wait/15 text-[#8a5d00]"}`}>{tt ? "TikTok subido" : "TikTok pendiente"}</span>
+          {!tt && (
+            <>
+              <a href={`/api/media/${v.id}`} download className="rounded-full px-2.5 py-1 font-semibold shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-well">Descargar video</a>
+              <button onClick={async () => { await navigator.clipboard.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+                className="rounded-full px-2.5 py-1 font-semibold shadow-[inset_0_0_0_1px_var(--color-rule)] hover:bg-well">{copied ? "Texto copiado" : "Copiar texto"}</button>
+            </>
+          )}
+        </div>
       </div>
-      <p className="whitespace-pre-line rounded-[10px] bg-panel-2 px-3 py-2.5 text-soft">{cur.text}</p>
-      {v.copy?.pinnedComment ? <p className="text-muted">Comentario fijado: <span className="text-soft">{v.copy.pinnedComment}</span></p> : null}
-      <div className="flex flex-wrap gap-2">
-        <a href={`/api/media/${v.id}`} download className="rounded-full bg-go px-3.5 py-2 font-semibold text-black">Descargar video</a>
-        <button onClick={async () => { await navigator.clipboard.writeText(cur.text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-          className="rounded-full border border-line-2 px-3.5 py-2">{copied ? "Copiado ✓" : `Copiar texto de ${cur.name}`}</button>
-        {yt && <a href={yt} target="_blank" rel="noreferrer" className="rounded-full border border-line-2 px-3.5 py-2">Ver en YouTube</a>}
-        {ig && <a href={ig} target="_blank" rel="noreferrer" className="rounded-full border border-line-2 px-3.5 py-2">Ver en Instagram</a>}
-      </div>
-    </div>
+    </article>
   );
+}
+function NetLink({ href, label }: { href?: string; label: string }) {
+  if (!href) return <span className="rounded-full bg-well px-2.5 py-1 text-faint">{label}: no subido</span>;
+  return <a href={href} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white hover:opacity-85">Ver en {label}</a>;
 }

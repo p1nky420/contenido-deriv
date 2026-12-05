@@ -10,11 +10,11 @@ export type VideoRow = {
   copy?: { youtube: { title: string; description: string }; tiktok: { caption: string }; instagram?: { caption: string }; pinnedComment?: string } | null;
   qa?: { score: number; issues: string[]; pass: boolean } | null;
   compliance?: { pass: boolean; violations: string[] } | null;
-  published?: { youtube?: { url: string }; instagram?: { url?: string; id?: string } } | null;
+  published?: { youtube?: { url: string }; instagram?: { url?: string; id?: string }; tiktok?: { uploaded?: boolean; manual?: boolean } } | null;
   video_path?: string | null;
 };
 export type LogRow = { agent: string; message: string; created_at: string };
-export type State = { brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
+export type State = { brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
 
 const ROLES = ["director", "investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento", "publicador", "analista"];
 const LOCAL = process.env.DRY_RUN === "1";
@@ -28,7 +28,7 @@ const sb = () => {
 
 function window() {
   const now = Date.now();
-  return { since: new Date(now - 36 * 3600e3).toISOString(), until: new Date(now + 60 * 3600e3).toISOString() };
+  return { since: new Date(now - 7 * 864e5).toISOString(), until: new Date(now + 7 * 864e5).toISOString() };
 }
 
 const DEMO = !LOCAL && !process.env.SUPABASE_URL;
@@ -92,11 +92,12 @@ export async function getState(brandId?: string): Promise<State> {
     c.from("agents").select("role,status,task,progress,updated_at").eq("brand_id", b.id),
     c.from("videos").select("id,slot,format,status,attempts,feedback,script,copy,qa,compliance,published,video_path")
       .eq("brand_id", b.id).gte("slot", since).lte("slot", until).order("slot"),
-    c.from("logs").select("agent,message,created_at").eq("brand_id", b.id).order("created_at", { ascending: false }).limit(40),
+    c.from("logs").select("agent,message,created_at").eq("brand_id", b.id).order("created_at", { ascending: false }).limit(60),
   ]);
   const yt = await readConnection(b.id, "youtube");
   return {
-    brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, instagram: b.config.instagram?.handle ?? null },
+    brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, instagram: b.config.instagram?.handle ?? null,
+      accent: b.config.visual?.accent ?? b.config.visual?.green ?? undefined, slots: (b.config.slots ?? []).map((x: any) => ({ time: x.time, format: x.format })) },
     brands: brandsData.map((x) => ({ id: x.id, name: x.name })),
     agents: ROLES.map((r) => ({ role: r, status: "libre", task: "", progress: 0, ...(agents.data?.find((a) => a.role === r) ?? {}) })),
     videos: (videos.data ?? []) as VideoRow[],
