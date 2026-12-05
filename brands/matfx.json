@@ -86,7 +86,10 @@
     "userId": "17841456629396747",
     "handle": "@matfx.trading",
     "tokenEnv": "INSTAGRAM_TOKEN_MATFX",
-    "pageId": "201999320367622"
+    "pageId": "201999320367622",
+    "altIds": [
+      "109183212026263"
+    ]
   },
   "series": {
     "name": "Trading institucional desde cero",

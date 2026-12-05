@@ -20,14 +20,18 @@ async function post(path: string, token: string, body: Record<string, unknown>) 
   return j;
 }
 
-export async function handleInstagramComment(igUserId: string, v: Record<string, any>) {
+export async function handleInstagramComment(entryId: string, v: Record<string, any>) {
+  let igUserId = entryId;
   const commentId = String(v.id ?? ""), text = String(v.text ?? ""), from = v.from ?? {};
-  if (!commentId || !text || String(from.id) === igUserId) return; // ignora los comentarios de la propia cuenta
+  if (!commentId || !text) return; // ignora los comentarios de la propia cuenta
 
   const sb = db();
   const { data: brands } = await sb.from("brands").select("id, config");
-  const brand = (brands ?? []).find((b) => b.config?.instagram?.userId === igUserId);
+  const brand = (brands ?? []).find((b) => b.config?.instagram?.userId === igUserId || (b.config?.instagram?.altIds ?? []).includes(igUserId));
   if (!brand) return;
+  const ig = brand.config.instagram;
+  if ([ig.userId, ...(ig.altIds ?? [])].includes(String(from.id))) return; // ignora los comentarios de la propia cuenta
+  igUserId = ig.userId;
   const rules: Rule[] = brand.config.dm ?? [];
   const t = ` ${norm(text)} `;
   const rule = rules.find((r) => new RegExp(`[^A-Z0-9]${norm(r.keyword)}[^A-Z0-9]`).test(t));
