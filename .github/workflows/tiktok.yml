@@ -14,6 +14,9 @@ on:
         required: false
         default: "matfx"
 
+permissions:
+  contents: write
+
 jobs:
   prep:
     runs-on: ubuntu-latest
@@ -47,5 +50,10 @@ jobs:
             echo "$id $(stat -c %s out/$id.mp4) bytes ($dur s)"
           done < todo.jsonl
           ls -la out
-      - uses: actions/upload-artifact@v4
-        with: { name: tiktok, path: out/, retention-days: 3 }
+      - name: Dejar en la rama tiktok-cola (se reemplaza cada vez)
+        run: |
+          cd out
+          git init -q -b tiktok-cola
+          git config user.name "fabrica-bot"; git config user.email "bot@users.noreply.github.com"
+          git add -A && git commit -qm "cola TikTok $(date -u +%FT%TZ)" || exit 0
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tiktok-cola
