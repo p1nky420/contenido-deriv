@@ -3,6 +3,7 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "re
 import { T } from "../theme";
 import type { Scene } from "../Short";
 import { IconScene, MascotScene } from "./illustrations";
+import { ChartScene } from "./chart";
 
 type P = { scene: Scene };
 const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
@@ -254,5 +255,5 @@ const Stat: React.FC<P> = ({ scene }) => {
 };
 
 export const SCENES: Record<string, React.FC<P>> = {
-  text: TextScene, hook: Hook, cards: Cards, drain: Drain, candles: Candles, terminal: Terminal, gauge: Gauge, cta: Cta, stat: Stat, icon: IconScene, mascot: MascotScene,
+  text: TextScene, hook: Hook, cards: Cards, drain: Drain, candles: Candles, terminal: Terminal, gauge: Gauge, cta: Cta, stat: Stat, icon: IconScene, mascot: MascotScene, chart: ChartScene,
 };

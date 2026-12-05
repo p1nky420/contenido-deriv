@@ -15,6 +15,7 @@ export const SCENE_CATALOG = `
 - "text": título simple. Campos: label, title, accent.
 - "icon": un dibujo animado grande que ilustra la idea. Campos: label, title, accent, icon (uno de: "rocket","bomb","shield","brain","target","clock","money","warning","chartUp","chartDown","lock","fire","lightbulb","trophy","robot"), tone ("good"|"bad"|"neutral").
 - "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo para re-enganchar a mitad del video ("Espera, falta lo más importante").
+- "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","premium_descuento","amd","killzones"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
 - "cta": cierre. Campos: title, accent, keyword.
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
@@ -34,7 +35,10 @@ Todas las escenas aceptan "mood": "dark" (fondo oscuro) o "light" (fondo claro).
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
 const STYLE_RULES: Record<string, string> = {
-  terminal: `- Usa al menos 1 escena "icon" y como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
+  terminal: `- Explica el concepto con al menos 1 escena "chart" (el gráfico que lo dibuja). Usa como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
+- Es un video EDUCATIVO: el valor es que el espectador entienda el concepto y lo pueda reconocer en un gráfico. Da la definición correcta, un ejemplo y el error común.
+- No menciones brokers, plataformas ni cuentas en el cuerpo del video. Solo el cierre (CTA) dice lo que corresponde.
+- Siglas en "voice" separadas para que la voz las deletree: "I C T", "I P D A", "F V G", "B O S", "CHoCH" se dice "choch".
 - Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo. El gancho genera curiosidad sin prometer ganancias.`,
   studio: `- Es un video que MUESTRA, no que cuenta: casi todas las escenas son mockups (serp, webpage, chat, toggles, compare, phone). Usa al menos 3 mockups distintos.
 - Usa 1 o 2 "bigword" como golpe visual en los momentos clave (la palabra que el espectador debe recordar).
@@ -57,7 +61,7 @@ Audiencia: ${brand.audience}
 Reglas que nunca rompes:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}
 Estándar de calidad:\n${brand.quality.rubric.map((x) => "- " + x).join("\n")}`,
       prompt: `Escribe el guion de un Short de 30 a 40 segundos: ENTRE 80 y 100 palabras habladas en total (cuenta las palabras antes de responder).
-Formato: ${brief.format}. Tema: ${r.topic}
+Formato: ${brief.format}. Tema: ${r.topic}${brief.episode && brand.series ? `\nEs el EPISODIO ${brief.episode} de la serie "${brand.series.name}". El título empieza con "Parte ${brief.episode}:". Puedes mencionar al inicio o al final que es parte de una serie.` : ""}
 Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
@@ -159,7 +163,7 @@ function normalize(brand: Brand, s: Script): Script {
   const studio = brand.visual.style === "studio";
   const known = new Set(studio
     ? ["bigword", "serp", "webpage", "chat", "toggles", "compare", "stat", "phone", "checklist", "cta"]
-    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "cta"]);
+    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "chart", "cta"]);
   const fallback = studio ? "bigword" : "text";
   let scenes: Scene[] = (s.scenes ?? [])
     .filter((x) => x && typeof x.voice === "string" && x.voice.trim())

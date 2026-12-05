@@ -4,6 +4,7 @@ import type { Brand, Brief, Video } from "../types.js";
 
 /** Director: arma la parrilla del día — un tema y ángulo por horario, sin repetir lo reciente. */
 export async function planDay(brand: Brand, date: string, recent: Video[]): Promise<Brief[]> {
+  if (brand.series?.episodes.length) return planSeries(brand, date, recent);
   return work(brand.id, "director", `Armando la parrilla del ${date}`, async () => {
     const recentTitles = recent
       .map((v) => `- [${v.slot.slice(0, 10)}] ${v.script?.title ?? v.brief?.angle ?? ""}${v.script?.scenes?.[0]?.voice ? ` — gancho: "${v.script.scenes[0].voice.slice(0, 100)}"` : ""}`)
@@ -32,5 +33,31 @@ Devuelve JSON: {"plan":[{"slot":"HH:MM","format":"...","angle":"tema y ángulo c
       },
     });
     return brand.slots.map((s) => data.plan.find((p) => p.slot === s.time) ?? { slot: s.time, format: s.format, angle: s.description, why: "" });
+  });
+}
+
+/**
+ * Serie por episodios: cada horario toma el siguiente episodio del temario (en orden).
+ * 1 de cada N episodios cierra recomendando el broker; el resto invita a seguir la serie.
+ */
+async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<Brief[]> {
+  const s = brand.series!;
+  return work(brand.id, "director", `Serie "${s.name}": parrilla del ${date}`, async () => {
+    const done = recent.filter((v) => v.status !== "failed" && typeof v.brief?.episode === "number").map((v) => v.brief!.episode!);
+    let next = (done.length ? Math.max(...done) : 0) + 1;
+    const every = brand.ctas?.brokerEvery ?? 0;
+    return brand.slots.map((slot) => {
+      const n = ((next - 1) % s.episodes.length) + 1;
+      const ep = s.episodes[n - 1];
+      next++;
+      return {
+        slot: slot.time,
+        format: slot.format,
+        episode: n,
+        ctaKind: every && n % every === 0 ? "broker" : "community",
+        angle: `${s.name}, parte ${n}: ${ep.title}. ${ep.brief}`,
+        why: `Siguiente episodio de la serie (${n}/${s.episodes.length})`,
+      } as Brief;
+    });
   });
 }

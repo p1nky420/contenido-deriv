@@ -21,6 +21,10 @@ export type Brand = {
   slots: { time: string; format: string; description: string }[];
   visual: Record<string, string>;
   cta: { keyword: string; spoken: string; link: string; linkLabel: string };
+  /** Serie educativa por episodios (el Director la sigue en orden). */
+  series?: { name: string; episodes: { title: string; brief: string }[] };
+  /** Mezcla de cierres: comunidad la mayoría de las veces, broker 1 de cada N episodios. */
+  ctas?: { brokerEvery: number; community: Brand["cta"]; broker: Brand["cta"] };
   copy: { affiliateDisclosure: string; riskWarning: string; baseHashtags: string[] };
   compliance: { rules: string[]; bannedPatterns: string[] };
   quality: { minScore: number; maxAttempts: number; rubric: string[] };
@@ -28,7 +32,7 @@ export type Brand = {
   insights?: string[];
 };
 
-export type Brief = { slot: string; format: string; angle: string; why: string };
+export type Brief = { slot: string; format: string; angle: string; why: string; episode?: number; ctaKind?: "community" | "broker" };
 export type Research = { topic: string; facts: { fact: string; source?: string }[]; hooks: string[]; sources: { title: string; url: string }[] };
 export type Scene = { type: string; voice: string; highlight?: string[]; [k: string]: unknown };
 export type Script = { title: string; scenes: Scene[]; hook?: { formula: string; score: number; verdict: string } };

@@ -3,7 +3,7 @@
   "name": "MatFx",
   "language": "es-419",
   "timezone": "America/Guayaquil",
-  "niche": "Trading educativo para principiantes en Latinoamérica: cuentas demo, índices sintéticos, Deriv Bot y gestión de riesgo.",
+  "niche": "Educación de trading con conceptos institucionales (ICT, Smart Money, IPDA, estructura de mercado, liquidez, FVG, order blocks) explicada simple para principiantes de Latinoamérica. Contenido de valor primero; la práctica se hace en cuenta demo.",
   "audience": "Hombres y mujeres de 18 a 35 años en Latinoamérica que están empezando en trading y quieren aprender sin perder dinero.",
   "voice": {
     "persona": "Asistente de IA de alta gama, estilo mayordomo digital: preciso, calmado, seguro, con ironía sutil. Habla como un sistema que analiza datos: 'Análisis completado', 'Detecté', 'Mi recomendación'.",
@@ -17,8 +17,8 @@
   "slots": [
     {
       "time": "13:00",
-      "format": "educativo",
-      "description": "Concepto, error de principiante o gestión de riesgo."
+      "format": "serie",
+      "description": "Episodio de la serie 'Trading institucional desde cero': un concepto por video, explicado con gráfico animado y un ejemplo."
     }
   ],
   "visual": {
@@ -26,7 +26,7 @@
     "green": "#00E676",
     "red": "#FF3B5C",
     "gold": "#F5B300",
-    "handle": "@MatFx99",
+    "handle": "@matfx.trading",
     "pill": "MatFx · Trading desde cero",
     "disclaimer": "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo"
   },
@@ -86,5 +86,137 @@
     "userId": "17841456629396747",
     "handle": "@matfx.trading",
     "tokenEnv": "INSTAGRAM_TOKEN_MATFX"
+  },
+  "series": {
+    "name": "Trading institucional desde cero",
+    "episodes": [
+      {
+        "title": "Qué es ICT y por qué los institucionales mueven el precio",
+        "brief": "Qué es ICT (Inner Circle Trader), la idea de 'dinero inteligente' y por qué el precio busca liquidez."
+      },
+      {
+        "title": "Estructura de mercado: altos y bajos",
+        "brief": "Higher highs / higher lows y lower highs / lower lows: cómo leer si el mercado sube, baja o está en rango."
+      },
+      {
+        "title": "BOS: la ruptura de estructura",
+        "brief": "Break of Structure: cuándo confirma que la tendencia sigue y el error de confundirla con una mecha."
+      },
+      {
+        "title": "CHoCH: el primer aviso de cambio",
+        "brief": "Change of Character: la primera señal de que la tendencia podría girar, y por qué no es entrada por sí sola."
+      },
+      {
+        "title": "Liquidez: dónde están los stops",
+        "brief": "Buy side y sell side liquidity: los stops sobre máximos y bajo mínimos son el 'combustible' del precio."
+      },
+      {
+        "title": "Iguales máximos y mínimos: la trampa",
+        "brief": "Equal highs / equal lows: por qué los dobles techos 'perfectos' suelen ser liquidez que se barre."
+      },
+      {
+        "title": "Barrida de liquidez (stop hunt)",
+        "brief": "Liquidity sweep: el precio toma los stops y gira; cómo distinguirlo de una ruptura real."
+      },
+      {
+        "title": "Fair Value Gap explicado",
+        "brief": "FVG / imbalance de 3 velas: qué es, cómo dibujarlo y por qué el precio suele volver a él."
+      },
+      {
+        "title": "Order Block: la última vela antes del impulso",
+        "brief": "Bullish y bearish order block: definición ICT y cómo validarlo con desplazamiento."
+      },
+      {
+        "title": "Desplazamiento: velas que dejan huella",
+        "brief": "Displacement: velas grandes que rompen estructura y dejan FVG; por qué importan."
+      },
+      {
+        "title": "Premium y descuento",
+        "brief": "Rango de dealing, nivel 50% (equilibrio): comprar en descuento, vender en premium."
+      },
+      {
+        "title": "OTE: la zona de entrada óptima",
+        "brief": "Optimal Trade Entry: retroceso 62%-79% de Fibonacci dentro del concepto ICT."
+      },
+      {
+        "title": "Killzones: las horas que importan",
+        "brief": "Sesión de Londres y Nueva York (hora de Ecuador): por qué la volatilidad se concentra ahí."
+      },
+      {
+        "title": "Power of 3: acumulación, manipulación, distribución",
+        "brief": "AMD / Power of 3: cómo se forma la vela diaria en tres fases."
+      },
+      {
+        "title": "Judas Swing: el movimiento falso",
+        "brief": "Judas swing: el movimiento inicial falso de la sesión antes del movimiento real."
+      },
+      {
+        "title": "Qué es IPDA",
+        "brief": "Interbank Price Delivery Algorithm: la idea de ICT de que el precio se entrega buscando liquidez e ineficiencias."
+      },
+      {
+        "title": "IPDA: rangos de 20, 40 y 60 días",
+        "brief": "Los lookbacks de 20/40/60 días de IPDA: qué máximos y mínimos mirar como objetivos."
+      },
+      {
+        "title": "Daily bias: hacia dónde va el día",
+        "brief": "Cómo armar un sesgo diario con estructura, liquidez y premium/descuento."
+      },
+      {
+        "title": "Breaker block",
+        "brief": "Breaker: un order block que falló y cambia de rol tras barrer liquidez."
+      },
+      {
+        "title": "Mitigation block",
+        "brief": "Mitigation block vs breaker: la diferencia clave."
+      },
+      {
+        "title": "SMT divergence",
+        "brief": "Divergencia SMT entre activos correlacionados (por ejemplo EURUSD vs GBPUSD)."
+      },
+      {
+        "title": "Silver Bullet",
+        "brief": "El modelo Silver Bullet de ICT: ventana horaria y FVG."
+      },
+      {
+        "title": "Marcos de tiempo: de arriba hacia abajo",
+        "brief": "Análisis top-down: semanal/diario para sesgo, 15m/5m para entrada."
+      },
+      {
+        "title": "Gestión de riesgo estilo institucional",
+        "brief": "Riesgo fijo por operación, relación riesgo/beneficio y por qué el 1% salva cuentas."
+      },
+      {
+        "title": "Diario de trading: tu mejor maestro",
+        "brief": "Cómo llevar un diario y medir tu modelo con datos, no con emociones."
+      },
+      {
+        "title": "Errores que cometen los que empiezan con ICT",
+        "brief": "Ver order blocks en todos lados, operar sin sesgo, entrar sin confirmación."
+      },
+      {
+        "title": "Backtesting: probar antes de arriesgar",
+        "brief": "Cómo hacer backtesting manual de un concepto ICT y por qué practicar en demo primero."
+      },
+      {
+        "title": "Psicología: el plan antes que la emoción",
+        "brief": "Reglas escritas, aceptar pérdidas y no perseguir el mercado."
+      }
+    ]
+  },
+  "ctas": {
+    "brokerEvery": 4,
+    "community": {
+      "keyword": "ICT",
+      "spoken": "Sígueme, que mañana sale la siguiente parte. Y comenta I C T si quieres el resumen.",
+      "link": "",
+      "linkLabel": "Sigue la serie"
+    },
+    "broker": {
+      "keyword": "DEMO",
+      "spoken": "Comenta demo y te envío el enlace para abrir tu cuenta demo gratis.",
+      "link": "[TU_LINK_DE_AFILIADO_DERIV]",
+      "linkLabel": "Abre tu cuenta demo gratis"
+    }
   }
 }

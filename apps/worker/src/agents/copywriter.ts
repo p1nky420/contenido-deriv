@@ -25,7 +25,7 @@ Devuelve SOLO JSON:
     const data = humanizeDeep(raw);
     const tags = Array.from(new Set([...data.hashtags, ...brand.copy.baseHashtags])).slice(0, 8);
     const legal = [brand.copy.affiliateDisclosure, brand.copy.riskWarning].filter(Boolean).join(" ");
-    const link = `👉 ${brand.cta.linkLabel}: ${brand.cta.link}`;
+    const link = brand.cta.link ? `👉 ${brand.cta.linkLabel}: ${brand.cta.link}` : `👉 ${brand.cta.linkLabel}`;
     return {
       youtube: {
         title: data.ytTitle.slice(0, 95),
@@ -33,7 +33,7 @@ Devuelve SOLO JSON:
         tags: tags.map((t) => t.replace(/^#/, "")),
       },
       tiktok: { caption: `${data.tiktok} Comenta ${brand.cta.keyword} 👇 ${legal} ${tags.join(" ")}`.slice(0, 2200) },
-      instagram: { caption: `${data.hook}\n\nComenta ${brand.cta.keyword} y te envío el link por DM.\n\n${legal}\n\n${tags.join(" ")}` },
+      instagram: { caption: `${data.hook}\n\nComenta ${brand.cta.keyword} ${brand.cta.link ? "y te envío el link por DM" : "y te mando el resumen por DM"} 👇\n\n${legal}\n\n${tags.join(" ")}` },
       pinnedComment: data.pinned,
     };
   }, videoId);

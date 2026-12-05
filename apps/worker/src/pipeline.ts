@@ -4,6 +4,7 @@ import { planDay } from "./agents/director.js";
 import { research } from "./agents/investigador.js";
 import { writeScript } from "./agents/guionista.js";
 import { writeCopy } from "./agents/copywriter.js";
+import { withCta } from "./cta.js";
 import { edit } from "./agents/editor.js";
 import { review } from "./agents/qa.js";
 import { check } from "./agents/cumplimiento.js";
@@ -19,7 +20,8 @@ export function slotToUtc(date: string, time: string, tz: string): string {
 }
 
 /** Guion → copy → edición → QA → cumplimiento, con reintentos usando la retroalimentación. */
-async function makeVideo(brand: Brand, v: Video, initialFeedback?: string | null) {
+async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | null) {
+  const brand = withCta(baseBrand, v.brief); // cierre de comunidad o de broker según el episodio
   let feedback = initialFeedback ?? null;
   let attempts = v.attempts ?? 0;
   const r = v.research!;
