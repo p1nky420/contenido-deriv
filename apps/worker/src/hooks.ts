@@ -45,6 +45,7 @@ export const HOOK_RULES = [
   "Di el número. 'Mucho' no es un número.",
   "Si el gancho le sirve a cualquiera del nicho, no es tu gancho: pon lo que solo esta marca puede decir.",
   "El gancho promete algo: entrégalo antes de la mitad o se pierde la retención.",
+  "El gancho NUNCA revela la solución ni la respuesta: plantea el problema, el costo o la pregunta. La respuesta llega después.",
 ];
 
 /* ---------------- puntaje ---------------- */

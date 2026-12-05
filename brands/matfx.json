@@ -85,7 +85,8 @@
   "instagram": {
     "userId": "17841456629396747",
     "handle": "@matfx.trading",
-    "tokenEnv": "INSTAGRAM_TOKEN_MATFX"
+    "tokenEnv": "INSTAGRAM_TOKEN_MATFX",
+    "pageId": "201999320367622"
   },
   "series": {
     "name": "Trading institucional desde cero",
@@ -221,5 +222,17 @@
   },
   "links": {
     "demo": "https://t.deriv.link?t=LES77XMRQDF5"
-  }
+  },
+  "dm": [
+    {
+      "keyword": "DEMO",
+      "message": "¡Hola! 👋 Aquí tienes para abrir tu cuenta demo gratis y practicar sin arriesgar dinero:\n👉 https://bit.ly/AbreTuCuentaDEMO\n\nEl trading implica riesgo; practica en demo primero. Cualquier duda, escríbeme por aquí 🙌",
+      "reply": "¡Te lo mandé por DM! 📩"
+    },
+    {
+      "keyword": "ICT",
+      "message": "¡Hola! 👋 Gracias por seguir la serie \"Trading institucional desde cero\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\n¿Qué concepto quieres que explique después?",
+      "reply": "¡Te escribí por DM! 📩"
+    }
+  ]
 }
