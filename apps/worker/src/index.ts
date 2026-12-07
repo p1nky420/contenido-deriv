@@ -67,6 +67,10 @@ async function main() {
         console.log(`::notice title=Conexión ${b.name}::${msg}`);
         if (msg.includes("ERROR")) process.exitCode = 1;
       }
+      // Estado de los videos de los últimos 2 días y los próximos 2 (diagnóstico)
+      const vids = await db.listVideos(b.id, { since: new Date(Date.now() - 2 * 864e5).toISOString() });
+      for (const v of vids.filter((x) => new Date(x.slot).getTime() < Date.now() + 2 * 864e5))
+        console.log(`::notice title=${b.name} ${v.slot.slice(5, 16)}::${v.status}${v.video_path ? "" : " (sin mp4)"} · ${v.script?.title ?? v.brief?.angle ?? "-"}${v.feedback ? " · " + String(v.feedback).slice(0, 120) : ""}`);
     }
   } else if (cmd === "yt-delete") {
     // Uso: yt-delete <marca> <idVideo1,idVideo2>
