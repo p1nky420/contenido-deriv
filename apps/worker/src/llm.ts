@@ -283,7 +283,8 @@ export async function watchVideoJSON<T>(video: { youtubeUrl?: string; bytes?: Bu
     : { inlineData: { mimeType: video.mimeType ?? "video/mp4", data: video.bytes!.toString("base64") } };
   const body: any = {
     contents: [{ role: "user", parts: [media, { text: prompt }] }],
-    generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
+    // Resolución baja: el análisis de estructura no necesita detalle fino y gasta ~4 veces menos
+    generationConfig: { temperature: 0.3, responseMimeType: "application/json", mediaResolution: "MEDIA_RESOLUTION_LOW" },
   };
   const json = await call("text", body);
   const text = (json.candidates?.[0]?.content?.parts ?? []).map((p: Part) => p.text ?? "").join("");

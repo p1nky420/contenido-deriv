@@ -79,13 +79,17 @@ export async function explore(brand: Brand) {
       delete (f as Find & { mediaUrl?: string }).mediaUrl;
     }
     const analyzed = top.filter((f) => f.breakdown);
-    if (!analyzed.length) throw new Error("No pude ver ningún video (cuota de IA o videos no disponibles)");
+    // Si la IA no pudo ver ningún video (saturada), igual se aprende de títulos y textos de los videos top
+    const basis = analyzed.length
+      ? analyzed.map((f, i) => `#${i + 1} ${f.source} · ${f.account} · ${f.views ? f.views + " vistas · " : ""}${f.outlier.toFixed(1)}x su promedio\n${JSON.stringify(f.breakdown)}`).join("\n\n")
+      : top.map((f, i) => `#${i + 1} ${f.source} · ${f.account} · ${f.views ? f.views + " vistas · " : ""}${f.outlier.toFixed(1)}x su promedio · título/texto: "${f.title}"`).join("\n");
+    if (!analyzed.length) await say(brand.id, "investigador", "Explorador: la IA no pudo ver los videos hoy (saturada). Saco patrones de sus títulos y reintento la semana que viene.");
 
     // 4) Patrones de la semana
     const { data } = await askJSON<Omit<Playbook, "semana" | "hallazgos">>({
       system: `Eres el estratega de contenido de ${brand.name} (${brand.niche}). Sacas patrones accionables de videos que funcionan, para replicar su ESTRUCTURA con contenido propio. Nunca propones copiar textos.`,
       prompt: `Estos son los videos cortos que mejor funcionaron esta semana en el nicho, ya desarmados:
-${analyzed.map((f, i) => `#${i + 1} ${f.source} · ${f.account} · ${f.views ? f.views + " vistas · " : ""}${f.outlier.toFixed(1)}x su promedio\n${JSON.stringify(f.breakdown)}`).join("\n\n")}
+${basis}
 
 Devuelve SOLO JSON:
 {"patrones":["5 a 7 patrones concretos y medibles que se repiten en los que funcionan"],
