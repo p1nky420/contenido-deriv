@@ -55,7 +55,12 @@ async function main() {
       }
     }
   } else if (cmd === "publish") {
-    for (const b of brands) await publishDue(await load(b));
+    const { answerYoutube } = await import("./agents/respondedor.js");
+    for (const b of brands) {
+      const lb = await load(b);
+      await publishDue(lb);
+      await answerYoutube(lb).catch((e) => console.log(`Respondedor YouTube ${b.name}: ${(e as Error).message}`));
+    }
   } else if (cmd === "verify") {
     const { verifyInstagram } = await import("./publish/instagram.js");
     const { verifyYoutube } = await import("./publish/youtube.js");

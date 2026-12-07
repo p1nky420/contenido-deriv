@@ -99,3 +99,37 @@ export async function deleteVideo(yt: YT, videoId: string) {
   });
   if (!res.ok && res.status !== 404) throw new Error(`YouTube delete ${res.status}: ${await res.text()}`);
 }
+
+type YTComment = { id: string; text: string; author: string; authorChannelId?: string };
+/** Comentarios principales recientes de un video, con la marca de si el canal ya respondió. */
+export async function recentComments(yt: YT, videoId: string): Promise<(YTComment & { answered: boolean; owner: string })[]> {
+  const token = await accessToken(yt);
+  const url = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet,replies&videoId=${encodeURIComponent(videoId)}&maxResults=50&order=time&textFormat=plainText`;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 403 && /commentsDisabled/.test(await res.clone().text())) return [];
+  if (!res.ok) throw new Error(`YouTube comments ${res.status}: ${await res.text()}`);
+  const json = await res.json();
+  return (json.items ?? []).map((t: any) => {
+    const owner = t.snippet.channelId as string;
+    const top = t.snippet.topLevelComment;
+    const replies: any[] = t.replies?.comments ?? [];
+    return {
+      id: top.id, owner,
+      text: top.snippet.textDisplay ?? top.snippet.textOriginal ?? "",
+      author: top.snippet.authorDisplayName ?? "",
+      authorChannelId: top.snippet.authorChannelId?.value,
+      answered: replies.some((r) => r.snippet?.authorChannelId?.value === owner),
+    };
+  });
+}
+
+/** Responde a un comentario (hilo) como el canal. */
+export async function replyComment(yt: YT, parentId: string, text: string) {
+  const token = await accessToken(yt);
+  const res = await fetch("https://www.googleapis.com/youtube/v3/comments?part=snippet", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ snippet: { parentId, textOriginal: text } }),
+  });
+  if (!res.ok) throw new Error(`YouTube reply ${res.status}: ${await res.text()}`);
+}
