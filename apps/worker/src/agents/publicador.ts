@@ -10,10 +10,10 @@ import { hookOf, jaccard } from "./repeticion.js";
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
 export async function publishDue(brand: Brand) {
   // Aprobación automática (pedida por Mateo): si llegó la hora y el video pasó calidad y cumplimiento, sale aunque no lo haya aprobado.
-  // Para frenarlo, Mateo pide cambios antes de la hora. Solo aplica a horarios de las últimas 3 horas.
+  // Para frenarlo, Mateo pide cambios antes de la hora. Solo aplica a horarios de las últimas 12 horas (GitHub a veces se atrasa varias horas).
   if (brand.approveAtSlot !== false) {
     const now = Date.now();
-    const waiting = await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since: new Date(now - 3 * 3600e3).toISOString(), until: new Date(now).toISOString() });
+    const waiting = await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since: new Date(now - 12 * 3600e3).toISOString(), until: new Date(now).toISOString() });
     for (const v of waiting) {
       if (!v.video_path || !v.qa?.pass || v.compliance?.pass === false) continue;
       await db.updateVideo(v.id, { status: "approved" });
