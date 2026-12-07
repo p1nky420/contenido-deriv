@@ -69,6 +69,7 @@ Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
+${opening.sequences ? `Orden de escenas de los últimos videos (NO repitas ese mismo orden; arma una secuencia distinta que encaje con ESTE tema):\n${opening.sequences}\n` : ""}${opening.mascotOk ? "Puedes usar \"mascot\" como máximo una vez." : "PROHIBIDO usar la escena \"mascot\" (el robot salió en los videos recientes)."}
 PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
 GANCHO YA ELEGIDO Y PROBADO (fórmula "${hook.formula}", puntaje ${hook.score}/100). La escena 1 lleva EXACTAMENTE esta voz: "${hook.voice}"
 y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el resto del guion cumple la promesa de ese gancho.
@@ -120,6 +121,14 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
     const script = normalize(brand, humanizeDeep(data));
     // Garantiza que la escena 1 diga el gancho ganador aunque el modelo lo haya parafraseado
     if (script.scenes[0] && hook.voice) script.scenes[0].voice = hook.voice;
+    // El robot no puede salir en todos los videos ni más de una vez: si sobra, pasa a ser un dibujo con la misma idea
+    let mascots = 0;
+    script.scenes = script.scenes.map((sc) => {
+      if (sc.type !== "mascot") return sc;
+      mascots++;
+      if (opening.mascotOk && mascots === 1) return sc;
+      return { ...sc, type: "icon", icon: "lightbulb", label: "TIP", tone: "neutral" } as Scene;
+    });
     if (script.scenes[0] && script.scenes[0].type !== opening.type && opening.recent.includes(script.scenes[0].type))
       console.log(`  Inicio repetido (${script.scenes[0].type}); se pidió ${opening.type}`);
     script.hook = { formula: hook.formula, score: hook.score, verdict: hook.verdict };
@@ -199,13 +208,15 @@ async function pickOpening(brand: Brand, videoId: string, style: string) {
        { type: "webpage" }, { type: "compare" }, { type: "stat" }, { type: "phone" }, { type: "toggles" }]
     : [{ type: "chart", hint: "el patrón del tema dibujándose" }, { type: "stat", hint: "un número que sorprenda" },
        { type: "icon", hint: "un dibujo grande que resuma la idea" }, { type: "text", hint: "una pregunta o afirmación fuerte" },
-       { type: "cards", hint: "las 2-3 piezas del tema" }, { type: "gauge" }, { type: "candles" }, { type: "terminal" }, { type: "mascot" }, { type: "hook" }];
+       { type: "cards", hint: "las 2-3 piezas del tema" }, { type: "gauge" }, { type: "candles" }, { type: "terminal" }, { type: "hook" }];
   const recentVids = await db.listVideos(brand.id, { since: new Date(Date.now() - 30 * 864e5).toISOString() });
-  const recent = recentVids.filter((v) => v.id !== videoId && v.script?.scenes?.[0]).sort((a, b) => b.slot.localeCompare(a.slot))
-    .slice(0, 5).map((v) => v.script!.scenes[0].type);
+  const last = recentVids.filter((v) => v.id !== videoId && v.script?.scenes?.[0]).sort((a, b) => b.slot.localeCompare(a.slot)).slice(0, 5);
+  const recent = last.map((v) => v.script!.scenes[0].type);
+  const sequences = last.slice(0, 3).map((v) => `- ${v.script!.scenes.map((sc) => sc.type).join(" → ")}`).join("\n");
+  const mascotOk = !last.slice(0, 3).some((v) => v.script!.scenes.some((sc) => sc.type === "mascot"));
   const fresh = options.filter((o) => !recent.includes(o.type));
   const pool = fresh.length ? fresh : options;
   // Variedad estable por video (no al azar en cada reintento)
   const h = [...videoId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  return { ...pool[h % pool.length], recent };
+  return { ...pool[h % pool.length], recent, sequences, mascotOk };
 }
