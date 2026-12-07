@@ -134,3 +134,38 @@ export async function replyComment(yt: YT, parentId: string, text: string) {
   });
   if (!res.ok) throw new Error(`YouTube reply ${res.status}: ${await res.text()}`);
 }
+
+
+export type NicheShort = { id: string; url: string; title: string; channel: string; channelId: string; views: number; likes: number; comments: number; subs: number; published: string };
+/** Busca Shorts recientes del nicho (en español) y los devuelve con vistas y suscriptores del canal. */
+export async function searchNiche(yt: YT, queries: string[], days = 30): Promise<NicheShort[]> {
+  const token = await accessToken(yt);
+  const H = { Authorization: `Bearer ${token}` };
+  const after = new Date(Date.now() - days * 864e5).toISOString();
+  const ids = new Set<string>();
+  for (const q of queries) {
+    const u = `https://www.googleapis.com/youtube/v3/search?part=id&type=video&videoDuration=short&order=viewCount&maxResults=25&relevanceLanguage=es&publishedAfter=${after}&q=${encodeURIComponent(q)}`;
+    const r = await fetch(u, { headers: H });
+    if (!r.ok) { console.log(`  YouTube búsqueda "${q}": ${r.status}`); continue; }
+    for (const it of (await r.json()).items ?? []) if (it.id?.videoId) ids.add(it.id.videoId);
+  }
+  const all = [...ids];
+  const out: NicheShort[] = [];
+  for (let i = 0; i < all.length; i += 50) {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${all.slice(i, i + 50).join(",")}`, { headers: H });
+    if (!r.ok) continue;
+    for (const v of (await r.json()).items ?? []) out.push({
+      id: v.id, url: `https://www.youtube.com/shorts/${v.id}`, title: v.snippet.title, channel: v.snippet.channelTitle, channelId: v.snippet.channelId,
+      views: Number(v.statistics.viewCount ?? 0), likes: Number(v.statistics.likeCount ?? 0), comments: Number(v.statistics.commentCount ?? 0),
+      subs: 0, published: v.snippet.publishedAt,
+    });
+  }
+  const chans = [...new Set(out.map((v) => v.channelId))];
+  const subs: Record<string, number> = {};
+  for (let i = 0; i < chans.length; i += 50) {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${chans.slice(i, i + 50).join(",")}`, { headers: H });
+    if (!r.ok) continue;
+    for (const c of (await r.json()).items ?? []) subs[c.id] = Number(c.statistics.subscriberCount ?? 0);
+  }
+  return out.map((v) => ({ ...v, subs: subs[v.channelId] ?? 0 }));
+}

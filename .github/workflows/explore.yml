@@ -1,0 +1,31 @@
+name: Explorar el nicho (agente Explorador)
+
+# Una vez por semana: busca los Shorts y Reels que mejor funcionan en el nicho, los mira con IA,
+# los desarma y deja patrones para el Director y el Guionista. Se replica la estructura, nunca el contenido.
+on:
+  schedule:
+    - cron: "17 3 * * 1"    # domingo 22:17 Ecuador
+    - cron: "43 5 * * 1"    # respaldo por si GitHub se salta el anterior
+  workflow_dispatch:
+
+concurrency: { group: explore, cancel-in-progress: false }
+
+jobs:
+  explore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID || vars.YOUTUBE_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || vars.YOUTUBE_CLIENT_SECRET }}
+      INSTAGRAM_TOKEN_MATFX: ${{ secrets.INSTAGRAM_TOKEN_MATFX }}
+      INSTAGRAM_TOKEN_MGWEBSTUDIO: ${{ secrets.INSTAGRAM_TOKEN_MGWEBSTUDIO }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --workspace apps/worker --include-workspace-root
+      - run: cd apps/worker && npx tsx src/index.ts explore

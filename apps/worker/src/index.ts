@@ -62,6 +62,14 @@ async function main() {
       await publishDue(lb);
       await answerYoutube(lb).catch((e) => console.log(`Respondedor YouTube ${b.name}: ${(e as Error).message}`));
     }
+  } else if (cmd === "explore") {
+    const { explore } = await import("./agents/explorador.js");
+    for (const b of brands) {
+      const lb = await load(b);
+      if (!(lb as typeof lb & { explorer?: unknown }).explorer) continue;
+      const pb = await explore(lb).catch((e) => { console.log(`::error title=Explorador ${b.name}::${(e as Error).message}`); return null; });
+      if (pb) console.log(`::notice title=Explorador ${b.name}::${pb.hallazgos.filter((h) => h.breakdown).length} videos analizados · ${pb.patrones.length} patrones`);
+    }
   } else if (cmd === "verify") {
     const { verifyInstagram } = await import("./publish/instagram.js");
     const { verifyYoutube } = await import("./publish/youtube.js");

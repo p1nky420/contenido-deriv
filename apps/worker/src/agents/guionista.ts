@@ -70,7 +70,7 @@ ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n"
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
 ${opening.sequences ? `Orden de escenas de los últimos videos (NO repitas ese mismo orden; arma una secuencia distinta que encaje con ESTE tema):\n${opening.sequences}\n` : ""}${opening.mascotOk ? "Puedes usar \"mascot\" como máximo una vez." : "PROHIBIDO usar la escena \"mascot\" (el robot salió en los videos recientes)."}
-PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
+${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).length ? `Lo que funciona en el nicho esta semana (úsalo para decidir ritmo, apertura y duración):\n${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).map((i) => "- " + i.replace(/^Nicho( apertura)?:\s*/, "")).join("\n")}\n` : ""}PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
 GANCHO YA ELEGIDO Y PROBADO (fórmula "${hook.formula}", puntaje ${hook.score}/100). La escena 1 lleva EXACTAMENTE esta voz: "${hook.voice}"
 y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el resto del guion cumple la promesa de ese gancho.
 
@@ -160,6 +160,7 @@ Datos verificados que puedes usar: ${r.facts.map((f) => f.fact).join(" | ")}
 ${feedback ? `Corrección de la revisión anterior: ${feedback}\n` : ""}${note}
 ${usedList ? `GANCHOS YA USADOS (prohibido repetirlos o decir lo mismo con otras palabras):\n${usedList}\n` : ""}
 Fórmulas disponibles:\n${formulas}
+${(brand.insights ?? []).filter((i) => i.startsWith("Nicho gancho:")).length ? `\nMoldes de gancho que están funcionando esta semana en el nicho (adapta la forma con palabras propias, nunca copies):\n${(brand.insights ?? []).filter((i) => i.startsWith("Nicho gancho:")).map((i) => "- " + i.slice(13).trim()).join("\n")}` : ""}
 
 Escribe 3 ganchos con 3 fórmulas DISTINTAS que encajen de verdad con el tema. Cada uno: frase hablada de 5 a 12 palabras, con un número o algo concreto, algo en juego, y hablándole al espectador (tú). Sin saludos ni "en este video". Números con dígitos en la frase.
 Devuelve JSON: {"hooks":[{"formula":"nombre de la fórmula","voice":"frase hablada","onScreen":"texto en pantalla, máx 6 palabras"}]}`,

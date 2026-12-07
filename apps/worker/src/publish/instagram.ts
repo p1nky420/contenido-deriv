@@ -52,3 +52,23 @@ export async function verifyInstagram(brand: Brand): Promise<string> {
   const acc = await graph(ig, ig.userId, { fields: "username,name" }, "GET");
   return `${brand.name}: Instagram OK → @${acc.username} (${acc.name})`;
 }
+
+export type NicheReel = { id: string; url: string; account: string; followers: number; caption: string; likes: number; comments: number; mediaUrl?: string; published: string };
+/** Reels recientes de otras cuentas de empresa/creador (Business Discovery). Las que no se pueden consultar se saltan. */
+export async function reelsOf(ig: IG, usernames: string[]): Promise<{ reels: NicheReel[]; skipped: string[] }> {
+  const reels: NicheReel[] = [];
+  const skipped: string[] = [];
+  for (const u of usernames) {
+    const fields = `business_discovery.username(${u}){username,followers_count,media.limit(40){id,caption,like_count,comments_count,media_type,media_product_type,permalink,timestamp,media_url}}`;
+    const r = await fetch(`${G()}/${ig.userId}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(ig.token)}`);
+    const j = await r.json().catch(() => ({}));
+    const bd = j.business_discovery;
+    if (!r.ok || !bd) { skipped.push(`${u} (${j.error?.message?.slice(0, 60) ?? r.status})`); continue; }
+    for (const m of bd.media?.data ?? []) {
+      if (m.media_type !== "VIDEO") continue;
+      reels.push({ id: m.id, url: m.permalink, account: bd.username, followers: bd.followers_count ?? 0, caption: m.caption ?? "",
+        likes: m.like_count ?? 0, comments: m.comments_count ?? 0, mediaUrl: m.media_url, published: m.timestamp });
+    }
+  }
+  return { reels, skipped };
+}

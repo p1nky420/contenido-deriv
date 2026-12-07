@@ -244,5 +244,25 @@
       "reply": "¡Te escribí por DM! 📩",
       "summary": true
     }
-  ]
+  ],
+  "explorer": {
+    "queries": [
+      "ICT trading español",
+      "smart money concepts español",
+      "estructura de mercado trading",
+      "liquidez trading institucional",
+      "order block explicado",
+      "fair value gap explicado",
+      "trading para principiantes"
+    ],
+    "accounts": [
+      "jeantalerotrader",
+      "doctortradingpe",
+      "smcandict",
+      "ict_smc_chartist",
+      "smart_moneygers",
+      "tradeaschool",
+      "el.inversor.eficiente"
+    ]
+  }
 }

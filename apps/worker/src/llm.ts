@@ -42,7 +42,7 @@ async function pickModel(kind: "text" | "tts"): Promise<string> {
   return next;
 }
 
-type Part = { text?: string; inlineData?: { mimeType: string; data: string } };
+type Part = { text?: string; inlineData?: { mimeType: string; data: string }; fileData?: { fileUri: string; mimeType?: string } };
 
 const lastCall: Record<string, number> = {};
 const GAP = { text: Number(process.env.GEMINI_GAP_MS ?? 13000), tts: Number(process.env.GEMINI_TTS_GAP_MS ?? 21000) };
@@ -269,4 +269,23 @@ export async function tts(text: string, style: string, voice: string, outWav: st
   const raw = outWav + ".pcm";
   writeFileSync(raw, Buffer.from(b64, "base64"));
   execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", raw, "-ar", "44100", "-ac", "1", outWav]);
+}
+
+
+/**
+ * Gemini MIRA un video (link público de YouTube o el archivo) y responde en JSON.
+ * Lo usa el Explorador para desarmar los videos que mejor funcionan en el nicho.
+ */
+export async function watchVideoJSON<T>(video: { youtubeUrl?: string; bytes?: Buffer; mimeType?: string }, prompt: string, mock: T): Promise<T> {
+  if (env.mockLlm) return structuredClone(mock);
+  const media: Part = video.youtubeUrl
+    ? { fileData: { fileUri: video.youtubeUrl } }
+    : { inlineData: { mimeType: video.mimeType ?? "video/mp4", data: video.bytes!.toString("base64") } };
+  const body: any = {
+    contents: [{ role: "user", parts: [media, { text: prompt }] }],
+    generationConfig: { temperature: 0.3, responseMimeType: "application/json" },
+  };
+  const json = await call("text", body);
+  const text = (json.candidates?.[0]?.content?.parts ?? []).map((p: Part) => p.text ?? "").join("");
+  return extractJson(text) as T;
 }

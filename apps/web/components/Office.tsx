@@ -44,7 +44,7 @@ function friendly(msg?: string | null) {
 }
 const title = (v: VideoRow) => v.copy?.youtube.title ?? v.script?.title ?? (v as any).brief?.angle ?? "Planificando…";
 
-type Tab = "aprobar" | "programacion" | "publicados";
+type Tab = "aprobar" | "programacion" | "publicados" | "inspiracion";
 
 export function Office() {
   const [state, setState] = useState<State | null>(null);
@@ -139,6 +139,7 @@ export function Office() {
                 ["aprobar", "Por aprobar", d.toApprove.length],
                 ["programacion", "Programación", d.upcoming.length],
                 ["publicados", "Publicados", d.published.length],
+                ["inspiracion", "Inspiración", state.playbook?.hallazgos.filter((h) => h.breakdown).length ?? 0],
               ] as [Tab, string, number][]).map(([k, label, n]) => (
                 <button key={k} role="tab" aria-selected={current === k} onClick={() => setTab(k)}
                   className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-semibold ${current === k ? "bg-card text-ink shadow-[inset_0_0_0_1px_var(--color-rule)]" : "text-sub hover:text-ink"}`}>
@@ -155,6 +156,7 @@ export function Office() {
               </div>
             )}
             {current === "programacion" && <Schedule d={d} focus={focus} />}
+            {current === "inspiracion" && <Inspiration pb={state.playbook ?? null} />}
             {current === "publicados" && (
               <div className="flex flex-col gap-3">
                 {d.published.length ? d.published.map((v) => <Published key={v.id} v={v} d={d} />)
@@ -510,4 +512,57 @@ function Published({ v, d }: { v: VideoRow; d: D }) {
 function NetLink({ href, label }: { href?: string; label: string }) {
   if (!href) return <span className="rounded-full bg-well px-2.5 py-1 text-faint">{label}: no subido</span>;
   return <a href={href} target="_blank" rel="noreferrer" className="rounded-full bg-ink px-2.5 py-1 font-semibold text-white hover:opacity-85">Ver en {label}</a>;
+}
+
+/** Lo que encontró el Explorador: patrones de la semana y los videos top del nicho, desarmados. */
+function Inspiration({ pb }: { pb: State["playbook"] }) {
+  if (!pb) return <Empty title="Todavía no hay exploración." body="El Explorador revisa el nicho cada domingo en la noche y deja aquí lo que mejor funciona." />;
+  const fmt = (n?: number) => (n ?? 0) >= 1e6 ? `${((n ?? 0) / 1e6).toFixed(1)} M` : (n ?? 0) >= 1e3 ? `${Math.round((n ?? 0) / 1e3)} mil` : String(n ?? 0);
+  const seen = pb.hallazgos.filter((h) => h.breakdown);
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)] sm:p-5">
+        <h3 className="cond text-2xl font-extrabold">Lo que funciona en el nicho</h3>
+        <p className="mt-1 text-sm text-sub">Semana del {pb.semana}. El Director y el Guionista ya usan esto: se copia la estructura, no el contenido.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <List title="Patrones" items={pb.patrones} />
+          <List title="Moldes de gancho" items={pb.ganchos_modelo} />
+          <List title="Cómo abrir el primer segundo" items={pb.aperturas} />
+          <List title="Temas que están pegando" items={pb.temas_calientes} />
+          <List title="Evitar" items={pb.evitar} tone="text-air" />
+          <div><p className="text-sm font-bold">Duración ideal</p><p className="mt-1 text-[14px] text-sub">{pb.duracion_ideal}</p></div>
+        </div>
+      </section>
+      <h3 className="text-sm font-bold text-sub">Videos top que analizó ({seen.length})</h3>
+      {seen.map((h, i) => (
+        <details key={i} className="rounded-xl bg-card p-3.5 shadow-[inset_0_0_0_1px_var(--color-rule)]">
+          <summary className="cursor-pointer list-none">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-semibold leading-snug">{h.title || "(sin título)"}</span>
+              <span className="text-xs font-semibold text-ok">{h.outlier.toFixed(1)}x su promedio</span>
+            </div>
+            <p className="mt-1 text-[13px] text-sub">{h.source === "youtube" ? "YouTube" : "Instagram"} · {h.account} · {h.views ? `${fmt(h.views)} vistas · ` : ""}{fmt(h.likes)} likes</p>
+            <p className="mt-2 rounded-lg bg-well px-3 py-2 text-[14px]">Gancho: “{h.breakdown!.gancho_voz}”</p>
+          </summary>
+          <div className="mt-3 flex flex-col gap-2 text-[13.5px] text-sub">
+            <p><span className="font-semibold text-ink">Primer segundo:</span> {h.breakdown!.primera_imagen}</p>
+            <p><span className="font-semibold text-ink">Ritmo:</span> {h.breakdown!.duracion_s} s, unos {h.breakdown!.cortes_por_10s} cambios de imagen cada 10 s. Tono {h.breakdown!.tono}.</p>
+            <ul className="flex flex-col gap-1">{h.breakdown!.estructura.map((e, j) => <li key={j}>{e}</li>)}</ul>
+            <p><span className="font-semibold text-ink">Cierre:</span> {h.breakdown!.cierre}</p>
+            <p><span className="font-semibold text-ink">Por qué funciona:</span> {h.breakdown!.por_que_funciona}</p>
+            <p><span className="font-semibold text-ink">Cómo adaptarlo:</span> {h.breakdown!.idea_para_nosotros}</p>
+            <a href={h.url} target="_blank" rel="noreferrer" className="mt-1 self-start rounded-full bg-ink px-3 py-1.5 font-semibold text-white">Ver el video</a>
+          </div>
+        </details>
+      ))}
+    </div>
+  );
+}
+function List({ title, items, tone }: { title: string; items: string[]; tone?: string }) {
+  return (
+    <div>
+      <p className="text-sm font-bold">{title}</p>
+      <ul className={`mt-1 flex list-disc flex-col gap-1 pl-4 text-[14px] ${tone ?? "text-sub"}`}>{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
+    </div>
+  );
 }

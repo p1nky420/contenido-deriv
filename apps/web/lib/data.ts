@@ -14,7 +14,10 @@ export type VideoRow = {
   video_path?: string | null;
 };
 export type LogRow = { agent: string; message: string; created_at: string };
-export type State = { brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
+export type Find = { source: "youtube" | "instagram"; url: string; title: string; account: string; views?: number; likes: number; comments: number; outlier: number;
+  breakdown?: { gancho_voz: string; gancho_pantalla: string; primera_imagen: string; duracion_s: number; cortes_por_10s: number; estructura: string[]; cierre: string; tono: string; por_que_funciona: string; idea_para_nosotros: string } };
+export type Playbook = { semana: string; patrones: string[]; ganchos_modelo: string[]; aperturas: string[]; duracion_ideal: string; temas_calientes: string[]; evitar: string[]; hallazgos: Find[] };
+export type State = { playbook?: Playbook | null; brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
 
 const ROLES = ["director", "investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento", "publicador", "analista"];
 const LOCAL = process.env.DRY_RUN === "1";
@@ -95,7 +98,9 @@ export async function getState(brandId?: string): Promise<State> {
     c.from("logs").select("agent,message,created_at").eq("brand_id", b.id).order("created_at", { ascending: false }).limit(60),
   ]);
   const yt = await readConnection(b.id, "youtube");
+  const playbook = await readJSON<Playbook>(`insights/${b.id}/explorador.json`);
   return {
+    playbook,
     brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, instagram: b.config.instagram?.handle ?? null,
       accent: b.config.visual?.accent ?? b.config.visual?.green ?? undefined, slots: (b.config.slots ?? []).map((x: any) => ({ time: x.time, format: x.format })) },
     brands: brandsData.map((x) => ({ id: x.id, name: x.name })),
@@ -171,4 +176,12 @@ export async function goLink(slug: string, videoId?: string | null): Promise<str
   if (!b) return null;
   await sb().from("logs").insert({ brand_id: b.id, agent: "analista", message: `Clic en el link /${slug}`, video_id: videoId || null }).then(() => null, () => null);
   return b.config.links[slug] as string;
+}
+
+async function readJSON<T>(path: string): Promise<T | null> {
+  try {
+    const { data, error } = await sb().storage.from("videos").download(path);
+    if (error || !data) return null;
+    return JSON.parse(await data.text()) as T;
+  } catch { return null; }
 }
