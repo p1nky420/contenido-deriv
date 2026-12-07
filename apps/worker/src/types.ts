@@ -11,8 +11,6 @@ export type VideoStatus =
   | "awaiting_approval" | "approved" | "rejected" | "publishing" | "published" | "failed";
 
 export type Brand = {
-  /** Si llega la hora y el video pasó calidad y cumplimiento, se aprueba solo (por defecto sí). */
-  autoApprove?: boolean;
   id: string;
   name: string;
   language: string;
@@ -31,6 +29,8 @@ export type Brand = {
   compliance: { rules: string[]; bannedPatterns: string[] };
   quality: { minScore: number; maxAttempts: number; rubric: string[] };
   autoApprove: boolean;
+  /** Si llega la hora sin respuesta de Mateo y el video pasó calidad y cumplimiento, se aprueba solo (por defecto sí). */
+  approveAtSlot?: boolean;
   insights?: string[];
 };
 

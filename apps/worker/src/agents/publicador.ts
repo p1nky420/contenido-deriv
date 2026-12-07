@@ -11,7 +11,7 @@ import { hookOf, jaccard } from "./repeticion.js";
 export async function publishDue(brand: Brand) {
   // Aprobación automática (pedida por Mateo): si llegó la hora y el video pasó calidad y cumplimiento, sale aunque no lo haya aprobado.
   // Para frenarlo, Mateo pide cambios antes de la hora. Solo aplica a horarios de las últimas 3 horas.
-  if (brand.autoApprove !== false) {
+  if (brand.approveAtSlot !== false) {
     const now = Date.now();
     const waiting = await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since: new Date(now - 3 * 3600e3).toISOString(), until: new Date(now).toISOString() });
     for (const v of waiting) {
