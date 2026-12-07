@@ -46,7 +46,12 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
     const done = recent.filter((v) => v.status !== "failed" && typeof v.brief?.episode === "number").map((v) => v.brief!.episode!);
     let next = (done.length ? Math.max(...done) : 0) + 1;
     const every = brand.ctas?.brokerEvery ?? 0;
+    // Horarios de ese día que ya tienen episodio: no consumen un número nuevo (evita saltarse episodios)
+    const tzTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit", hour12: false });
+    const sameDay = recent.filter((v) => v.status !== "failed" && new Date(v.slot).toLocaleDateString("en-CA", { timeZone: brand.timezone }) === date);
     return brand.slots.map((slot) => {
+      const had = sameDay.find((v) => tzTime(v.slot) === slot.time);
+      if (had?.brief) return had.brief as Brief;
       const n = ((next - 1) % s.episodes.length) + 1;
       const ep = s.episodes[n - 1];
       next++;
