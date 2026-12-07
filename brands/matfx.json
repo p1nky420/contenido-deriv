@@ -224,18 +224,20 @@
     }
   },
   "links": {
-    "demo": "https://t.deriv.link?t=LES77XMRQDF5"
+    "demo": "https://t.deriv.link?t=LES77XMRQDF5",
+    "broker": "https://bit.ly/AbreTuCuentaDEMO"
   },
   "dm": [
     {
       "keyword": "DEMO",
-      "message": "¡Hola! 👋 Aquí tienes para abrir tu cuenta demo gratis y practicar sin arriesgar dinero:\n👉 https://bit.ly/AbreTuCuentaDEMO\n\nEl trading implica riesgo; practica en demo primero. Cualquier duda, escríbeme por aquí 🙌",
+      "message": "¡Hola! 👋 Este es el broker que recomendamos para practicar. Abre tu cuenta demo gratis aquí:\n👉 https://bit.ly/AbreTuCuentaDEMO\n\nEl trading implica riesgo: practica en demo primero. Cualquier duda, escríbeme por aquí 🙌",
       "reply": "¡Te lo mandé por DM! 📩"
     },
     {
       "keyword": "ICT",
-      "message": "¡Hola! 👋 Gracias por seguir la serie \"Trading institucional desde cero\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\n¿Qué concepto quieres que explique después?",
-      "reply": "¡Te escribí por DM! 📩"
+      "message": "¡Hola! 👋 Gracias por seguir la serie \"Trading institucional desde cero\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\nPara practicar lo que aprendes, este es el broker que recomendamos (cuenta demo gratis):\n👉 https://bit.ly/AbreTuCuentaDEMO",
+      "reply": "¡Te escribí por DM! 📩",
+      "summary": true
     }
   ]
 }

@@ -43,6 +43,8 @@ export type Copy = {
   tiktok: { caption: string };
   instagram: { caption: string };
   pinnedComment: string;
+  /** Resumen en puntos para mandar por DM a quien comente la palabra clave de la serie. */
+  summary?: string;
 };
 export type QA = { score: number; issues: string[]; fixes: string[]; pass: boolean; violations?: string[] };
 export type Compliance = { pass: boolean; violations: string[] };
