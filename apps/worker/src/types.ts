@@ -11,6 +11,8 @@ export type VideoStatus =
   | "awaiting_approval" | "approved" | "rejected" | "publishing" | "published" | "failed";
 
 export type Brand = {
+  /** Si llega la hora y el video pasó calidad y cumplimiento, se aprueba solo (por defecto sí). */
+  autoApprove?: boolean;
   id: string;
   name: string;
   language: string;

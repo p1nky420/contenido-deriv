@@ -9,6 +9,17 @@ import { hookOf, jaccard } from "./repeticion.js";
 
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
 export async function publishDue(brand: Brand) {
+  // Aprobación automática (pedida por Mateo): si llegó la hora y el video pasó calidad y cumplimiento, sale aunque no lo haya aprobado.
+  // Para frenarlo, Mateo pide cambios antes de la hora. Solo aplica a horarios de las últimas 3 horas.
+  if (brand.autoApprove !== false) {
+    const now = Date.now();
+    const waiting = await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since: new Date(now - 3 * 3600e3).toISOString(), until: new Date(now).toISOString() });
+    for (const v of waiting) {
+      if (!v.video_path || !v.qa?.pass || v.compliance?.pass === false) continue;
+      await db.updateVideo(v.id, { status: "approved" });
+      await say(brand.id, "publicador", `Aprobado automáticamente: "${v.script?.title}" (calidad ${v.qa.score.toFixed(1)}, cumple las reglas). Llegó la hora y no pediste cambios.`, v.id);
+    }
+  }
   const due = await db.listVideos(brand.id, { statuses: ["approved"], until: new Date().toISOString() });
   if (!due.length) {
     await db.setAgent(brand.id, "publicador", { status: "libre", task: "Nada pendiente por publicar", progress: 0 });
