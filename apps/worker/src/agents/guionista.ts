@@ -7,7 +7,7 @@ import type { Brand, Brief, Research, Scene, Script } from "../types.js";
 
 /** Catálogo de escenas que sabe dibujar la plantilla de Remotion (estilo "terminal", MatFx). */
 export const SCENE_CATALOG = `
-- "hook": gráfico de una métrica que cae o sube. Campos: title, accent, trend ("down"|"up"), metricLabel (ej. "SALDO DEMO"), prefix ("$"), from, to (números).
+- "hook": gráfico de una métrica que cae o sube (úsalo muy poco; NO es obligatorio para abrir). Campos: title, accent, trend ("down"|"up"), metricLabel (ej. "SALDO DEMO"), prefix ("$"), from, to (números).
 - "stat": un número gigante. Campos: label, value (texto corto, ej "75%" o "24/7"), title, accent, tone ("good"|"bad"|"neutral"), source (opcional).
 - "cards": 2 o 3 tarjetas numeradas. Campos: title, accent, items (2-3 textos de máx 3 palabras), tone ("good"|"bad").
 - "drain": barras que se pierden por arriesgar mucho. Campos: label, title, accent, risk (número, % por operación).
@@ -55,6 +55,7 @@ export async function writeScript(brand: Brand, brief: Brief, r: Research, video
   const style = brand.visual.style ?? "terminal";
   return work(brand.id, "guionista", task, async () => {
     const hook = await pickHook(brand, brief, r, videoId, feedback);
+    const opening = await pickOpening(brand, videoId, style);
     const { data } = await askJSON<Script>({
       temperature: 0.9,
       system: `Eres el Guionista de Shorts verticales de ${brand.name}.
@@ -68,6 +69,7 @@ Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
+PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
 GANCHO YA ELEGIDO Y PROBADO (fórmula "${hook.formula}", puntaje ${hook.score}/100). La escena 1 lleva EXACTAMENTE esta voz: "${hook.voice}"
 y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el resto del guion cumple la promesa de ese gancho.
 
@@ -118,6 +120,8 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
     const script = normalize(brand, humanizeDeep(data));
     // Garantiza que la escena 1 diga el gancho ganador aunque el modelo lo haya parafraseado
     if (script.scenes[0] && hook.voice) script.scenes[0].voice = hook.voice;
+    if (script.scenes[0] && script.scenes[0].type !== opening.type && opening.recent.includes(script.scenes[0].type))
+      console.log(`  Inicio repetido (${script.scenes[0].type}); se pidió ${opening.type}`);
     script.hook = { formula: hook.formula, score: hook.score, verdict: hook.verdict };
     return script;
   }, videoId);
@@ -185,4 +189,23 @@ function normalize(brand: Brand, s: Script): Script {
   }
   scenes = scenes.slice(0, 9);
   return { title: s.title || "Sin título", scenes };
+}
+
+
+/** Elige el tipo de la primera escena: distinto a los inicios de los últimos videos, para que no todos arranquen igual. */
+async function pickOpening(brand: Brand, videoId: string, style: string) {
+  const options: { type: string; hint?: string }[] = style === "studio"
+    ? [{ type: "bigword" }, { type: "serp", hint: "la búsqueda en Google del cliente" }, { type: "chat", hint: "un mensaje real de un cliente" },
+       { type: "webpage" }, { type: "compare" }, { type: "stat" }, { type: "phone" }, { type: "toggles" }]
+    : [{ type: "chart", hint: "el patrón del tema dibujándose" }, { type: "stat", hint: "un número que sorprenda" },
+       { type: "icon", hint: "un dibujo grande que resuma la idea" }, { type: "text", hint: "una pregunta o afirmación fuerte" },
+       { type: "cards", hint: "las 2-3 piezas del tema" }, { type: "gauge" }, { type: "candles" }, { type: "terminal" }, { type: "mascot" }, { type: "hook" }];
+  const recentVids = await db.listVideos(brand.id, { since: new Date(Date.now() - 30 * 864e5).toISOString() });
+  const recent = recentVids.filter((v) => v.id !== videoId && v.script?.scenes?.[0]).sort((a, b) => b.slot.localeCompare(a.slot))
+    .slice(0, 5).map((v) => v.script!.scenes[0].type);
+  const fresh = options.filter((o) => !recent.includes(o.type));
+  const pool = fresh.length ? fresh : options;
+  // Variedad estable por video (no al azar en cada reintento)
+  const h = [...videoId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return { ...pool[h % pool.length], recent };
 }
