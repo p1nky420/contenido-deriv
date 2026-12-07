@@ -106,6 +106,7 @@ export async function recentComments(yt: YT, videoId: string): Promise<(YTCommen
   const token = await accessToken(yt);
   const url = `https://www.googleapis.com/youtube/v3/commentThreads?part=snippet,replies&videoId=${encodeURIComponent(videoId)}&maxResults=50&order=time&textFormat=plainText`;
   const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  if (res.status === 404) return []; // video borrado
   if (res.status === 403 && /commentsDisabled/.test(await res.clone().text())) return [];
   if (!res.ok) throw new Error(`YouTube comments ${res.status}: ${await res.text()}`);
   const json = await res.json();
