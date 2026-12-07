@@ -201,7 +201,7 @@ function derive(s: State) {
     return { key, label: i === 0 ? "Hoy" : i === 1 ? "Mañana" : dayName(date), date: dayName(date), vids };
   });
   // Solo lo que todavía tiene sentido publicar (horario de hoy en adelante, o de las últimas 12 h)
-  const toApprove = s.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path
+  const toApprove = s.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path && !String(v.feedback ?? "").startsWith("DUPLICADO")
     && new Date(v.slot).getTime() > now - 12 * 3600e3)
     .sort((a, b) => a.slot.localeCompare(b.slot));
   const upcoming = [...bySlot.values()].filter((v) => new Date(v.slot).getTime() > now - 864e5 && v.status !== "published")

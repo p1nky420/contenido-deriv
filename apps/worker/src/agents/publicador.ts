@@ -14,13 +14,32 @@ export async function publishDue(brand: Brand) {
   if (brand.approveAtSlot !== false) {
     const now = Date.now();
     const waiting = await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since: new Date(now - 12 * 3600e3).toISOString(), until: new Date(now).toISOString() });
+    const taken = new Set((await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since: new Date(now - 12 * 3600e3).toISOString(), until: new Date(now).toISOString() })).map((x) => x.slot));
+    // Uno por horario: el de mejor calidad
+    waiting.sort((a, b) => (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
     for (const v of waiting) {
       if (!v.video_path || !v.qa?.pass || v.compliance?.pass === false) continue;
+      if (taken.has(v.slot)) continue;
+      taken.add(v.slot);
       await db.updateVideo(v.id, { status: "approved" });
       await say(brand.id, "publicador", `Aprobado automáticamente: "${v.script?.title}" (calidad ${v.qa.score.toFixed(1)}, cumple las reglas). Llegó la hora y no pediste cambios.`, v.id);
     }
   }
-  const due = await db.listVideos(brand.id, { statuses: ["approved"], until: new Date().toISOString() });
+  let due = await db.listVideos(brand.id, { statuses: ["approved"], until: new Date().toISOString() });
+  // Nunca dos videos en el mismo horario: si ya salió uno, o hay varios aprobados, queda el de mejor calidad
+  const publishedSlots = new Set((await db.listVideos(brand.id, { statuses: ["published", "publishing"], since: new Date(Date.now() - 3 * 864e5).toISOString() })).map((x) => x.slot));
+  due.sort((a, b) => a.slot.localeCompare(b.slot) || (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
+  const keep: Video[] = [];
+  for (const v of due) {
+    if (publishedSlots.has(v.slot) || keep.some((k) => k.slot === v.slot)) {
+      await db.updateVideo(v.id, { status: "failed", feedback: "DUPLICADO: ya salió otro video en este horario. No se publica." });
+      await say(brand.id, "publicador", `No publiqué "${v.script?.title}": ya hay otro video en ese horario.`, v.id);
+      continue;
+    }
+    keep.push(v);
+  }
+  // Si GitHub se atrasó y hay varios horarios pendientes, sale uno por revisión (el más antiguo); el resto en la siguiente
+  due = keep.slice(0, 1);
   if (!due.length) {
     await db.setAgent(brand.id, "publicador", { status: "libre", task: "Nada pendiente por publicar", progress: 0 });
     return;
