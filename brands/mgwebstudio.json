@@ -68,7 +68,8 @@
     "maxAttempts": 2,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
-      "Retención: hay un bucle abierto que se paga al final y un re-gancho a mitad del video; nadie debería poder adivinar el final en el segundo 3.",
+      "Hilo: cada escena continúa la anterior y se entiende sola; no hay saltos de tema ni conceptos sin explicar.",
+      "Humano: suena a una persona explicando, sin frases de relleno o suspenso ('espera', 'falta lo más importante', 'aquí viene lo peor', 'análisis completado') y sin repetir la misma idea.",
       "Muestra, no cuenta: cada idea se ve en un mockup (Google, web, WhatsApp, celular) además de decirse.",
       "Claridad: un dueño de negocio sin conocimientos técnicos entiende la idea.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",

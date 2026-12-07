@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { askJSON } from "../llm.js";
 import { work } from "../office.js";
+import { findFiller } from "../hooks.js";
 import type { Brand, QA, Script } from "../types.js";
 
 /** Control de calidad: mira frames reales del video + el guion y puntúa contra la rúbrica de la marca. */
@@ -13,6 +14,13 @@ export async function review(brand: Brand, videoId: string, script: Script, file
     if (seconds < 20) hard.push(`Muy corto (${seconds.toFixed(0)} s, mínimo 20)`);
     if (seconds > 60) hard.push(`Muy largo (${seconds.toFixed(0)} s, máximo 60)`);
     if (script.scenes[script.scenes.length - 1]?.type !== "cta") hard.push("Falta la escena final de CTA");
+    // Relleno o frases de "sistema" en voz o pantalla: se rehace sí o sí
+    const texts = script.scenes.flatMap((sc) => Object.values(sc).filter((x): x is string => typeof x === "string"));
+    const filler = [...new Set(texts.flatMap(findFiller))];
+    if (filler.length) hard.push(`Relleno o frase robótica que hay que quitar: ${filler.map((f) => `"${f}"`).join(", ")}. Reemplázala por contenido concreto.`);
+    // Misma frase repetida en dos escenas
+    const voices = script.scenes.map((sc) => (sc.voice ?? "").toLowerCase().replace(/[^\p{L}\s]/gu, "").trim()).filter(Boolean);
+    if (new Set(voices).size < voices.length) hard.push("Dos escenas dicen lo mismo. Cada escena debe aportar algo nuevo.");
 
     // 6 frames repartidos en el video para que la IA los vea
     const dir = resolve(dirname(file), "frames");

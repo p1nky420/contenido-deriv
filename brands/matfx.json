@@ -6,7 +6,7 @@
   "niche": "Educación de trading con conceptos institucionales (ICT, Smart Money, IPDA, estructura de mercado, liquidez, FVG, order blocks) explicada simple para principiantes de Latinoamérica. Contenido de valor primero; la práctica se hace en cuenta demo.",
   "audience": "Hombres y mujeres de 18 a 35 años en Latinoamérica que están empezando en trading y quieren aprender sin perder dinero.",
   "voice": {
-    "persona": "Asistente de IA de alta gama, estilo mayordomo digital: preciso, calmado, seguro, con ironía sutil. Habla como un sistema que analiza datos: 'Análisis completado', 'Detecté', 'Mi recomendación'.",
+    "persona": "Mateo, de MatFx: un trader que enseña lo que le hubiera gustado saber al empezar. Habla tranquilo y claro, como explicándole a un amigo frente al gráfico. Usa ejemplos concretos, tutea y nunca exagera.",
     "tts": {
       "engine": "edge",
       "voice": "es-MX-JorgeNeural",
@@ -73,11 +73,11 @@
     "maxAttempts": 2,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
-      "Retención: hay un bucle abierto que se paga al final y un re-gancho a mitad del video; nadie debería poder adivinar el final en el segundo 3.",
+      "Hilo: cada escena continúa la anterior y se entiende sola; no hay saltos de tema ni conceptos sin explicar.",
+      "Humano: suena a una persona explicando, sin frases de relleno o suspenso ('espera', 'falta lo más importante', 'aquí viene lo peor', 'análisis completado') y sin repetir la misma idea.",
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",
-      "Marca: suena al asistente de IA de MatFx y usa su estilo visual.",
       "CTA: cierra pidiendo comentar la palabra clave."
     ]
   },

@@ -45,6 +45,8 @@ export const HOOK_RULES = [
   "Di el número. 'Mucho' no es un número.",
   "Si el gancho le sirve a cualquiera del nicho, no es tu gancho: pon lo que solo esta marca puede decir.",
   "El gancho promete algo: entrégalo antes de la mitad o se pierde la retención.",
+  "No prometas listas ('3 errores', 'el tercero…') a menos que el video muestre todos los puntos uno por uno.",
+  "Habla como persona, no como sistema: nada de 'análisis completado', 'detecté', 'procesando'.",
   "El gancho NUNCA revela la solución ni la respuesta: plantea el problema, el costo o la pregunta. La respuesta llega después.",
 ];
 
@@ -129,6 +131,25 @@ const SLOP: [RegExp, string][] = [
   [/\b(en conclusión|en resumen),?\s*/giu, ""],
   [/\btestimonio de\b/giu, "prueba de"],
 ];
+
+// Relleno y frases de "sistema" que hacen que el video suene a robot o a clickbait vacío.
+export const FILLER: RegExp[] = [
+  /\bespera(,|\.)? (que )?(falta|esto|aqu[ií]|viene|lo m[aá]s)/iu,
+  /\bfalta lo m[aá]s importante\b/iu,
+  /\b(pero )?aqu[ií] viene lo (peor|mejor|bueno|importante)\b/iu,
+  /\bqu[eé]date hasta el final\b/iu,
+  /\bno te lo vas a creer\b/iu,
+  /\b(an[aá]lisis|pago|proceso|escaneo|diagn[oó]stico) completado\b/iu,
+  /\b(detect[eé]|procesando|calculando|iniciando sistema)\b/iu,
+  /\b(bucle abierto|re-?gancho|open ?loop|payoff|hook)\b/iu,
+  /(^|\s)\/\/\s*\w+/u,
+  /\bal final (te )?revelar[eé]\b/iu,
+  /\by el tercero es el que\b/iu,
+];
+/** Frases de relleno encontradas en un texto (vacío si está limpio). */
+export function findFiller(text: string): string[] {
+  return FILLER.map((re) => text.match(re)?.[0]).filter((x): x is string => !!x);
+}
 
 /** Limpia texto (voz, captions, títulos): invisibles, rayas largas y muletillas de IA. */
 export function humanize(s: string): string {

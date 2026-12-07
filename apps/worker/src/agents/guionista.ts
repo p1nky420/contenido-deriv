@@ -16,7 +16,7 @@ export const SCENE_CATALOG = `
 - "gauge": medidor de riesgo. Campos: label, title, accent, value (texto, ej "1–2%"), needle (0 a 1).
 - "text": título simple. Campos: label, title, accent.
 - "icon": un dibujo animado grande que ilustra la idea. Campos: label, title, accent, icon (uno de: "rocket","bomb","shield","brain","target","clock","money","warning","chartUp","chartDown","lock","fire","lightbulb","trophy","robot"), tone ("good"|"bad"|"neutral").
-- "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo para re-enganchar a mitad del video ("Espera, falta lo más importante").
+- "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo solo para un consejo práctico concreto ("Marca el último máximo antes de entrar"), nunca para frases de suspenso.
 - "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","premium_descuento","amd","killzones"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
 - "cta": cierre. Campos: title, accent, keyword.
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
@@ -73,15 +73,20 @@ y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el 
 
 Escenas disponibles:${style === "studio" ? STUDIO_CATALOG : SCENE_CATALOG}
 
-OBJETIVO Nº1: QUE LO VEAN HASTA EL FINAL. Escribe para retención, no para informar.
-
-Estructura obligatoria:
-1. GANCHO (escena 1, máx 2 segundos hablados): usa UNA de estas fórmulas, nunca un saludo ni "hoy te explico":
-   contradicción, error caro, pregunta que duele, número raro y concreto o promesa de secreto, siempre con palabras PROPIAS del tema de este video (nunca frases genéricas que sirvan para cualquier video).
-2. BUCLE ABIERTO (escena 1 o 2): promete algo que solo se revela al final (algo concreto de ESTE tema que solo se revela al final). Eso obliga a quedarse.
-3. DESARROLLO con un RE-GANCHO cada 2 escenas: giro, dato sorprendente, "pero aquí viene lo peor", o una escena "mascot" ("Espera, que esto es lo importante").
-4. PAGO: cumple la promesa del bucle abierto justo antes del cierre. El dato más fuerte va al final, no al principio.
-5. CTA (última escena "cta"): corto, después del pago. Su voz termina con: "${brand.cta.spoken}"
+CÓMO SE ESCRIBE (lo más importante):
+La gente se queda hasta el final cuando entiende y cada frase le enseña algo nuevo, no por frases de suspenso.
+- UNA sola idea por video, contada como se la explicarías a un amigo que recién empieza, en este orden natural:
+  la escena 1 abre con el gancho; luego qué es (definición simple en una frase); cómo se ve o cómo pasa (con la escena visual que lo dibuja);
+  un ejemplo concreto con números o una situación real; el error que comete casi todo el mundo; qué hacer en cambio; y el cierre.
+- Cada escena CONTINÚA la anterior: retoma lo que se acaba de decir y avanza un paso. Sin saltar de tema, sin ideas sueltas.
+  Usa conectores naturales cuando ayuden: "por ejemplo", "o sea", "por eso", "ojo", "entonces".
+- Si aparece una sigla o un término técnico, se explica en la misma frase la primera vez que se dice.
+- Lo que promete el gancho se cumple con contenido real dentro del video. Si el gancho dice "tres", el video muestra los tres.
+- PROHIBIDO el relleno y el suspenso vacío: "espera", "falta lo más importante", "aquí viene lo peor", "quédate hasta el final",
+  "no te lo vas a creer", "al final te revelo", "análisis completado", "detecté", "procesando". Tampoco repitas una idea con otras palabras.
+- Escribe en español neutro y hablado, con frases cortas y completas, como habla una persona real (no como un sistema ni un anuncio).
+- Nunca escribas en "voice" ni en pantalla nombres de partes del guion (gancho, desarrollo, pago, cierre) ni etiquetas en inglés.
+- El cierre (última escena "cta") resume en una frase lo aprendido y su voz termina con: "${brand.cta.spoken}"
 
 Reglas:
 - 6 a 7 escenas, entre 80 y 100 palabras habladas en total (cuéntalas). Frases cortas, ritmo rápido, cero relleno.
@@ -95,8 +100,8 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
       mock: {
         title: "Volatility 75 explicado en 40 segundos",
         scenes: [
-          { type: "stat", label: "ANÁLISIS", value: "24/7", title: "Este índice", accent: "nunca duerme", tone: "neutral",
-            voice: "Análisis completado. Hay un índice que nunca duerme. Ni fines de semana, ni feriados.", highlight: ["nunca", "duerme"] },
+          { type: "stat", label: "ABIERTO", value: "24/7", title: "Este índice", accent: "nunca duerme", tone: "neutral",
+            voice: "Hay un índice que nunca cierra. Ni fines de semana, ni feriados.", highlight: ["nunca", "duerme"] },
           { type: "text", label: "QUÉ ES", title: "Volatility 75:", accent: "un índice sintético",
             voice: "Se llama Volatility setenta y cinco. Es un índice sintético: no depende de ninguna empresa ni país.", highlight: ["sintético"] },
           { type: "stat", label: "VOLATILIDAD", value: "75%", title: "Movimientos", accent: "más grandes", tone: "bad",
@@ -104,7 +109,7 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
           { type: "candles", label: "EL RIESGO", title: "Sin stop loss", accent: "duele", showStop: true,
             voice: "Por eso, entrar sin stop loss en este índice es la forma más rápida de vaciar una cuenta.", highlight: ["stop", "loss"] },
           { type: "gauge", label: "MI RECOMENDACIÓN", title: "Arriesga máximo", value: "1–2%", needle: 0.15,
-            voice: "Mi recomendación: arriesga máximo uno o dos por ciento por operación, y practica primero.", highlight: ["uno", "dos", "practica"] },
+            voice: "Por eso, arriesga máximo uno o dos por ciento por operación, y practica primero.", highlight: ["uno", "dos", "practica"] },
           { type: "cta", title: "Practica primero", accent: "en demo", keyword: brand.cta.keyword,
             voice: `Practica en demo antes de arriesgar dinero real. ${brand.cta.spoken}`, highlight: ["demo", "gratis"] },
         ],
