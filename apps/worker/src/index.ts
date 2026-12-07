@@ -26,7 +26,8 @@ function tomorrow(tz: string) {
 
 async function main() {
   const only = flag("brand");
-  let brands = brandsFromDisk().filter((b) => !only || b.id === only);
+  // Marcas en pausa ("paused": true en brands/*.json): no producen ni publican hasta activarlas
+  let brands = brandsFromDisk().filter((b) => (!only || b.id === only) && !(b as Brand & { paused?: boolean }).paused);
   // Prueba de voz en el dashboard: marca aparte para no ocupar los horarios reales
   if (process.env.SIMULADO_BRAND === "1") brands = brands.map((b) => ({ ...b, id: `${b.id}-prueba`, name: `${b.name} (prueba)` }));
   if (!brands.length) throw new Error("No hay marcas en brands/");
