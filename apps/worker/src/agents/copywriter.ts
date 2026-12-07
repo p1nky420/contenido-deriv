@@ -27,10 +27,13 @@ Devuelve SOLO JSON:
     const tags = Array.from(new Set([...data.hashtags, ...brand.copy.baseHashtags])).slice(0, 8);
     const legal = [brand.copy.affiliateDisclosure, brand.copy.riskWarning].filter(Boolean).join(" ");
     const link = brand.cta.link ? `👉 ${brand.cta.linkLabel}: ${brand.cta.link}` : `👉 ${brand.cta.linkLabel}`;
+    // YouTube no tiene DMs: el link del broker recomendado va siempre en la descripción
+    const broker = (brand as Brand & { links?: Record<string, string> }).links?.broker;
+    const brokerLine = broker && broker !== brand.cta.link ? `\n👉 Broker que recomendamos (cuenta demo gratis): ${broker}` : "";
     return {
       youtube: {
         title: data.ytTitle.slice(0, 95),
-        description: `${data.hook}\n${link}\n\n${legal}\n\n${tags.join(" ")}`,
+        description: `${data.hook}\n${link}${brokerLine}\n\n${legal}\n\n${tags.join(" ")}`,
         tags: tags.map((t) => t.replace(/^#/, "")),
       },
       tiktok: { caption: `${data.tiktok} Comenta ${brand.cta.keyword} 👇 ${legal} ${tags.join(" ")}`.slice(0, 2200) },
