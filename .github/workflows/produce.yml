@@ -5,8 +5,11 @@ on:
     # 03:30 Ecuador (justo después de que se reinicia la cuota gratis de Gemini, 00:00 hora de California):
     #   rescata los horarios fallidos de hoy y produce los 3 videos de MAÑANA.
     # 10:00 y 16:00 Ecuador: rehace lo que devolviste desde el dashboard y reintenta lo fallido.
-    - cron: "30 8 * * *"
-    - cron: "0 15 * * *"   # 10:00 Ecuador: un reintento por si algo falló en la madrugada
+    # GitHub a veces se salta horarios: hay varios intentos. Si ya está todo producido, la corrida termina en 1-2 minutos.
+    - cron: "37 8 * * *"    # 03:37 Ecuador
+    - cron: "13 10 * * *"   # 05:13 Ecuador (respaldo)
+    - cron: "47 12 * * *"   # 07:47 Ecuador (respaldo)
+    - cron: "23 15 * * *"   # 10:23 Ecuador: rehace lo que pediste cambiar
   workflow_dispatch:
     inputs:
       date:
