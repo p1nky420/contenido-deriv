@@ -27,7 +27,7 @@ Devuelve SOLO JSON:
 "estructura":["0-3s: …","3-10s: …","…"] (4 a 7 tramos, qué pasa en cada uno),
 "cierre":"cómo termina y qué le pide al público","tono":"cómo habla (cercano, serio, polémico, etc.)",
 "por_que_funciona":"2 frases concretas sobre por qué retiene",
-"idea_para_nosotros":"cómo adaptar la ESTRUCTURA (no el contenido) a un canal educativo de trading institucional (ICT) en español"}`;
+"idea_para_nosotros":"cómo adaptar la ESTRUCTURA (no el contenido) a un canal educativo de trading institucional en español (sin usar la palabra ICT)"}`;
 
 export async function explore(brand: Brand) {
   const ex = (brand as Brand & { explorer?: { queries?: string[]; accounts?: string[] } }).explorer ?? {};

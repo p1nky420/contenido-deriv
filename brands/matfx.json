@@ -37,7 +37,7 @@
   },
   "cta": {
     "keyword": "DEMO",
-    "spoken": "Comenta demo y te envío el enlace para abrir tu cuenta demo gratis.",
+    "spoken": "Comenta demo y te mando el link para abrir tu cuenta demo gratis.",
     "link": "https://bit.ly/AbreTuCuentaDEMO",
     "linkLabel": "Abre tu cuenta demo gratis"
   },
@@ -100,8 +100,8 @@
     "name": "Trading institucional desde cero",
     "episodes": [
       {
-        "title": "Qué es ICT y por qué los institucionales mueven el precio",
-        "brief": "Qué es ICT (Inner Circle Trader), la idea de 'dinero inteligente' y por qué el precio busca liquidez."
+        "title": "Trading institucional: por qué los grandes mueven el precio",
+        "brief": "Qué es el trading institucional o 'dinero inteligente': los bancos y fondos mueven el precio buscando liquidez (las órdenes y stops de los demás), y por qué entender eso cambia cómo lees un gráfico."
       },
       {
         "title": "Estructura de mercado: altos y bajos",
@@ -133,7 +133,7 @@
       },
       {
         "title": "Order Block: la última vela antes del impulso",
-        "brief": "Bullish y bearish order block: definición ICT y cómo validarlo con desplazamiento."
+        "brief": "Bullish y bearish order block: definición institucional y cómo validarlo con desplazamiento."
       },
       {
         "title": "Desplazamiento: velas que dejan huella",
@@ -145,7 +145,7 @@
       },
       {
         "title": "OTE: la zona de entrada óptima",
-        "brief": "Optimal Trade Entry: retroceso 62%-79% de Fibonacci dentro del concepto ICT."
+        "brief": "Optimal Trade Entry: retroceso 62%-79% de Fibonacci dentro del concepto institucional."
       },
       {
         "title": "Killzones: las horas que importan",
@@ -161,7 +161,7 @@
       },
       {
         "title": "Qué es IPDA",
-        "brief": "Interbank Price Delivery Algorithm: la idea de ICT de que el precio se entrega buscando liquidez e ineficiencias."
+        "brief": "Interbank Price Delivery Algorithm: la idea de institucional de que el precio se entrega buscando liquidez e ineficiencias."
       },
       {
         "title": "IPDA: rangos de 20, 40 y 60 días",
@@ -185,7 +185,7 @@
       },
       {
         "title": "Silver Bullet",
-        "brief": "El modelo Silver Bullet de ICT: ventana horaria y FVG."
+        "brief": "El modelo Silver Bullet de institucional: ventana horaria y FVG."
       },
       {
         "title": "Marcos de tiempo: de arriba hacia abajo",
@@ -200,12 +200,12 @@
         "brief": "Cómo llevar un diario y medir tu modelo con datos, no con emociones."
       },
       {
-        "title": "Errores que cometen los que empiezan con ICT",
+        "title": "Errores que cometen los que empiezan con institucional",
         "brief": "Ver order blocks en todos lados, operar sin sesgo, entrar sin confirmación."
       },
       {
         "title": "Backtesting: probar antes de arriesgar",
-        "brief": "Cómo hacer backtesting manual de un concepto ICT y por qué practicar en demo primero."
+        "brief": "Cómo hacer backtesting manual de un concepto institucional y por qué practicar en demo primero."
       },
       {
         "title": "Psicología: el plan antes que la emoción",
@@ -214,16 +214,16 @@
     ]
   },
   "ctas": {
-    "brokerEvery": 4,
+    "brokerEvery": 1,
     "community": {
-      "keyword": "ICT",
-      "spoken": "Sígueme, que mañana sale la siguiente parte. Y comenta I C T si quieres el resumen.",
-      "link": "",
-      "linkLabel": "Sigue la serie"
+      "keyword": "DEMO",
+      "spoken": "Sígueme para la siguiente parte, y comenta demo si quieres practicar esto en una cuenta demo gratis.",
+      "link": "https://bit.ly/AbreTuCuentaDEMO",
+      "linkLabel": "Abre tu cuenta demo gratis"
     },
     "broker": {
       "keyword": "DEMO",
-      "spoken": "Comenta demo y te envío el enlace para abrir tu cuenta demo gratis.",
+      "spoken": "Comenta demo y te mando el link para abrir tu cuenta demo gratis.",
       "link": "https://bit.ly/AbreTuCuentaDEMO",
       "linkLabel": "Abre tu cuenta demo gratis"
     }
@@ -236,7 +236,8 @@
     {
       "keyword": "DEMO",
       "message": "¡Hola! 👋 Este es el broker que recomendamos para practicar. Abre tu cuenta demo gratis aquí:\n👉 https://bit.ly/AbreTuCuentaDEMO\n\nEl trading implica riesgo: practica en demo primero. Cualquier duda, escríbeme por aquí 🙌",
-      "reply": "¡Te lo mandé por DM! 📩"
+      "reply": "¡Te lo mandé por DM! 📩",
+      "summary": true
     },
     {
       "keyword": "ICT",

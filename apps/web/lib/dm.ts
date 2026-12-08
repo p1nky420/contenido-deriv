@@ -62,7 +62,7 @@ export async function handleInstagramComment(entryId: string, v: Record<string, 
   let text_ = rule.message;
   if (rule.summary) {
     const sum = await summaryFor(sb, brand.id, String(v.media?.id ?? "")).catch(() => null);
-    if (sum) text_ = `¡Hola! 👋 Aquí tienes el resumen de "${sum.title}":\n\n${sum.points}\n\nPara practicar lo que viste, este es el broker que recomendamos (cuenta demo gratis):\n👉 ${brand.config.links?.broker ?? brand.config.cta?.link ?? ""}\n\nMañana sale la siguiente parte. Activa las notificaciones 🔔`;
+    if (sum) text_ = `${rule.message}\n\n📌 Resumen de "${sum.title}":\n${sum.points}`.slice(0, 990);
   }
   try {
     try {

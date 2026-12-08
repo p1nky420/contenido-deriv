@@ -13,7 +13,7 @@ Reglas:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}`,
       prompt: `Guion del Short: "${voice}"
 Tema: ${r.topic}
 Devuelve SOLO JSON:
-{"ytTitle":"título YouTube, máx 70 caracteres, palabra clave al inicio","hook":"2 líneas de descripción con la palabra clave","hashtags":["5 hashtags del tema"],"tiktok":"caption corto con gancho, máx 150 caracteres","pinned":"comentario fijado que invite a comentar","summary":"resumen del video para mandar por DM a quien lo pida: 3 a 5 puntos clave en texto plano, cada uno empieza con '• ' y es una frase clara que se entiende sola (qué es, cómo se ve, el ejemplo, el error común, qué hacer). Máx 550 caracteres, sin hashtags ni links"}`,
+{"ytTitle":"título YouTube, máx 70 caracteres, palabra clave al inicio","hook":"2 líneas de descripción con la palabra clave","hashtags":["5 hashtags del tema (nunca #ICT ni #InnerCircleTrader)"],"tiktok":"caption corto con gancho, máx 150 caracteres","pinned":"comentario fijado corto que invite a comentar DEMO para recibir el link de la cuenta demo gratis","summary":"resumen del video para mandar por DM a quien lo pida: 3 a 5 puntos clave en texto plano, cada uno empieza con '• ' y es una frase clara que se entiende sola (qué es, cómo se ve, el ejemplo, el error común, qué hacer). Máx 550 caracteres, sin hashtags ni links"}`,
       mock: {
         ytTitle: "Volatility 75 explicado: el índice que nunca duerme 📉",
         hook: "Qué es Volatility 75, por qué se mueve tan fuerte y cómo practicarlo sin arriesgar dinero.",

@@ -40,7 +40,8 @@ const STYLE_RULES: Record<string, string> = {
   terminal: `- Explica el concepto con al menos 1 escena "chart" (el gráfico que lo dibuja). Usa como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
 - Es un video EDUCATIVO: el valor es que el espectador entienda el concepto y lo pueda reconocer en un gráfico. Da la definición correcta, un ejemplo y el error común.
 - No menciones brokers, plataformas ni cuentas en el cuerpo del video. Solo el cierre (CTA) dice lo que corresponde.
-- Siglas en "voice" separadas para que la voz las deletree: "I C T", "I P D A", "F V G", "B O S", "CHoCH" se dice "choch".
+- No digas "ICT" ni "Inner Circle Trader" (es la marca de otra persona): habla de trading institucional, dinero inteligente, liquidez, IPDA, estructura, en términos generales.
+- Siglas en "voice" separadas para que la voz las deletree: "I P D A", "F V G", "B O S", "CHoCH" se dice "choch".
 - Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo. El gancho genera curiosidad sin prometer ganancias.`,
   studio: `- Es un video que MUESTRA, no que cuenta: casi todas las escenas son mockups (serp, webpage, chat, toggles, compare, phone). Usa al menos 3 mockups distintos.
 - Usa 1 o 2 "bigword" como golpe visual en los momentos clave (la palabra que el espectador debe recordar).
