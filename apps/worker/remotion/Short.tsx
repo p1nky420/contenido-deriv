@@ -51,8 +51,17 @@ const Chrome: React.FC = () => (
     <div style={{ position: "absolute", top: 318, left: 60, right: 200, textAlign: "center", fontFamily: T.mono, fontSize: 24, lineHeight: 1.35, color: T.muted, letterSpacing: 1 }}>
       {T.disclaimer}
     </div>
-    <div style={{ position: "absolute", bottom: 150, width: "100%", textAlign: "center", fontFamily: T.mono, fontSize: 28, color: T.green, opacity: 0.6, letterSpacing: 4 }}>
-      {T.handle}
+    {/* Dónde seguirte: nombre de la red + usuario, claro y legible */}
+    <div style={{ position: "absolute", bottom: 130, left: 60, right: 200, display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap" }}>
+      {(T.handleInstagram || T.handleYoutube
+        ? [["Instagram", T.handleInstagram], ["YouTube", T.handleYoutube]].filter(([, h]) => h)
+        : [["", T.handle]]).map(([net, h]) => (
+        <div key={String(net) + h} style={{ display: "flex", alignItems: "center", gap: 10, background: "#000000aa", border: "2px solid #ffffff26",
+          borderRadius: 999, padding: "8px 20px", fontSize: 28 }}>
+          {net && <span style={{ fontWeight: 800, color: "#ffffffcc" }}>{net}</span>}
+          <span style={{ fontWeight: 900, color: T.white }}>{h}</span>
+        </div>
+      ))}
     </div>
   </AbsoluteFill>
 );

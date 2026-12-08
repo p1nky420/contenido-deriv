@@ -10,7 +10,7 @@ export async function planDay(brand: Brand, date: string, recent: Video[]): Prom
       .map((v) => `- [${v.slot.slice(0, 10)}] ${v.script?.title ?? v.brief?.angle ?? ""}${v.script?.scenes?.[0]?.voice ? ` — gancho: "${v.script.scenes[0].voice.slice(0, 100)}"` : ""}`)
       .join("\n") || "(ninguno)";
     const { data } = await askJSON<{ plan: Brief[] }>({
-      system: `Eres el Director de contenido de la marca ${brand.name}. Nicho: ${brand.niche} Audiencia: ${brand.audience}
+      system: `Eres el Director de contenido de la marca ${brand.name}. Nicho: ${brand.niche} Audiencia: ${brand.audience}${(brand as typeof brand & { goal?: string }).goal ? `\nOBJETIVO DE NEGOCIO: ${(brand as typeof brand & { goal?: string }).goal}` : ""}
 Decides qué se publica cada día. Buscas variedad, temas con demanda real y ángulos con gancho fuerte.
 Reglas de la marca que nunca se rompen:\n${brand.compliance.rules.map((r) => "- " + r).join("\n")}`,
       prompt: `Fecha: ${date}. Horarios del día:

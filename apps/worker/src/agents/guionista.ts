@@ -59,7 +59,7 @@ export async function writeScript(brand: Brand, brief: Brief, r: Research, video
     const opening = await pickOpening(brand, videoId, style);
     const { data } = await askJSON<Script>({
       temperature: 0.9,
-      system: `Eres el Guionista de Shorts verticales de ${brand.name}.
+      system: `Eres el Guionista de Shorts verticales de ${brand.name}.${(brand as typeof brand & { goal?: string }).goal ? `\nOBJETIVO DE NEGOCIO: ${(brand as typeof brand & { goal?: string }).goal}` : ""}
 Personaje de la voz: ${brand.voice.persona}
 Audiencia: ${brand.audience}
 Reglas que nunca rompes:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}

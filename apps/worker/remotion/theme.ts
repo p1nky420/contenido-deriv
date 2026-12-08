@@ -12,6 +12,9 @@ export const T = {
   sans: "Montserrat, Inter, sans-serif",
   mono: "'DejaVu Sans Mono', monospace",
   handle: "@MatFx99",
+  /** Handles por red: se muestran con el nombre de la red para que se entienda dónde buscarte */
+  handleInstagram: "",
+  handleYoutube: "",
   pill: "MatFx · Trading desde cero",
   disclaimer: "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo",
   // Estilo de plantilla: "terminal" (MatFx) o "studio" (MG Web Studio)

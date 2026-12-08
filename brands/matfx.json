@@ -33,7 +33,9 @@
     "gold": "#F5B300",
     "handle": "@matfx.trading",
     "pill": "MatFx · Trading desde cero",
-    "disclaimer": "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo"
+    "disclaimer": "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo",
+    "handleInstagram": "@matfx.trading",
+    "handleYoutube": "@MatFx99"
   },
   "cta": {
     "keyword": "DEMO",
@@ -265,5 +267,6 @@
       "tradeaschool",
       "el.inversor.eficiente"
     ]
-  }
+  },
+  "goal": "Conseguir registros en Deriv (la gente comenta DEMO y abre su cuenta demo con nuestro link) y ganar seguidores que vuelvan por la serie. Cada video tiene que dar valor real y terminar con una razón clara para comentar DEMO."
 }

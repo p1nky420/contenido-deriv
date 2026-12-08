@@ -222,13 +222,17 @@ const Cta: React.FC<P> = ({ scene }) => {
   return (
     <div style={{ height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", gap: 60 }}>
       <Title text={scene.title} accent={scene.accent} size={88} />
-      <div style={{ width: 300, height: 300, borderRadius: 999, border: `6px solid ${T.green}`, display: "flex", alignItems: "center",
-        justifyContent: "center", boxShadow: `0 0 80px ${T.green}55`, transform: `scale(${pulse})` }}>
-        <div style={{ fontFamily: T.sans, fontWeight: 900, fontSize: 96, color: T.green }}>Fx</div>
+      {/* Logo de la marca: MAT blanco + FX rojo, como el de Instagram */}
+      <div style={{ transform: `scale(${pulse})`, display: "flex", flexDirection: "column", alignItems: "center", gap: 6,
+        padding: "34px 56px", borderRadius: 36, background: "#000", border: "3px solid #ffffff22", boxShadow: "0 0 80px #E4262C33" }}>
+        <div style={{ fontFamily: T.sans, fontWeight: 900, fontSize: 132, letterSpacing: 4, lineHeight: 1 }}>
+          <span style={{ color: "#fff" }}>MAT</span><span style={{ color: "#E4262C" }}>FX</span>
+        </div>
+        <div style={{ fontFamily: T.sans, fontWeight: 700, fontSize: 26, letterSpacing: 10, color: "#ffffffaa" }}>TRADING INSTITUCIONAL</div>
       </div>
       <div style={{ width: 860, background: T.white, borderRadius: 999, padding: "26px 30px", display: "flex", alignItems: "center", gap: 24 }}>
         <div style={{ width: 70, height: 70, borderRadius: 99, background: "#111", color: T.green, fontWeight: 900, fontFamily: T.sans,
-          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30 }}>Fx</div>
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, letterSpacing: 1 }}><span style={{ color: "#fff" }}>M</span><span style={{ color: "#E4262C" }}>FX</span></div>
         <div style={{ flex: 1, fontFamily: T.sans, fontWeight: 900, fontSize: 56, color: "#000", letterSpacing: 2 }}>
           {typed}<span style={{ opacity: Math.floor(f / 8) % 2 }}>|</span>
         </div>
