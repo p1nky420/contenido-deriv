@@ -18,6 +18,8 @@ export type Find = { source: "youtube" | "instagram"; url: string; title: string
   breakdown?: { gancho_voz: string; gancho_pantalla: string; primera_imagen: string; duracion_s: number; cortes_por_10s: number; estructura: string[]; cierre: string; tono: string; por_que_funciona: string; idea_para_nosotros: string } };
 export type Playbook = { semana: string; patrones: string[]; ganchos_modelo: string[]; aperturas: string[]; duracion_ideal: string; temas_calientes: string[]; evitar: string[]; hallazgos: Find[] };
 export type Formats = { fecha: string; weights: Record<string, number>; resumen: { format: string; videos: number; promedio: number }[]; aviso?: string };
+const PAUSED = new Set((process.env.PAUSED_BRANDS ?? "mgwebstudio").split(",").map((x) => x.trim()).filter(Boolean));
+
 export type State = { playbook?: Playbook | null; formats?: Formats | null; brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
 
 const ROLES = ["director", "investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento", "publicador", "analista"];
@@ -88,8 +90,10 @@ export async function getState(brandId?: string): Promise<State> {
     };
   }
   const c = sb();
-  const { data: brandsData, error } = await c.from("brands").select("id,name,config");
+  const { data: allBrands, error } = await c.from("brands").select("id,name,config");
   if (error) throw new Error(error.message);
+  // Marcas en pausa (MG Web Studio hasta conectar sus redes) no se muestran
+  const brandsData = allBrands.filter((x) => !x.config?.paused && !PAUSED.has(x.id));
   const b = brandsData.find((x) => x.id === brandId) ?? brandsData.find((x) => !x.id.endsWith("-prueba")) ?? brandsData[0];
   if (!b) throw new Error("Supabase conectado, pero aún no hay marcas. Corre en GitHub: Actions → Producir videos (agentes) → Run workflow");
   const [agents, videos, logs] = await Promise.all([
