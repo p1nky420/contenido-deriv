@@ -7,6 +7,49 @@ import { commentReel, igFor, uploadReel } from "../publish/instagram.js";
 import type { Brand, Video } from "../types.js";
 import { hookOf, jaccard } from "./repeticion.js";
 
+function slotUtc(date: string, time: string, tz: string): string {
+  const guess = new Date(`${date}T${time}:00Z`);
+  const off = new Date(guess.toLocaleString("en-US", { timeZone: tz })).getTime() - new Date(guess.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
+  return new Date(guess.getTime() - off).toISOString();
+}
+
+/**
+ * Reacomodo: si aprobaste varios videos para el mismo horario, el de mejor calidad se queda y los demás
+ * pasan al siguiente horario libre (nunca se descartan). Un horario está libre si no tiene otro video aprobado o publicado.
+ */
+export async function reslotApproved(brand: Brand) {
+  const now = Date.now();
+  const since = new Date(now - 12 * 3600e3).toISOString();
+  const approved = (await db.listVideos(brand.id, { statuses: ["approved"], since })).filter((v) => v.video_path);
+  const busy = await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since });
+  const taken = new Set(busy.filter((v) => v.status !== "approved").map((v) => new Date(v.slot).getTime()));
+  approved.sort((a, b) => a.slot.localeCompare(b.slot) || (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
+  const extras: Video[] = [];
+  for (const v of approved) {
+    const t = new Date(v.slot).getTime();
+    if (taken.has(t)) extras.push(v); // ya hay otro (publicado, o aprobado con mejor nota) en ese horario
+    else taken.add(t);
+  }
+  if (!extras.length) return;
+  const times = brand.slots.map((x) => x.time).sort();
+  for (const v of extras) {
+    let placed = "";
+    for (let d = 0; d < 21 && !placed; d++) {
+      const date = new Date(now + d * 864e5).toLocaleDateString("en-CA", { timeZone: brand.timezone });
+      for (const time of times) {
+        const iso = slotUtc(date, time, brand.timezone);
+        const t = new Date(iso).getTime();
+        if (t <= now + 10 * 60e3 || taken.has(t)) continue;
+        placed = iso; taken.add(t); break;
+      }
+    }
+    if (!placed) continue;
+    await db.updateVideo(v.id, { slot: placed } as never);
+    const when = new Date(placed).toLocaleString("es-EC", { timeZone: brand.timezone, weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    await say(brand.id, "publicador", `"${v.script?.title}" ya tenía otro video en su horario: lo pasé a ${when}.`, v.id);
+  }
+}
+
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
 export async function publishDue(brand: Brand) {
   // Aprobación automática (pedida por Mateo): si llegó la hora y el video pasó calidad y cumplimiento, sale aunque no lo haya aprobado.
@@ -25,6 +68,7 @@ export async function publishDue(brand: Brand) {
       await say(brand.id, "publicador", `Aprobado automáticamente: "${v.script?.title}" (calidad ${v.qa.score.toFixed(1)}, cumple las reglas). Llegó la hora y no pediste cambios.`, v.id);
     }
   }
+  await reslotApproved(brand);
   let due = await db.listVideos(brand.id, { statuses: ["approved"], until: new Date().toISOString() });
   // Nunca dos videos en el mismo horario: si ya salió uno, o hay varios aprobados, queda el de mejor calidad
   const publishedSlots = new Set((await db.listVideos(brand.id, { statuses: ["published", "publishing"], since: new Date(Date.now() - 3 * 864e5).toISOString() })).map((x) => x.slot));
