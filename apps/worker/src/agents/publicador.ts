@@ -56,6 +56,33 @@ export async function reslotApproved(brand: Brand) {
   }
 }
 
+/**
+ * Nunca se deja de subir: si llegó la hora de un horario y no hay nada listo (se está rehaciendo, lo devolviste, etc.),
+ * se adelanta el siguiente video ya aprobado a este horario. El que se estaba rehaciendo toma después un horario libre.
+ */
+async function fillEmptySlot(brand: Brand) {
+  const now = Date.now();
+  const today = new Date(now).toLocaleDateString("en-CA", { timeZone: brand.timezone });
+  const yesterday = new Date(now - 864e5).toLocaleDateString("en-CA", { timeZone: brand.timezone });
+  // El horario de la parrilla más reciente que ya llegó (hasta 3 h atrás; después ya no tiene sentido)
+  const current = [yesterday, today].flatMap((d) => brand.slots.map((x) => slotUtc(d, x.time, brand.timezone)))
+    .filter((iso) => { const t = new Date(iso).getTime(); return t <= now && t > now - 3 * 3600e3; })
+    .sort().pop();
+  if (!current) return;
+  const at = new Date(current).getTime();
+  const inSlot = await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since: new Date(at - 60e3).toISOString(), until: new Date(at + 60e3).toISOString() });
+  if (inSlot.length) return;
+  const next = (await db.listVideos(brand.id, { statuses: ["approved"], since: new Date(now).toISOString() }))
+    .filter((v) => v.video_path)
+    .sort((a, b) => a.slot.localeCompare(b.slot))[0];
+  if (!next) {
+    console.log(`::warning title=${brand.name}::Horario ${current.slice(11, 16)} UTC sin video y no hay otro aprobado para adelantar`);
+    return;
+  }
+  await db.updateVideo(next.id, { slot: current } as never);
+  await say(brand.id, "publicador", `El video de esta hora no estaba listo: adelanté "${next.script?.title}" para no dejar el horario vacío.`, next.id);
+}
+
 /** Publicador: sube los videos aprobados cuya hora ya llegó. */
 export async function publishDue(brand: Brand) {
   // Aprobación automática (pedida por Mateo): si llegó la hora y el video pasó calidad y cumplimiento, sale aunque no lo haya aprobado.
@@ -75,6 +102,7 @@ export async function publishDue(brand: Brand) {
     }
   }
   await reslotApproved(brand);
+  await fillEmptySlot(brand);
   let due = await db.listVideos(brand.id, { statuses: ["approved"], until: new Date().toISOString() });
   // Nunca dos videos en el mismo horario: si ya salió uno, o hay varios aprobados, queda el de mejor calidad
   const publishedSlots = new Set((await db.listVideos(brand.id, { statuses: ["published", "publishing"], since: new Date(Date.now() - 3 * 864e5).toISOString() })).map((x) => x.slot));
