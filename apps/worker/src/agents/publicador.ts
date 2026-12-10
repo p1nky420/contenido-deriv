@@ -21,13 +21,19 @@ export async function reslotApproved(brand: Brand) {
   const now = Date.now();
   const since = new Date(now - 12 * 3600e3).toISOString();
   const approved = (await db.listVideos(brand.id, { statuses: ["approved"], since })).filter((v) => v.video_path);
+  // Videos en una hora que ya no es de la parrilla (p. ej. 17:00 tras cambiar horarios) también se reacomodan
+  const grid = new Set(brand.slots.map((x) => x.time));
+  const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit" });
+  const pending = (await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since })).filter((v) => v.video_path && !grid.has(hhmm(v.slot)));
   const busy = await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since });
   const taken = new Set(busy.filter((v) => v.status !== "approved").map((v) => new Date(v.slot).getTime()));
   approved.sort((a, b) => a.slot.localeCompare(b.slot) || (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
   const extras: Video[] = [];
+  extras.push(...pending);
   for (const v of approved) {
     const t = new Date(v.slot).getTime();
-    if (taken.has(t)) extras.push(v); // ya hay otro (publicado, o aprobado con mejor nota) en ese horario
+    if (!grid.has(hhmm(v.slot))) extras.push(v);
+    else if (taken.has(t)) extras.push(v); // ya hay otro (publicado, o aprobado con mejor nota) en ese horario
     else taken.add(t);
   }
   if (!extras.length) return;
