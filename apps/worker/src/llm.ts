@@ -150,10 +150,13 @@ function extractJson(text: string): any {
 }
 
 let groqSearchOff = false;
+/** Si Groq dice "espera 10+ minutos" (cuota agotada), no se le vuelve a preguntar hasta entonces: se usa Gemini directo. */
+let groqDownUntil = 0;
 
 /** Groq (gratis, API compatible con OpenAI): texto y búsqueda web con groq/compound. */
 async function groqJSON(system: string, prompt: string, search: boolean, temperature: number): Promise<string> {
   const model = search ? env.groqSearchModel : env.groqModel;
+  if (Date.now() < groqDownUntil) throw new Error("Groq sin cuota por ahora");
   for (let attempt = 0; ; attempt++) {
     let res: Response;
     try {
@@ -180,6 +183,11 @@ async function groqJSON(system: string, prompt: string, search: boolean, tempera
     const text = await res.text();
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
       const wait = Number(res.headers.get("retry-after")) || 15 * (attempt + 1);
+      if (wait > 60) {
+        groqDownUntil = Date.now() + wait * 1000;
+        console.warn(`  Groq sin cuota (${model}) por ${Math.round(wait / 60)} min: uso Gemini mientras tanto`);
+        throw new Error(`Groq ${res.status}: cuota agotada`);
+      }
       console.warn(`  Groq ${res.status} (${model}), reintento en ${wait}s`);
       await new Promise((r) => setTimeout(r, Math.min(wait, 90) * 1000));
       continue;
