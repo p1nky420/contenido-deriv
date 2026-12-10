@@ -17,6 +17,7 @@ export interface DB {
   listVideos(brandId: string, opts?: { statuses?: string[]; since?: string; until?: string; limit?: number }): Promise<Video[]>;
   uploadFile(path: string, localFile: string): Promise<void>;
   saveJSON(path: string, data: unknown): Promise<void>;
+  readJSON<T>(path: string): Promise<T | null>;
   downloadFile(path: string, localFile: string): Promise<void>;
   signedUrl(path: string): Promise<string>;
   readConnection(brandId: string, provider: string): Promise<Record<string, string> | null>;
@@ -72,6 +73,11 @@ class SupabaseDB implements DB {
     writeFileSync(localFile, Buffer.from(await data.arrayBuffer()));
   }
   /** Conexiones guardadas por el dashboard (p. ej. YouTube) en el bucket privado: connections/<marca>/<proveedor>.json */
+  async readJSON<T>(path: string): Promise<T | null> {
+    const { data, error } = await this.sb.storage.from("videos").download(path);
+    if (error || !data) return null;
+    return JSON.parse(await data.text()) as T;
+  }
   async saveJSON(path: string, data: unknown) {
     const body = new Blob([JSON.stringify(data)], { type: "application/json" });
     this.ok(await this.sb.storage.from("videos").upload(path, body, { contentType: "application/json", upsert: true }));
@@ -134,6 +140,10 @@ class LocalDB implements DB {
       .filter((v) => !o.until || v.slot <= o.until)
       .sort((a, b) => a.slot.localeCompare(b.slot))
       .slice(0, o.limit ?? 1e9);
+  }
+  async readJSON<T>(path: string): Promise<T | null> {
+    const src = resolve(TMP, "storage", path);
+    return existsSync(src) ? (JSON.parse(readFileSync(src, "utf8")) as T) : null;
   }
   async saveJSON(path: string, data: unknown) {
     const dest = resolve(TMP, "storage", path);

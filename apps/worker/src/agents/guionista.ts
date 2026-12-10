@@ -1,6 +1,7 @@
 import { askJSON } from "../llm.js";
 import { db } from "../db.js";
 import { hookOf, jaccard } from "./repeticion.js";
+import { FORMATS, pickFormat, remixSource, type FormatId } from "../formats.js";
 import { say, work } from "../office.js";
 import { HOOK_FORMULAS, HOOK_RULES, humanizeDeep, scoreHook } from "../hooks.js";
 import type { Brand, Brief, Research, Scene, Script } from "../types.js";
@@ -17,6 +18,7 @@ export const SCENE_CATALOG = `
 - "text": título simple. Campos: label, title, accent.
 - "icon": un dibujo animado grande que ilustra la idea. Campos: label, title, accent, icon (uno de: "rocket","bomb","shield","brain","target","clock","money","warning","chartUp","chartDown","lock","fire","lightbulb","trophy","robot"), tone ("good"|"bad"|"neutral").
 - "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo solo para un consejo práctico concreto ("Marca el último máximo antes de entrar"), nunca para frases de suspenso.
+- "story": CHAT DE WHATSAPP (mini historia). Campos: name (nombre del contacto, ej. "Mentor" o "Carlos"), messages: [{"from":"novato"|"mentor","text":"mensaje corto, lenguaje real, puede llevar emoji"}] (3 a 5 mensajes), title opcional (máx 5 palabras). Dura 6 a 9 segundos.
 - "versus": PANTALLA DIVIDIDA con el mismo gráfico operado de dos formas: a la izquierda el principiante entra temprano y le barren el stop (-1R), a la derecha el institucional espera la barrida, entra después y gana (+2R). Los contadores corren vela a vela. Campos: title (máx 5 palabras), left (ej. "Principiante"), right (ej. "Institucional"), leftAction (qué hace mal, máx 6 palabras), rightAction (qué hace bien, máx 6 palabras). La voz narra la carrera mientras pasa ("mira, este entra aquí… y le saltan el stop; este espera…"). Dura 8 a 10 segundos.
 - "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","premium_descuento","amd","killzones"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
 - "cta": cierre. Campos: title, accent, keyword.
@@ -72,7 +74,7 @@ ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n"
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
 ${opening.sequences ? `Orden de escenas de los últimos videos (NO repitas ese mismo orden; arma una secuencia distinta que encaje con ESTE tema):\n${opening.sequences}\n` : ""}${opening.mascotOk ? "Puedes usar \"mascot\" como máximo una vez." : "PROHIBIDO usar la escena \"mascot\" (el robot salió en los videos recientes)."}
-${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).length ? `Lo que funciona en el nicho esta semana (úsalo para decidir ritmo, apertura y duración):\n${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).map((i) => "- " + i.replace(/^Nicho( apertura)?:\s*/, "")).join("\n")}\n` : ""}${opening.battle ? `FORMATO BATALLA (hoy toca): el video gira alrededor de una escena "versus" en la escena 2 o 3. Arma todo el guion como "lo que hace el principiante vs lo que hace el institucional" aplicado a ESTE tema; el gancho plantea la pregunta de quién gana; el cierre pregunta "¿tú cuál de los dos eres?" y luego invita a comentar DEMO.\n` : ""}PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
+${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).length ? `Lo que funciona en el nicho esta semana (úsalo para decidir ritmo, apertura y duración):\n${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).map((i) => "- " + i.replace(/^Nicho( apertura)?:\s*/, "")).join("\n")}\n` : ""}${opening.format ? `${FORMATS[opening.format].rule}\n` : ""}${opening.remix ? `VIDEO ORIGINAL (${opening.remix.account}, ${opening.remix.views ?? "?"} vistas): "${opening.remix.title}"\nDesarmado: ${JSON.stringify(opening.remix.breakdown)}\n` : ""}PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
 GANCHO YA ELEGIDO Y PROBADO (fórmula "${hook.formula}", puntaje ${hook.score}/100). La escena 1 lleva EXACTAMENTE esta voz: "${hook.voice}"
 y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el resto del guion cumple la promesa de ese gancho.
 
@@ -190,7 +192,7 @@ function normalize(brand: Brand, s: Script): Script {
   const studio = brand.visual.style === "studio";
   const known = new Set(studio
     ? ["bigword", "serp", "webpage", "chat", "toggles", "compare", "stat", "phone", "checklist", "cta"]
-    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "chart", "versus", "cta"]);
+    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "chart", "versus", "story", "cta"]);
   const fallback = studio ? "bigword" : "text";
   let scenes: Scene[] = (s.scenes ?? [])
     .filter((x) => x && typeof x.voice === "string" && x.voice.trim())
@@ -219,14 +221,25 @@ async function pickOpening(brand: Brand, videoId: string, style: string) {
   const last = recentVids.filter((v) => v.id !== videoId && v.script?.scenes?.[0]).sort((a, b) => b.slot.localeCompare(a.slot)).slice(0, 5);
   const recent = last.map((v) => v.script!.scenes[0].type);
   const sequences = last.slice(0, 3).map((v) => `- ${v.script!.scenes.map((sc) => sc.type).join(" → ")}`).join("\n");
-  // Formato batalla: lunes, miércoles y viernes en el video de la noche (2-3 veces por semana)
+  // Formato viral del video: rota por peso (lo que mejor rinde sale más) y no repite el del video anterior
   const me = recentVids.find((v) => v.id === videoId);
-  const local = me ? new Date(me.slot).toLocaleString("en-US", { timeZone: brand.timezone, weekday: "short", hour: "2-digit", hour12: false }) : "";
-  const battle = style !== "studio" && /^(Mon|Wed|Fri)/.test(local) && /\b(19|20|21)$/.test(local.replace(/\D+$/, ""));
+  const prevFormats = last.map((v) => (v.brief as { viral?: string } | null)?.viral ?? "").filter(Boolean);
+  const format: FormatId | null = style === "studio" ? null : ((me?.brief as { viral?: FormatId } | null)?.viral ?? await pickFormat(brand, videoId, prevFormats));
+  let fmt = format;
+  let remix: Awaited<ReturnType<typeof remixSource>> | null = null;
+  if (fmt === "remix") {
+    const used = recentVids.filter((v) => v.id !== videoId).map((v) => (v.brief as { remixOf?: string } | null)?.remixOf ?? "").filter(Boolean);
+    remix = await remixSource(brand, used);
+    if (!remix) fmt = "batalla"; // sin videos analizados todavía: otro formato
+  }
+  if (fmt && me && ((me.brief as { viral?: string } | null)?.viral !== fmt || remix))
+    await db.updateVideo(videoId, { brief: { ...(me.brief ?? {}), viral: fmt, ...(remix ? { remixOf: remix.url } : {}) } as never });
   const mascotOk = !last.slice(0, 3).some((v) => v.script!.scenes.some((sc) => sc.type === "mascot"));
   const fresh = options.filter((o) => !recent.includes(o.type));
   const pool = fresh.length ? fresh : options;
   // Variedad estable por video (no al azar en cada reintento)
   const h = [...videoId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  return { ...pool[h % pool.length], recent, sequences, mascotOk, battle };
+  // Historia y batalla abren con su propia escena
+  const first = fmt === "historia" ? { type: "story", hint: "el chat del principiante" } : null;
+  return { ...(first ?? pool[h % pool.length]), recent, sequences, mascotOk, format: fmt, remix };
 }

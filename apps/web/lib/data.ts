@@ -17,7 +17,8 @@ export type LogRow = { agent: string; message: string; created_at: string };
 export type Find = { source: "youtube" | "instagram"; url: string; title: string; account: string; views?: number; likes: number; comments: number; outlier: number;
   breakdown?: { gancho_voz: string; gancho_pantalla: string; primera_imagen: string; duracion_s: number; cortes_por_10s: number; estructura: string[]; cierre: string; tono: string; por_que_funciona: string; idea_para_nosotros: string } };
 export type Playbook = { semana: string; patrones: string[]; ganchos_modelo: string[]; aperturas: string[]; duracion_ideal: string; temas_calientes: string[]; evitar: string[]; hallazgos: Find[] };
-export type State = { playbook?: Playbook | null; brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
+export type Formats = { fecha: string; weights: Record<string, number>; resumen: { format: string; videos: number; promedio: number }[]; aviso?: string };
+export type State = { playbook?: Playbook | null; formats?: Formats | null; brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
 
 const ROLES = ["director", "investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento", "publicador", "analista"];
 const LOCAL = process.env.DRY_RUN === "1";
@@ -99,8 +100,10 @@ export async function getState(brandId?: string): Promise<State> {
   ]);
   const yt = await readConnection(b.id, "youtube");
   const playbook = await readJSON<Playbook>(`insights/${b.id}/explorador.json`);
+  const formats = await readJSON<Formats>(`insights/${b.id}/formatos.json`);
   return {
     playbook,
+    formats,
     brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, instagram: b.config.instagram?.handle ?? null,
       accent: b.config.visual?.accent ?? b.config.visual?.green ?? undefined, slots: (b.config.slots ?? []).map((x: any) => ({ time: x.time, format: x.format })) },
     brands: brandsData.map((x) => ({ id: x.id, name: x.name })),

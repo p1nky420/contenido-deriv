@@ -156,7 +156,7 @@ export function Office() {
               </div>
             )}
             {current === "programacion" && <Schedule d={d} focus={focus} />}
-            {current === "inspiracion" && <Inspiration pb={state.playbook ?? null} />}
+            {current === "inspiracion" && <><FormatsBoard f={state.formats ?? null} /><Inspiration pb={state.playbook ?? null} /></>}
             {current === "publicados" && (
               <div className="flex flex-col gap-3">
                 {d.published.length ? d.published.map((v) => <Published key={v.id} v={v} d={d} />)
@@ -564,5 +564,30 @@ function List({ title, items, tone }: { title: string; items: string[]; tone?: s
       <p className="text-sm font-bold">{title}</p>
       <ul className={`mt-1 flex list-disc flex-col gap-1 pl-4 text-[14px] ${tone ?? "text-sub"}`}>{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
     </div>
+  );
+}
+
+const FORMAT_NAMES: Record<string, string> = { clase: "Clase rápida", batalla: "Batalla", historia: "Historia en chat", dilema: "Dilema A o B", reto: "Reto con cifra chica", remix: "Remix de un viral" };
+/** Qué formato viral rinde más (lo calcula el Analista y ajusta cuánto sale cada uno). */
+function FormatsBoard({ f }: { f: State["formats"] }) {
+  const max = Math.max(1, ...(f?.resumen ?? []).map((r) => r.promedio));
+  return (
+    <section className="mb-5 rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_var(--color-rule)] sm:p-5">
+      <h3 className="cond text-2xl font-extrabold">Formatos que rotan</h3>
+      <p className="mt-1 text-sm text-sub">{f ? `Medido el ${f.fecha} con los videos de las últimas 2 semanas. El que más rinde sale más seguido.` : "Cada video sale en uno de estos 6 formatos. Cuando haya datos, aquí verás cuál rinde más."}</p>
+      <ul className="mt-4 flex flex-col gap-2.5">
+        {Object.keys(FORMAT_NAMES).map((k) => {
+          const r = f?.resumen.find((x) => x.format === k);
+          return (
+            <li key={k} className="grid grid-cols-[150px_1fr_auto] items-center gap-3 text-[14px]">
+              <span className="font-semibold">{FORMAT_NAMES[k]}</span>
+              <span className="h-2.5 overflow-hidden rounded-full bg-well"><span className="block h-full rounded-full bg-[var(--brand)]" style={{ width: `${r ? Math.max(6, (r.promedio / max) * 100) : 0}%` }} /></span>
+              <span className="text-xs text-sub">{r ? `${r.promedio} pts · ${r.videos} videos` : "sin datos"}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {f?.aviso && <p className="mt-3 text-xs text-sub">{f.aviso}</p>}
+    </section>
   );
 }

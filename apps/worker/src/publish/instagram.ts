@@ -72,3 +72,12 @@ export async function reelsOf(ig: IG, usernames: string[]): Promise<{ reels: Nic
   }
   return { reels, skipped };
 }
+
+/** Métricas de un Reel propio: likes y comentarios siempre; vistas, guardados y compartidos si el token tiene permiso de estadísticas. */
+export async function reelStats(ig: IG, mediaId: string) {
+  const base = await fetch(`${G()}/${mediaId}?fields=like_count,comments_count&access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
+  const ins = await fetch(`${G()}/${mediaId}/insights?metric=views,saved,shares&access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
+  const m: Record<string, number> = {};
+  for (const d of ins.data ?? []) m[d.name] = d.values?.[0]?.value ?? d.total_value?.value ?? 0;
+  return { likes: base.like_count ?? 0, comments: base.comments_count ?? 0, views: m.views, saved: m.saved, shares: m.shares, insightsError: ins.error?.message as string | undefined };
+}
