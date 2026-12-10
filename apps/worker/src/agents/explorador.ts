@@ -46,7 +46,9 @@ export async function explore(brand: Brand) {
     const yt = await ytFor(brand);
     if (yt && ex.queries?.length) {
       const shorts = await searchNiche(yt, ex.queries, days).catch((e) => { console.log(`  YouTube: ${(e as Error).message}`); return []; });
-      for (const v of shorts) {
+      // Solo videos del nicho (las búsquedas generales traen bailes y unboxings virales que no sirven de modelo)
+      const NICHE = /trad|forex|bolsa|cripto|crypto|bitcoin|stock|market|mercado|liquid|\bict\b|smc|smart money|fvg|order ?block|velas|candle|chart|gr[aá]fico|invers|prop ?firm|scalp|\$\d/i;
+      for (const v of shorts.filter((x) => NICHE.test(x.title))) {
         const outlier = v.views / Math.max(v.subs, 1000);
         finds.push({ source: "youtube", url: v.url, title: v.title, account: v.channel, views: v.views, likes: v.likes, comments: v.comments, outlier });
       }
