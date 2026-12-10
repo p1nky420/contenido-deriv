@@ -20,7 +20,7 @@ export const SCENE_CATALOG = `
 - "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo solo para un consejo práctico concreto ("Marca el último máximo antes de entrar"), nunca para frases de suspenso.
 - "story": CHAT DE WHATSAPP (mini historia). Campos: name (nombre del contacto, ej. "Mentor" o "Carlos"), messages: [{"from":"novato"|"mentor","text":"mensaje corto, lenguaje real, puede llevar emoji"}] (3 a 5 mensajes), title opcional (máx 5 palabras). Dura 6 a 9 segundos.
 - "versus": PANTALLA DIVIDIDA con el mismo gráfico operado de dos formas: a la izquierda el principiante entra temprano y le barren el stop (-1R), a la derecha el institucional espera la barrida, entra después y gana (+2R). Los contadores corren vela a vela. Campos: title (máx 5 palabras), left (ej. "Principiante"), right (ej. "Institucional"), leftAction (qué hace mal, máx 6 palabras), rightAction (qué hace bien, máx 6 palabras). La voz narra la carrera mientras pasa ("mira, este entra aquí… y le saltan el stop; este espera…"). Dura 8 a 10 segundos.
-- "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","premium_descuento","amd","killzones"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
+- "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","ote","desplazamiento","premium_descuento","amd","killzones"; DEBE ser el concepto del que habla ESA escena: OTE → "ote", Order Block → "orderblock"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
 - "cta": cierre. Campos: title, accent, keyword.
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
@@ -81,11 +81,47 @@ Cómo corregir:
 Devuelve SOLO el guion corregido en el mismo JSON: {"title":"...","scenes":[...]}`,
       mock: previous,
     });
-    const script = normalize(brand, humanizeDeep(data));
+    const script = matchCharts(normalize(brand, humanizeDeep(data)));
     if (script.scenes[0] && previous.scenes[0]) script.scenes[0].voice = previous.scenes[0].voice;
     script.hook = previous.hook;
     return script;
   }, videoId);
+}
+
+/** Concepto → dibujo. El orden importa: primero lo más específico. */
+const CONCEPT_PATTERNS: [RegExp, string][] = [
+  [/\bote\b|fibonacci|retroceso [oó]ptimo|zona [oó]ptima|optimal trade/i, "ote"],
+  [/desplaz/i, "desplazamiento"],
+  [/fair value|\bfvg\b|hueco|ineficiencia|imbalance/i, "fvg"],
+  [/order ?block|bloque de [oó]rden|\bob\b/i, "orderblock"],
+  [/choch|cambio de car[aá]cter/i, "choch"],
+  [/\bbos\b|ruptura de estructura|rompe(r)? (la )?estructura/i, "bos"],
+  [/barrid|stop hunt|caza de stops|cacer[ií]a/i, "barrida"],
+  [/liquidez|\bbsl\b|\bssl\b|stops? (de|del)/i, "liquidez"],
+  [/premium|descuento|equilibrio|dealing|rango/i, "premium_descuento"],
+  [/\bamd\b|acumulaci[oó]n|manipulaci[oó]n|distribuci[oó]n/i, "amd"],
+  [/kill ?zone|sesi[oó]n de|londres|nueva york/i, "killzones"],
+  [/bajista|m[aá]ximos m[aá]s bajos/i, "estructura_bajista"],
+  [/alcista|m[aá]ximos m[aá]s altos|estructura/i, "estructura_alcista"],
+];
+const conceptOf = (text: string) => CONCEPT_PATTERNS.find(([re]) => re.test(text))?.[1];
+
+/**
+ * Cada gráfico dibuja lo que se está diciendo en ESA escena (si habla de OTE, sale el OTE, no el Order Block).
+ * Si la escena no nombra un concepto, usa el del título del video. Dos gráficos del mismo video no repiten dibujo.
+ */
+function matchCharts(script: Script): Script {
+  const main = conceptOf(script.title ?? "");
+  const used = new Set<string>();
+  script.scenes = script.scenes.map((sc) => {
+    if (sc.type !== "chart") return sc;
+    const own = conceptOf(`${sc.title ?? ""} ${sc.accent ?? ""} ${sc.voice ?? ""}`);
+    let pattern = own ?? (main && !used.has(main) ? main : String((sc as Scene & { pattern?: string }).pattern ?? main ?? "estructura_alcista"));
+    if (used.has(pattern) && !own) return { ...sc, type: "icon", icon: "lightbulb", label: "CLAVE", tone: "neutral" } as Scene;
+    used.add(pattern);
+    return { ...sc, pattern } as Scene;
+  });
+  return script;
 }
 
 export async function writeScript(brand: Brand, brief: Brief, r: Research, videoId: string, feedback?: string | null): Promise<Script> {
@@ -156,7 +192,7 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
         ],
       },
     });
-    const script = normalize(brand, humanizeDeep(data));
+    const script = matchCharts(normalize(brand, humanizeDeep(data)));
     // Garantiza que la escena 1 diga el gancho ganador aunque el modelo lo haya parafraseado
     if (script.scenes[0] && hook.voice) script.scenes[0].voice = hook.voice;
     // El robot no puede salir en todos los videos ni más de una vez: si sobra, pasa a ser un dibujo con la misma idea

@@ -98,6 +98,25 @@ const PATTERNS: Record<string, { candles: C[]; notes: Note[] }> = {
       { kind: "box", x0: 8, x1: 11, y0: 15, y1: 90, label: "Nueva York 7–10 am", color: Y },
     ],
   },
+  ote: {
+    // Impulso, retroceso a la zona 62–79 % de Fibonacci (OTE) y continuación
+    candles: path([22, 30, 26, 48, 44, 68, 64, 80, 70, 58, 46, 38, 36, 52, 70, 86]),
+    notes: [
+      { kind: "line", y: 80, from: 6, to: 14, label: "máximo del impulso", color: T.muted, dash: true },
+      { kind: "line", y: 50, from: 6, to: 14, label: "50 %", color: Y, dash: true },
+      { kind: "box", x0: 9, x1: 14, y0: 32.6, y1: 42.8, label: "OTE 62–79 %", color: G },
+      { kind: "tag", i: 11, y: 32, label: "entrada", color: G },
+    ],
+  },
+  desplazamiento: {
+    // Rango lento y luego velas grandes que rompen estructura con fuerza (dejan hueco)
+    candles: [[40, 43, 38, 42], [42, 45, 39, 40], [40, 44, 38, 43], [43, 46, 41, 42], [42, 45, 40, 44], [44, 66, 43, 65], [65, 84, 63, 82], [82, 86, 76, 79], [79, 88, 77, 86]],
+    notes: [
+      { kind: "line", y: 46, from: 0, to: 8, label: "estructura", color: Y, dash: true },
+      { kind: "tag", i: 6, y: 86, label: "desplazamiento", color: G, up: true },
+      { kind: "box", x0: 4, x1: 6, y0: 45, y1: 63, label: "hueco", color: G },
+    ],
+  },
 };
 PATTERNS.ob = PATTERNS.orderblock;
 PATTERNS.estructura = PATTERNS.estructura_alcista;
