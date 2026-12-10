@@ -50,6 +50,13 @@ async function main() {
       await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b }); // aplica cambios de brands/*.json
       // Sin --date: rescata lo pendiente de hoy (horarios que aún no pasan) y produce mañana
       const dates = flag("date") ? [flag("date")!] : [today(b.timezone), tomorrow(b.timezone)];
+      // Rehacer (a pedido): lo que aún no salió de esas fechas se vuelve a hacer con los formatos virales nuevos
+      if (process.env.REHACER === "1") {
+        const pend = (await db.listVideos(b.id, { since: new Date().toISOString() }))
+          .filter((v) => !["published", "publishing"].includes(v.status) && dates.some((d) => new Date(v.slot).toLocaleDateString("en-CA", { timeZone: b.timezone }) === d));
+        for (const v of pend) await db.updateVideo(v.id, { status: "rejected", brief: { ...(v.brief ?? {}), viral: undefined } as never, feedback: "Rehacer con los formatos virales nuevos: portada con el gancho gigante, formato de la rotación (batalla, historia en chat, dilema, reto, remix o promo) y cierre con comentar DEMO." });
+        console.log(`  ${b.name}: ${pend.length} videos se rehacen con el formato nuevo`);
+      }
       for (const d of dates) {
         const failed = await produceDay(b.id, d);
         if (failed) process.exitCode = 1; // GitHub marca la corrida en rojo si algún video falló

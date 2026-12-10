@@ -39,11 +39,12 @@ export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
   },
 };
 
-const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 2, batalla: 2, historia: 2, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
+// "clase" (el formato anterior) queda apagado a pedido de Mateo: solo formatos virales
+const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 0, batalla: 2, historia: 2, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
 
 export async function formatWeights(brand: Brand): Promise<Record<FormatId, number>> {
   const saved = await db.readJSON<{ weights?: Record<FormatId, number> }>(`insights/${brand.id}/formatos.json`).catch(() => null);
-  return { ...DEFAULT_WEIGHTS, ...(saved?.weights ?? {}) };
+  return { ...DEFAULT_WEIGHTS, ...(saved?.weights ?? {}), clase: 0 };
 }
 
 /** Elige el formato del video: por peso, sin repetir el del video anterior; estable por video (no cambia en reintentos). */

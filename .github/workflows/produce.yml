@@ -19,6 +19,10 @@ on:
         description: "Prueba sin Supabase: IA y voz reales, los videos se descargan como artefacto"
         type: boolean
         default: false
+      rehacer:
+        description: "Rehacer lo que aún no salió (hoy y mañana) con los formatos virales nuevos"
+        type: boolean
+        default: false
       simulado:
         description: "Solo probar voz y render (textos de ejemplo, no gasta cuota de IA). Sin 'prueba' sale en el dashboard como 'MatFx (prueba)'"
         type: boolean
@@ -31,6 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
+      REHACER: ${{ inputs.rehacer && '1' || '0' }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
