@@ -16,8 +16,7 @@ export const SCENE_CATALOG = `
 - "terminal": consola con líneas que aparecen. Campos: label, title, accent, cmd, lines ([{"t":"texto","c":"ok"|"bad"|"alert"}], máx 8).
 - "gauge": medidor de riesgo. Campos: label, title, accent, value (texto, ej "1–2%"), needle (0 a 1).
 - "text": título simple. Campos: label, title, accent.
-- "icon": un dibujo animado grande que ilustra la idea. Campos: label, title, accent, icon (uno de: "rocket","bomb","shield","brain","target","clock","money","warning","chartUp","chartDown","lock","fire","lightbulb","trophy","robot"), tone ("good"|"bad"|"neutral").
-- "mascot": FX-1, el robot asistente de la marca, aparece y dice una frase en un globo. Campos: title (lo que dice el globo, máx 8 palabras), mood ("alert"|"happy"|"thinking"). Úsalo solo para un consejo práctico concreto ("Marca el último máximo antes de entrar"), nunca para frases de suspenso.
+- "icon": un dibujo animado grande que ilustra la idea. Campos: label, title, accent, icon (uno de: "rocket","bomb","shield","brain","target","clock","money","warning","chartUp","chartDown","lock","fire","lightbulb","trophy"), tone ("good"|"bad"|"neutral").
 - "story": CHAT DE WHATSAPP (mini historia). Campos: name (nombre del contacto, ej. "Mentor" o "Carlos"), messages: [{"from":"novato"|"mentor","text":"mensaje corto, lenguaje real, puede llevar emoji"}] (3 a 5 mensajes), title opcional (máx 5 palabras). Dura 6 a 9 segundos.
 - "versus": PANTALLA DIVIDIDA con el mismo gráfico operado de dos formas: a la izquierda el principiante entra temprano y le barren el stop (-1R), a la derecha el institucional espera la barrida, entra después y gana (+2R). Los contadores corren vela a vela. Campos: title (máx 5 palabras), left (ej. "Principiante"), right (ej. "Institucional"), leftAction (qué hace mal, máx 6 palabras), rightAction (qué hace bien, máx 6 palabras). La voz narra la carrera mientras pasa ("mira, este entra aquí… y le saltan el stop; este espera…"). Dura 8 a 10 segundos.
 - "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","ote","desplazamiento","premium_descuento","amd","killzones"; DEBE ser el concepto del que habla ESA escena: OTE → "ote", Order Block → "orderblock"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
@@ -40,7 +39,7 @@ Todas las escenas aceptan "mood": "dark" (fondo oscuro) o "light" (fondo claro).
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
 const STYLE_RULES: Record<string, string> = {
-  terminal: `- Explica el concepto con al menos 1 escena "chart" (el gráfico que lo dibuja). Usa como máximo 1 "mascot". Varía los tipos; no repitas el mismo seguido.
+  terminal: `- Explica el concepto con al menos 1 escena "chart" (el gráfico que lo dibuja). Varía los tipos; no repitas el mismo seguido.
 - Es un video EDUCATIVO: el valor es que el espectador entienda el concepto y lo pueda reconocer en un gráfico. Da la definición correcta, un ejemplo y el error común.
 - No menciones brokers, plataformas ni cuentas en el cuerpo del video. Solo el cierre (CTA) dice lo que corresponde.
 - No digas "ICT" ni "Inner Circle Trader" (es la marca de otra persona): habla de trading institucional, dinero inteligente, liquidez, IPDA, estructura, en términos generales.
@@ -114,6 +113,9 @@ function matchCharts(script: Script): Script {
   const main = conceptOf(script.title ?? "");
   const used = new Set<string>();
   script.scenes = script.scenes.map((sc) => {
+    // Sin robot: ni la mascota ni el ícono de robot
+    if (sc.type === "mascot") return { ...sc, type: "icon", icon: "lightbulb", label: "TIP", tone: "neutral" } as Scene;
+    if (sc.type === "icon" && (sc as Scene & { icon?: string }).icon === "robot") return { ...sc, icon: "lightbulb" } as Scene;
     if (sc.type !== "chart") return sc;
     const own = conceptOf(`${sc.title ?? ""} ${sc.accent ?? ""} ${sc.voice ?? ""}`);
     let pattern = own ?? (main && !used.has(main) ? main : String((sc as Scene & { pattern?: string }).pattern ?? main ?? "estructura_alcista"));
@@ -143,7 +145,7 @@ Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
 ${feedback ? `\nCORRECCIONES OBLIGATORIAS de la revisión anterior:\n${feedback}\n` : ""}
-${opening.sequences ? `Orden de escenas de los últimos videos (NO repitas ese mismo orden; arma una secuencia distinta que encaje con ESTE tema):\n${opening.sequences}\n` : ""}${opening.mascotOk ? "Puedes usar \"mascot\" como máximo una vez." : "PROHIBIDO usar la escena \"mascot\" (el robot salió en los videos recientes)."}
+${opening.sequences ? `Orden de escenas de los últimos videos (NO repitas ese mismo orden; arma una secuencia distinta que encaje con ESTE tema):\n${opening.sequences}\n` : ""}PROHIBIDO usar "mascot" o el ícono "robot": no hay robot en los videos.
 ${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).length ? `Lo que funciona en el nicho esta semana (úsalo para decidir ritmo, apertura y duración):\n${(brand.insights ?? []).filter((i) => /^Nicho( apertura)?:/.test(i)).map((i) => "- " + i.replace(/^Nicho( apertura)?:\s*/, "")).join("\n")}\n` : ""}${opening.format ? `${FORMATS[opening.format].rule}\n` : ""}${opening.format === "promo" ? `DATOS DEL BROKER (los únicos que puedes usar):\n${((brand as typeof brand & { promoFacts?: string[] }).promoFacts ?? []).map((f) => "- " + f).join("\n")}\n` : ""}${opening.remix ? `VIDEO ORIGINAL (${opening.remix.account}, ${opening.remix.views ?? "?"} vistas): "${opening.remix.title}"\nDesarmado: ${JSON.stringify(opening.remix.breakdown)}\n` : ""}PRIMERA IMAGEN: la escena 1 es de tipo "${opening.type}"${opening.hint ? ` (${opening.hint})` : ""}. Así cada video arranca distinto a los anteriores; dibuja con ese tipo algo propio de ESTE tema.
 GANCHO YA ELEGIDO Y PROBADO (fórmula "${hook.formula}", puntaje ${hook.score}/100). La escena 1 lleva EXACTAMENTE esta voz: "${hook.voice}"
 y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el resto del guion cumple la promesa de ese gancho.
@@ -200,7 +202,6 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
     script.scenes = script.scenes.map((sc) => {
       if (sc.type !== "mascot") return sc;
       mascots++;
-      if (opening.mascotOk && mascots === 1) return sc;
       return { ...sc, type: "icon", icon: "lightbulb", label: "TIP", tone: "neutral" } as Scene;
     });
     if (script.scenes[0] && script.scenes[0].type !== opening.type && opening.recent.includes(script.scenes[0].type))
@@ -262,7 +263,7 @@ function normalize(brand: Brand, s: Script): Script {
   const studio = brand.visual.style === "studio";
   const known = new Set(studio
     ? ["bigword", "serp", "webpage", "chat", "toggles", "compare", "stat", "phone", "checklist", "cta"]
-    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "mascot", "chart", "versus", "story", "cta"]);
+    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "chart", "versus", "story", "cta"]);
   const fallback = studio ? "bigword" : "text";
   let scenes: Scene[] = (s.scenes ?? [])
     .filter((x) => x && typeof x.voice === "string" && x.voice.trim())

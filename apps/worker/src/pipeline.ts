@@ -24,6 +24,9 @@ export function slotToUtc(date: string, time: string, tz: string): string {
 async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | null) {
   const brand = withCta(baseBrand, v.brief); // cierre de comunidad o de broker según el episodio
   let feedback = initialFeedback ?? null;
+  // Tu comentario manda: se repite en CADA vuelta del Corrector para que nunca se pierda
+  const owner = initialFeedback ? `OBLIGATORIO (pedido del dueño, aplícalo sí o sí): ${initialFeedback}` : "";
+  if (owner) feedback = owner;
   let attempts = v.attempts ?? 0;
   // Guion que solo necesita correcciones puntuales (QA/Cumplimiento): se corrige en vez de reescribirse desde cero
   let toFix: Script | null = null;
@@ -84,6 +87,7 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
       return;
     }
     feedback = [
+      ...(owner ? [owner] : []),
       ...(qa.pass ? [] : [`QA (${qa.score}/10): ${qa.issues.join("; ")}`, ...qa.fixes]),
       ...comp.violations.map((x) => `Cumplimiento: ${x}`),
     ].join("\n");

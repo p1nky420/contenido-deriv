@@ -54,7 +54,7 @@ async function main() {
       if (process.env.REHACER === "1") {
         const pend = (await db.listVideos(b.id, { since: new Date().toISOString() }))
           .filter((v) => !["published", "publishing"].includes(v.status) && dates.some((d) => new Date(v.slot).toLocaleDateString("en-CA", { timeZone: b.timezone }) === d));
-        for (const v of pend) await db.updateVideo(v.id, { status: "rejected", brief: { ...(v.brief ?? {}), viral: undefined } as never, feedback: "Rehacer con los formatos virales nuevos: portada con el gancho gigante, formato de la rotación (batalla, historia en chat, dilema, reto, remix o promo) y cierre con comentar DEMO." });
+        for (const v of pend) await db.updateVideo(v.id, { status: "rejected", brief: { ...(v.brief ?? {}), viral: undefined } as never, feedback: [v.status === "rejected" && v.feedback ? v.feedback : null, "Usa el formato de la rotación (batalla, historia en chat, dilema, reto, remix o promo) y cierra con comentar DEMO."].filter(Boolean).join("\n") });
         console.log(`  ${b.name}: ${pend.length} videos se rehacen con el formato nuevo`);
       }
       for (const d of dates) {
