@@ -95,7 +95,7 @@ async function main() {
       // Estado de los videos de los últimos 2 días y los próximos 2 (diagnóstico)
       const vids = await db.listVideos(b.id, { since: new Date(Date.now() - 2 * 864e5).toISOString() });
       for (const v of vids.filter((x) => new Date(x.slot).getTime() < Date.now() + 2 * 864e5))
-        console.log(`::notice title=${b.name} ${v.slot.slice(5, 16)}::${v.status}${v.video_path ? "" : " (sin mp4)"} · ${v.script?.title ?? v.brief?.angle ?? "-"}${v.feedback ? " · " + String(v.feedback).slice(0, 120) : ""}`);
+        console.log(`::notice title=${b.name} ${v.slot.slice(5, 16)}::${v.slot.slice(5, 16)} · ${v.status}${v.video_path ? "" : " (sin mp4)"} · formato ${(v.brief as { viral?: string } | null)?.viral ?? "antiguo"} · QA ${(v.qa as { score?: number } | null)?.score ?? "-"} · ${String(v.script?.scenes?.[0]?.voice ?? "").slice(0, 90)} · ${v.script?.title ?? v.brief?.angle ?? "-"}${v.feedback ? " · " + String(v.feedback).slice(0, 120) : ""}`);
     }
   } else if (cmd === "yt-delete") {
     // Uso: yt-delete <marca> <idVideo1,idVideo2>
