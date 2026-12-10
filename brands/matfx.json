@@ -81,7 +81,7 @@
   },
   "quality": {
     "minScore": 8,
-    "maxAttempts": 2,
+    "maxAttempts": 3,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
       "Hilo: cada escena continúa la anterior y se entiende sola; no hay saltos de tema ni conceptos sin explicar.",

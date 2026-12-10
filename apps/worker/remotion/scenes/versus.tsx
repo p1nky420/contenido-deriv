@@ -101,8 +101,8 @@ export const VersusScene: React.FC<{ scene: Scene }> = ({ scene }) => {
         <div style={{ fontFamily: T.sans, fontWeight: 900, fontSize: 64, color: T.white, textAlign: "center", lineHeight: 1.05, padding: "0 20px" }}>{s.title}</div>
       )}
       <div style={{ display: "flex", gap: 24 }}>
-        <Panel side="L" shown={shown} w={400} h={580} label={(s.left ?? "Principiante").toUpperCase()} action={s.leftAction ?? "Compra porque ya cayó mucho"} />
-        <Panel side="R" shown={shown} w={400} h={580} label={(s.right ?? "Institucional").toUpperCase()} action={s.rightAction ?? "Espera la barrida y entra después"} />
+        <Panel side="L" shown={shown} w={400} h={500} label={(s.left ?? "Principiante").toUpperCase()} action={s.leftAction ?? "Compra porque ya cayó mucho"} />
+        <Panel side="R" shown={shown} w={400} h={500} label={(s.right ?? "Institucional").toUpperCase()} action={s.rightAction ?? "Espera la barrida y entra después"} />
       </div>
     </div>
   );

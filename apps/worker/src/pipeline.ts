@@ -2,7 +2,8 @@ import { db } from "./db.js";
 import { say, wait } from "./office.js";
 import { planDay } from "./agents/director.js";
 import { research } from "./agents/investigador.js";
-import { writeScript } from "./agents/guionista.js";
+import { writeScript, fixScript } from "./agents/guionista.js";
+import type { Script } from "./types.js";
 import { writeCopy } from "./agents/copywriter.js";
 import { withCta } from "./cta.js";
 import { edit } from "./agents/editor.js";
@@ -24,11 +25,17 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
   const brand = withCta(baseBrand, v.brief); // cierre de comunidad o de broker según el episodio
   let feedback = initialFeedback ?? null;
   let attempts = v.attempts ?? 0;
+  // Guion que solo necesita correcciones puntuales (QA/Cumplimiento): se corrige en vez de reescribirse desde cero
+  let toFix: Script | null = null;
+  // El mejor intento hasta ahora: si se acaban las vueltas, te llega ese (con las notas), no un "fallido"
+  let best: { script: Script; copy: unknown; path: string; qa: { score: number; issues: string[] }; comp: { pass: boolean; violations: string[] } } | null = null;
   const r = v.research!;
   while (true) {
     attempts++;
     await db.updateVideo(v.id, { status: "script", attempts, feedback });
-    const script = await writeScript(brand, v.brief!, r, v.id, feedback)
+    const script: Script = toFix && feedback
+      ? await fixScript(brand, toFix, feedback, v.id).catch(() => writeScript(brand, v.brief!, r, v.id, feedback))
+      : await writeScript(brand, v.brief!, r, v.id, feedback)
       .catch((e) => /vacío/.test((e as Error).message) ? writeScript(brand, v.brief!, r, v.id, feedback) : Promise.reject(e)); // a veces el modelo devuelve vacío: un reintento
     // Revisión de repetición antes de gastar tiempo en renderizar
     const repeat = await reviewRepeat(brand, v, script);
@@ -39,6 +46,7 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
         console.log(`::warning title=Repetido ${script.title}::${repeat.slice(0, 300)}`);
         return;
       }
+      toFix = null;
       feedback = `REPETICIÓN: ${repeat} Cambia el ángulo, el gancho y el título por completo; no puede parecerse a ningún video anterior.`;
       await say(brand.id, "director", `Devuelto al Guionista: ${repeat}`, v.id);
       continue;
@@ -61,7 +69,15 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
       await say(brand.id, "director", brand.autoApprove ? `${script.title}: aprobado automáticamente` : `${script.title}: enviado a tu bandeja`, v.id);
       return;
     }
+    if (comp.pass && (!best || qa.score > best.qa.score)) best = { script, copy, path, qa, comp };
     if (attempts >= brand.quality.maxAttempts + (initialFeedback ? 1 : 0)) {
+      // Se acabaron las vueltas: te llega el mejor intento que cumple las reglas, con lo que falta como nota, para que des el último toque
+      if (best && best.qa.score >= 7) {
+        const nota = `Casi listo (${best.qa.score.toFixed(1)}/10). Revisa: ${best.qa.issues.join("; ").slice(0, 400)}`;
+        await db.updateVideo(v.id, { status: "awaiting_approval", script: best.script, copy: best.copy as never, video_path: best.path, qa: best.qa as never, compliance: best.comp as never, feedback: nota });
+        await say(brand.id, "director", `${best.script.title}: enviado a tu bandeja con ${best.qa.score.toFixed(1)}/10. Te dejé anotado lo único que falta.`, v.id);
+        return;
+      }
       await db.updateVideo(v.id, { status: "failed" });
       await say(brand.id, "director", `${script.title}: no alcanzó el estándar tras ${attempts} intentos. Queda para revisión manual.`, v.id);
       console.log(`::warning title=Calidad ${script.title}::QA ${qa.score}/10. ${[...qa.issues, ...comp.violations].join(" | ").slice(0, 400)}`);
@@ -71,7 +87,8 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
       ...(qa.pass ? [] : [`QA (${qa.score}/10): ${qa.issues.join("; ")}`, ...qa.fixes]),
       ...comp.violations.map((x) => `Cumplimiento: ${x}`),
     ].join("\n");
-    await say(brand.id, "director", `Devuelto al Guionista: ${feedback.split("\n")[0]}`, v.id);
+    toFix = script; // la siguiente vuelta corrige ESTE guion (no empieza de cero)
+    await say(brand.id, "director", `Devuelto al Corrector con ${feedback.split("\n").length} corrección(es): ${feedback.split("\n")[0]}`, v.id);
   }
 }
 

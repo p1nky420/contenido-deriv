@@ -54,6 +54,40 @@ const STYLE_RULES: Record<string, string> = {
 - Nunca prometas "primer lugar en Google", resultados garantizados ni cifras de clientes que no estén en los datos verificados.`,
 };
 
+/**
+ * Corrector: aplica SOLO las correcciones del QA/Cumplimiento sobre el guion anterior (mismo gancho, mismo formato,
+ * mismas escenas salvo lo señalado). Así cada vuelta mejora la nota en vez de empezar de cero con errores nuevos.
+ */
+export async function fixScript(brand: Brand, previous: Script, feedback: string, videoId: string): Promise<Script> {
+  return work(brand.id, "guionista", `Corrigiendo: ${previous.title}`, async () => {
+    const { data } = await askJSON<Script>({
+      temperature: 0.4,
+      system: `Eres el Corrector de guiones de ${brand.name}. Recibes un guion que ya funciona y una lista de correcciones.
+Aplicas TODAS las correcciones y no cambias nada más: mismo gancho (escena 1 igual), mismo formato, mismo orden de escenas y mismo cierre.
+Reglas que nunca rompes:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}`,
+      prompt: `GUION ACTUAL (JSON):
+${JSON.stringify({ title: previous.title, scenes: previous.scenes })}
+
+CORRECCIONES A APLICAR (todas):
+${feedback}
+
+Cómo corregir:
+- Sigla o término sin explicar → explícalo en la misma frase la primera vez ("I P D A, o sea, el mapa de liquidez que usan los institucionales") o cámbialo por palabras simples.
+- Texto en pantalla raro, cortado o con símbolos sobrantes → reescríbelo limpio y corto (máximo 6 palabras), sin "|", corchetes ni marcadores.
+- Texto que se encima o no cabe → acórtalo.
+- Relleno, repetición o frase robótica → reemplázala por contenido concreto.
+- Mantén entre 80 y 100 palabras habladas; números en "voice" con letras. La última escena sigue terminando con: "${brand.cta.spoken}"
+
+Devuelve SOLO el guion corregido en el mismo JSON: {"title":"...","scenes":[...]}`,
+      mock: previous,
+    });
+    const script = normalize(brand, humanizeDeep(data));
+    if (script.scenes[0] && previous.scenes[0]) script.scenes[0].voice = previous.scenes[0].voice;
+    script.hook = previous.hook;
+    return script;
+  }, videoId);
+}
+
 export async function writeScript(brand: Brand, brief: Brief, r: Research, videoId: string, feedback?: string | null): Promise<Script> {
   const task = feedback ? `Reescribiendo guion: ${r.topic}` : `Escribiendo guion: ${r.topic}`;
   const style = brand.visual.style ?? "terminal";

@@ -236,7 +236,7 @@ const Cta: React.FC<P> = ({ scene }) => {
         <div style={{ width: 70, height: 70, borderRadius: 99, background: "#111", color: T.green, fontWeight: 900, fontFamily: T.sans,
           display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, letterSpacing: 1 }}><span style={{ color: "#fff" }}>M</span><span style={{ color: "#E4262C" }}>FX</span></div>
         <div style={{ flex: 1, fontFamily: T.sans, fontWeight: 900, fontSize: 56, color: "#000", letterSpacing: 2 }}>
-          {typed}<span style={{ opacity: Math.floor(f / 8) % 2 }}>|</span>
+          {typed}{typed.length < word.length ? <span style={{ opacity: Math.floor(f / 8) % 2 }}>|</span> : null}
         </div>
         <div style={{ width: 70, height: 70, borderRadius: 99, background: "#1D9BF0", color: "#fff", fontSize: 40,
           display: "flex", alignItems: "center", justifyContent: "center" }}>↑</div>

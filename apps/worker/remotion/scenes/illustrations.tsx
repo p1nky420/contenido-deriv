@@ -220,7 +220,7 @@ export const MascotScene: React.FC<P> = ({ scene }) => {
     <div style={{ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 30 }}>
       <div style={{ position: "relative", background: T.white, color: "#05070a", borderRadius: 40, padding: "36px 44px", maxWidth: 820,
         fontFamily: T.sans, fontWeight: 900, fontSize: 64, lineHeight: 1.1, textAlign: "center", transform: `scale(${enter})` }}>
-        {typed}<span style={{ opacity: Math.floor(f / 8) % 2 }}>▍</span>
+        {typed}{typed.length < text.length ? <span style={{ opacity: Math.floor(f / 8) % 2 }}>▍</span> : null}
         <div style={{ position: "absolute", bottom: -30, left: "50%", marginLeft: -30, width: 0, height: 0,
           borderLeft: "30px solid transparent", borderRight: "30px solid transparent", borderTop: `34px solid ${T.white}` }} />
       </div>
