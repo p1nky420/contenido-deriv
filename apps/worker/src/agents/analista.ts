@@ -64,6 +64,8 @@ export async function reviewFormats(brand: Brand) {
   const weights = await formatWeights(brand);
   // Con 2+ videos el peso pasa a depender del rendimiento (entre 0.5 y 4)
   for (const a of avg) if (a.videos >= 2) weights[a.format] = +(0.5 + 3.5 * (a.promedio / max)).toFixed(2);
+  // El promo se cuela de vez en cuando, nunca domina la parrilla (el valor atrae, el promo convierte)
+  weights.promo = Math.min(weights.promo ?? 1, 1.5);
   avg.sort((a, b) => b.promedio - a.promedio);
   await db.saveJSON(`insights/${brand.id}/formatos.json`, { fecha: new Date().toISOString().slice(0, 10), weights, resumen: avg, ...(noInsights ? { aviso: "Sin permiso de estadísticas de Instagram: se mide con likes y comentarios." } : {}) });
   const top = avg[0];

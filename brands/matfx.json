@@ -72,7 +72,11 @@
       "se[ñn]al(es)? de (compra|venta)",
       "cero riesgo",
       "libre de riesgo",
-      "garantizad"
+      "garantizad",
+      "retiros instantáneos al banco",
+      "retiro instantáneo al banco",
+      "sin riesgo",
+      "dinero fácil"
     ]
   },
   "quality": {
@@ -268,5 +272,15 @@
       "el.inversor.eficiente"
     ]
   },
-  "goal": "Conseguir registros en Deriv (la gente comenta DEMO y abre su cuenta demo con nuestro link) y ganar seguidores que vuelvan por la serie. Cada video tiene que dar valor real y terminar con una razón clara para comentar DEMO."
+  "goal": "Conseguir registros en Deriv (la gente comenta DEMO y abre su cuenta demo con nuestro link) y ganar seguidores que vuelvan por la serie. Cada video tiene que dar valor real y terminar con una razón clara para comentar DEMO.",
+  "promoFacts": [
+    "Cuenta demo gratis con dinero virtual para practicar sin arriesgar",
+    "Depósito mínimo de 5 USD",
+    "Deriv no cobra por depositar; al retirar, el método de pago puede cobrar su propia comisión",
+    "Retiros procesados normalmente en menos de 24 horas; en cripto (USDT, Bitcoin) muchas veces llegan en menos de una hora",
+    "Retiro mínimo desde 5 USD según el método",
+    "Deriv P2P: depositar y retirar en moneda local con agentes verificados de tu país (según disponibilidad)",
+    "Índices sintéticos que operan 24/7, también fines de semana y feriados",
+    "Plataformas: Deriv Trader, Deriv Bot (bots sin programar), MT5 y TradingView"
+  ]
 }

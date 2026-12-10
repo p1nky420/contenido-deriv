@@ -567,7 +567,7 @@ function List({ title, items, tone }: { title: string; items: string[]; tone?: s
   );
 }
 
-const FORMAT_NAMES: Record<string, string> = { clase: "Clase rápida", batalla: "Batalla", historia: "Historia en chat", dilema: "Dilema A o B", reto: "Reto con cifra chica", remix: "Remix de un viral" };
+const FORMAT_NAMES: Record<string, string> = { clase: "Clase rápida", batalla: "Batalla", historia: "Historia en chat", dilema: "Dilema A o B", reto: "Reto con cifra chica", remix: "Remix de un viral", promo: "Promo del broker" };
 /** Qué formato viral rinde más (lo calcula el Analista y ajusta cuánto sale cada uno). */
 function FormatsBoard({ f }: { f: State["formats"] }) {
   const max = Math.max(1, ...(f?.resumen ?? []).map((r) => r.promedio));

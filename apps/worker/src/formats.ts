@@ -6,7 +6,7 @@
 import { db } from "./db.js";
 import type { Brand } from "./types.js";
 
-export type FormatId = "clase" | "batalla" | "historia" | "dilema" | "reto" | "remix";
+export type FormatId = "clase" | "batalla" | "historia" | "dilema" | "reto" | "remix" | "promo";
 
 export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
   clase: {
@@ -29,13 +29,17 @@ export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
     name: "Remix de un viral",
     rule: `FORMATO REMIX: haz TU versión de un video que se hizo viral en el nicho (abajo va desarmado). Toma el mismo tema, la misma promesa, la misma estructura por tramos y el mismo tipo de gancho y de apertura, pero escribe TODO con palabras propias y el estilo de la marca: prohibido copiar frases textuales del original. Mejóralo: más claro, con el gráfico que lo dibuja y cierre con comentar DEMO.`,
   },
+  promo: {
+    name: "Promo del broker",
+    rule: `FORMATO PROMO (de vez en cuando): un video que muestra por qué recomendamos este broker para practicar. Elige 1 o 2 datos de la lista de DATOS DEL BROKER y cuéntalos de forma concreta y visual (ej. un "stat" con el depósito mínimo, "cards" con los métodos de retiro, "phone" o "icon" con la cuenta demo). Usa SOLO esos datos, tal como están: no inventes cifras, no digas "instantáneo" para retiros al banco, no prometas ganancias. Somos afiliados, no el broker: habla como alguien que lo usa y lo recomienda. Siempre menciona que se practica primero en demo y que el trading tiene riesgo. Cierre: comentar DEMO para recibir el link.`,
+  },
   reto: {
     name: "Reto con cifra chica",
     rule: `FORMATO RETO: aterriza ESTE tema con una cifra chica y real (cuenta demo de $100, riesgo de $1 por operación, 10 operaciones) y una respuesta que va contra lo que la gente espera. Nunca prometas ganancias ni muestres resultados inventados: todo es en demo y como ejemplo. Cierre: "¿tú qué harías con $100?" y comentar DEMO.`,
   },
 };
 
-const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 2, batalla: 2, historia: 2, dilema: 1.5, reto: 1, remix: 2 };
+const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 2, batalla: 2, historia: 2, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
 
 export async function formatWeights(brand: Brand): Promise<Record<FormatId, number>> {
   const saved = await db.readJSON<{ weights?: Record<FormatId, number> }>(`insights/${brand.id}/formatos.json`).catch(() => null);
