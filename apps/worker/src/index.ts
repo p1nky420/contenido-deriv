@@ -68,7 +68,11 @@ async function main() {
       const lb = await load(b);
       if (!(lb as typeof lb & { explorer?: unknown }).explorer) continue;
       const pb = await explore(lb).catch((e) => { console.log(`::error title=Explorador ${b.name}::${(e as Error).message}`); return null; });
-      if (pb) console.log(`::notice title=Explorador ${b.name}::${pb.hallazgos.filter((h) => h.breakdown).length} videos analizados · ${pb.patrones.length} patrones`);
+      if (pb) {
+        console.log(`::notice title=Explorador ${b.name}::${pb.hallazgos.filter((h) => h.breakdown).length} videos analizados · ${pb.patrones.length} patrones`);
+        console.log(JSON.stringify({ patrones: pb.patrones, ganchos: pb.ganchos_modelo, aperturas: pb.aperturas, duracion: pb.duracion_ideal, temas: pb.temas_calientes, evitar: pb.evitar,
+          top: pb.hallazgos.slice(0, 10).map((h) => ({ src: h.source, acc: h.account, views: h.views, x: +h.outlier.toFixed(1), title: h.title, gancho: h.breakdown?.gancho_voz, porque: h.breakdown?.por_que_funciona, dur: h.breakdown?.duracion_s, cortes: h.breakdown?.cortes_por_10s })) }, null, 1));
+      }
     }
   } else if (cmd === "verify") {
     const { verifyInstagram } = await import("./publish/instagram.js");
