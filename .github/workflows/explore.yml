@@ -7,13 +7,18 @@ on:
     - cron: "17 3 * * 1"    # domingo 22:17 Ecuador
     - cron: "43 5 * * 1"    # respaldo por si GitHub se salta el anterior
   workflow_dispatch:
+    inputs:
+      profundo:
+        description: "Estudio profundo: 90 días, más búsquedas y más videos"
+        type: boolean
+        default: false
 
 concurrency: { group: explore, cancel-in-progress: false }
 
 jobs:
   explore:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -23,6 +28,7 @@ jobs:
       YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || vars.YOUTUBE_CLIENT_SECRET }}
       INSTAGRAM_TOKEN_MATFX: ${{ secrets.INSTAGRAM_TOKEN_MATFX }}
       INSTAGRAM_TOKEN_MGWEBSTUDIO: ${{ secrets.INSTAGRAM_TOKEN_MGWEBSTUDIO }}
+      EXPLORE_DEEP: ${{ inputs.profundo && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

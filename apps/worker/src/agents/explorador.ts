@@ -30,7 +30,14 @@ Devuelve SOLO JSON:
 "idea_para_nosotros":"cómo adaptar la ESTRUCTURA (no el contenido) a un canal educativo de trading institucional en español (sin usar la palabra ICT)"}`;
 
 export async function explore(brand: Brand) {
-  const ex = (brand as Brand & { explorer?: { queries?: string[]; accounts?: string[] } }).explorer ?? {};
+  const ex0 = (brand as Brand & { explorer?: { queries?: string[]; accounts?: string[] } }).explorer ?? {};
+  // Estudio profundo (a pedido): 90 días, más búsquedas (español e inglés) y más videos analizados
+  const deep = process.env.EXPLORE_DEEP === "1";
+  const ex = deep ? { ...ex0, queries: [...(ex0.queries ?? []),
+    "trading shorts viral", "forex trading tips shorts", "smart money concepts shorts", "liquidity sweep trading", "trading psychology shorts",
+    "trading en español shorts", "forex en español", "cómo operar trading", "errores de trading principiantes", "trader pov"] } : ex0;
+  const days = deep ? 90 : 30;
+  const nYt = deep ? 14 : 6;
   return work(brand.id, "investigador", "Explorando qué funciona en el nicho esta semana", async () => {
     const finds: Find[] = [];
     let skipped: string[] = [];
@@ -38,7 +45,7 @@ export async function explore(brand: Brand) {
     // 1) YouTube: Shorts de los últimos 30 días que superan por mucho a su propio canal
     const yt = await ytFor(brand);
     if (yt && ex.queries?.length) {
-      const shorts = await searchNiche(yt, ex.queries).catch((e) => { console.log(`  YouTube: ${(e as Error).message}`); return []; });
+      const shorts = await searchNiche(yt, ex.queries, days).catch((e) => { console.log(`  YouTube: ${(e as Error).message}`); return []; });
       for (const v of shorts) {
         const outlier = v.views / Math.max(v.subs, 1000);
         finds.push({ source: "youtube", url: v.url, title: v.title, account: v.channel, views: v.views, likes: v.likes, comments: v.comments, outlier });
@@ -61,7 +68,13 @@ export async function explore(brand: Brand) {
 
     // 3) Los mejores: 6 de YouTube y 4 de Instagram con más "sorpresa" respecto a su cuenta
     const top = [
-      ...finds.filter((f) => f.source === "youtube" && (f.views ?? 0) >= 5000).sort((a, b) => b.outlier - a.outlier).slice(0, 6),
+      // La mitad por "sorpresa" respecto a su canal y la mitad por vistas absolutas (los más virales del todo)
+      ...(() => {
+        const yts = finds.filter((f) => f.source === "youtube" && (f.views ?? 0) >= 5000);
+        const byOut = [...yts].sort((a, b) => b.outlier - a.outlier).slice(0, Math.ceil(nYt / 2));
+        const byViews = [...yts].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).filter((f) => !byOut.includes(f)).slice(0, Math.floor(nYt / 2));
+        return [...byOut, ...byViews];
+      })(),
       ...finds.filter((f) => f.source === "instagram").sort((a, b) => b.outlier - a.outlier).slice(0, 4),
     ];
     for (const f of top) {
