@@ -14,6 +14,8 @@ export const T = {
   handle: "@MatFx99",
   /** Handles por red: se muestran con el nombre de la red para que se entienda dónde buscarte */
   handleInstagram: "",
+  /** Color del resaltado de la portada (cambia por video) */
+  poster: "#00E676",
   handleYoutube: "",
   pill: "MatFx · Trading desde cero",
   disclaimer: "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo",

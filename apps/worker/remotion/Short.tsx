@@ -143,6 +143,27 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   );
 };
 
+/** Portada del primer segundo: el gancho en letras gigantes, centrado, para que pare el scroll y se lea en la cuadrícula del perfil. */
+const Poster: React.FC<{ text: string }> = ({ text }) => {
+  const f = useCurrentFrame();
+  const fade = interpolate(f, [0, 30, 42], [1, 1, 0], { extrapolateRight: "clamp" });
+  const words = text.toUpperCase().split(/\s+/).filter(Boolean).slice(0, 7);
+  const hi = Math.min(words.length - 1, Math.max(0, words.findIndex((w) => w.length >= 5)));
+  return (
+    <AbsoluteFill style={{ opacity: fade, background: `radial-gradient(circle at 50% 45%, ${T.card} 0%, ${T.bg} 70%)`, justifyContent: "center", alignItems: "center", padding: "0 90px" }}>
+      <div style={{ position: "absolute", top: 300, fontFamily: T.sans, fontWeight: 900, fontSize: 46, letterSpacing: 3 }}>
+        <span style={{ color: "#fff" }}>MAT</span><span style={{ color: "#E4262C" }}>FX</span>
+      </div>
+      <div style={{ fontFamily: T.sans, fontWeight: 900, fontSize: words.join(" ").length > 22 ? 118 : 150, lineHeight: 1.02, textAlign: "center",
+        color: T.white, letterSpacing: -2, textShadow: "0 8px 40px rgba(0,0,0,.6)" }}>
+        {words.map((w, i) => (
+          <span key={i} style={i === hi ? { color: T.bg, background: T.poster, padding: "0 18px", borderRadius: 18, boxDecorationBreak: "clone" } : undefined}>{w} </span>
+        ))}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 /** Barra de progreso arriba: muestra cuánto falta y empuja a ver hasta el final. */
 const Progress: React.FC<{ total: number }> = ({ total }) => {
   const f = useCurrentFrame();
@@ -152,6 +173,11 @@ const Progress: React.FC<{ total: number }> = ({ total }) => {
     </div>
   );
 };
+
+function posterText(scenes: Scene[]) {
+  const s0 = scenes[0] as Scene & { title?: string; word?: string };
+  return s0?.title || s0?.word || null;
+}
 
 export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
   if (brand) Object.assign(T, brand);
@@ -171,6 +197,7 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
         return el;
       })}
       {studio ? null : <Chrome />}
+      {!studio && posterText(scenes) ? <Sequence from={0} durationInFrames={42}><Poster text={posterText(scenes)!} /></Sequence> : null}
       <Progress total={from} />
     </AbsoluteFill>
   );

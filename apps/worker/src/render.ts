@@ -115,7 +115,7 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
     publicDir,
     outDir: resolve(workDir, "bundle"),
   });
-  const inputProps = { scenes: timed, audio: "voice.wav", brand: brand.visual };
+  const inputProps = { scenes: timed, audio: "voice.wav", brand: { ...brand.visual, ...paletteFor(brand, videoId) } };
   const browserExecutable = process.env.REMOTION_CHROME || null;
   const composition = await selectComposition({ serveUrl, id: "Short", inputProps, browserExecutable });
   const out = resolve(workDir, `${videoId}.mp4`);
@@ -128,4 +128,20 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
     },
   });
   return { file: out, seconds: timed.reduce((a, s) => a + (s.frames as number), 0) / FPS };
+}
+
+
+/** Cada video con su color (fondo + acento), rotando, para que el perfil no se vea como el mismo video repetido. */
+function paletteFor(brand: Brand, videoId: string) {
+  if ((brand.visual as { style?: string })?.style === "studio") return {};
+  // Solo cambian fondo y acento de portada: verde/rojo siguen significando sube/baja en los gráficos
+  const P = [
+    { bg: "#05070A", card: "#0C1210", grid: "rgba(0,230,118,0.06)", border: "rgba(0,230,118,0.25)", poster: "#00E676" },
+    { bg: "#0A0F24", card: "#16204A", grid: "rgba(255,210,63,0.07)", border: "rgba(255,210,63,0.3)", poster: "#FFD23F" },
+    { bg: "#140608", card: "#2E0E14", grid: "rgba(255,59,78,0.08)", border: "rgba(255,59,78,0.3)", poster: "#FF3B4E" },
+    { bg: "#06141A", card: "#0C2A35", grid: "rgba(46,230,214,0.07)", border: "rgba(46,230,214,0.3)", poster: "#2EE6D6" },
+    { bg: "#120A1E", card: "#26163F", grid: "rgba(185,140,255,0.08)", border: "rgba(185,140,255,0.3)", poster: "#B98CFF" },
+  ];
+  const h = [...videoId].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381);
+  return P[h % P.length];
 }

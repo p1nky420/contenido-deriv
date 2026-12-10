@@ -26,7 +26,7 @@ async function graph(ig: IG, path: string, params: Record<string, string>, metho
 
 /** Sube un Reel desde una URL pública temporal y lo publica. Devuelve id y link. */
 export async function uploadReel(ig: IG, videoUrl: string, caption: string) {
-  const c = await graph(ig, `${ig.userId}/media`, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true" });
+  const c = await graph(ig, `${ig.userId}/media`, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: "600" });
   // Instagram procesa el video: esperar hasta FINISHED (máx ~10 min)
   for (let i = 0; i < 60; i++) {
     await new Promise((r) => setTimeout(r, 10_000));

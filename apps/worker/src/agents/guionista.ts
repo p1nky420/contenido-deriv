@@ -150,6 +150,7 @@ async function pickHook(brand: Brand, brief: Brief, r: Research, videoId: string
   const used = (await db.listVideos(brand.id, { since: new Date(Date.now() - 90 * 864e5).toISOString() }))
     .filter((x) => x.id !== videoId).map((x) => hookOf(x.script)).filter(Boolean);
   const usedList = used.slice(-40).map((h) => `- ${h.slice(0, 110)}`).join("\n");
+  const starts = [...new Set(used.slice(-15).map((h) => h.toLowerCase().replace(/[¿¡,.:;!?"]/g, "").split(/\s+/).slice(0, 2).join(" ")).filter((x) => x.length > 3))];
   for (let round = 0; round < 2; round++) {
     const { data } = await askJSON<{ hooks: H[] }>({
       temperature: 1,
@@ -159,7 +160,7 @@ Reglas de gancho:\n${HOOK_RULES.map((x) => "- " + x).join("\n")}`,
       prompt: `Tema del video: ${r.topic} (formato ${brief.format}).
 Datos verificados que puedes usar: ${r.facts.map((f) => f.fact).join(" | ")}
 ${feedback ? `Corrección de la revisión anterior: ${feedback}\n` : ""}${note}
-${usedList ? `GANCHOS YA USADOS (prohibido repetirlos o decir lo mismo con otras palabras):\n${usedList}\n` : ""}
+${usedList ? `GANCHOS YA USADOS (prohibido repetirlos o decir lo mismo con otras palabras):\n${usedList}\n` : ""}${starts.length ? `PROHIBIDO empezar con estas palabras (ya se usaron mucho): ${starts.map((x) => `"${x}"`).join(", ")}. Tampoco "nadie te dice" ni "deja de".\n` : ""}
 Fórmulas disponibles:\n${formulas}
 ${(brand.insights ?? []).filter((i) => i.startsWith("Nicho gancho:")).length ? `\nMoldes de gancho que están funcionando esta semana en el nicho (adapta la forma con palabras propias, nunca copies):\n${(brand.insights ?? []).filter((i) => i.startsWith("Nicho gancho:")).map((i) => "- " + i.slice(13).trim()).join("\n")}` : ""}
 
@@ -169,6 +170,8 @@ Devuelve JSON: {"hooks":[{"formula":"nombre de la fórmula","voice":"frase habla
     }).catch(() => ({ data: { hooks: [] as H[] } }));
     for (const h of data.hooks ?? []) {
       if (!h?.voice) continue;
+      const st = h.voice.toLowerCase().replace(/[¿¡,.:;!?"]/g, "").split(/\s+/).slice(0, 2).join(" ");
+      if (starts.includes(st) || /^(nadie te dice|deja de)\b/i.test(h.voice.replace(/^[¿¡]/, ""))) { note = `"${h.voice}" arranca igual que otros videos. Usa otro arranque.`; continue; }
       if (used.some((u) => jaccard(h.voice, u) >= 0.4)) { note = `"${h.voice}" ya se usó en otro video. Escribe ganchos nuevos.`; continue; }
       const s = scoreHook(h.voice);
       if (!best || s.score > best.score) best = { ...h, score: s.score, verdict: s.verdict };
