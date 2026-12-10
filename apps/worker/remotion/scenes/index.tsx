@@ -1,3 +1,4 @@
+import { VersusScene } from "./versus";
 import React from "react";
 import { interpolate, spring, useCurrentFrame, useVideoConfig, Easing } from "remotion";
 import { T } from "../theme";
@@ -259,5 +260,6 @@ const Stat: React.FC<P> = ({ scene }) => {
 };
 
 export const SCENES: Record<string, React.FC<P>> = {
+  versus: VersusScene as React.FC<P>,
   text: TextScene, hook: Hook, cards: Cards, drain: Drain, candles: Candles, terminal: Terminal, gauge: Gauge, cta: Cta, stat: Stat, icon: IconScene, mascot: MascotScene, chart: ChartScene,
 };
