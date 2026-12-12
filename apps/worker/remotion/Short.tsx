@@ -174,9 +174,20 @@ const Progress: React.FC<{ total: number }> = ({ total }) => {
   );
 };
 
+const STOP = /^(el|la|los|las|un|una|de|del|y|o|que|en|a|al|por|para|con|tu|su|lo|se|es|no|más|mas)$/i;
+/** Texto de portada: una frase completa del gancho (3 a 6 palabras), nunca "Parte 12:" ni una frase cortada a la mitad. */
 function posterText(scenes: Scene[]) {
-  const s0 = scenes[0] as Scene & { title?: string; word?: string };
-  return s0?.title || s0?.word || null;
+  const s0 = scenes[0] as Scene & { title?: string; word?: string; voice?: string };
+  const clean = (x?: string) => (x ?? "").replace(/^\s*parte\s+[\wáéíóú]+\s*[:.\-–]?\s*/i, "").replace(/\s+/g, " ").trim();
+  const title = clean(s0?.title);
+  const fromVoice = clean(s0?.voice).split(/(?<=[.?!:;])\s+|[:;—–]\s*|,\s+/)[0]?.replace(/[.:;,]$/, "") ?? "";
+  let pick = title.split(" ").length >= 3 && !/[:,]$/.test(title) ? title : fromVoice || title || s0?.word || "";
+  let words = pick.split(" ").filter(Boolean);
+  if (words.length > 6) words = words.slice(0, 6);
+  while (words.length > 2 && STOP.test(words[words.length - 1].replace(/[¿?¡!]/g, ""))) words.pop();
+  pick = words.join(" ");
+  if (pick.startsWith("¿") && !pick.endsWith("?")) pick += "?";
+  return pick || null;
 }
 
 export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
