@@ -85,12 +85,14 @@
     "maxAttempts": 3,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
+      "Primera imagen: en los primeros 2 segundos se ve un gráfico de V75 en movimiento o algo concreto en juego (una cuenta demo de $10 o $100, un stop que salta), nunca una ilustración abstracta o decorativa.",
       "Hilo: cada escena continúa la anterior y se entiende sola; no hay saltos de tema ni conceptos sin explicar.",
       "Humano: suena a una persona explicando, sin frases de relleno o suspenso ('espera', 'falta lo más importante', 'aquí viene lo peor', 'análisis completado') y sin repetir la misma idea.",
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",
-      "CTA: cierra pidiendo comentar la palabra clave."
+      "CTA: cierra pidiendo comentar la palabra clave.",
+      "Pago antes del cierre: el concepto se ve aplicado en un gráfico de V75 antes del CTA, para que el espectador se lleve algo que puede probar en demo hoy."
     ]
   },
   "autoApprove": false,
