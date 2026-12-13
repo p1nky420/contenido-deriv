@@ -6,7 +6,7 @@
 import { db } from "./db.js";
 import type { Brand } from "./types.js";
 
-export type FormatId = "clase" | "batalla" | "historia" | "dilema" | "reto" | "remix" | "promo";
+export type FormatId = "clase" | "batalla" | "historia" | "dialogo" | "dilema" | "reto" | "remix" | "promo";
 
 export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
   clase: {
@@ -20,6 +20,10 @@ export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
   historia: {
     name: "Historia en chat",
     rule: `FORMATO HISTORIA: arranca con una escena "story" (chat de WhatsApp): el principiante le escribe desesperado a su mentor por algo que le pasó con ESTE tema (ej. "bro compré y se fue abajo 😭", "me sacaron del stop otra vez"), 3 a 5 mensajes cortos, con emojis y lenguaje real. Luego el mentor lo explica con una escena "chart" o "versus". La voz cuenta la historia en tercera persona ("Esto le pasó a…") o lee el chat con naturalidad. Cierre: "¿te ha pasado?" y comentar DEMO.`,
+  },
+  dialogo: {
+    name: "Historia con diálogo",
+    rule: `FORMATO HISTORIA CON DIÁLOGO (como los videos de historias que se hacen virales): una escena corta entre dos personajes que hablan entre ellos, NO un narrador. Cada escena lleva "speaker" ("novato" o "mentor"; también vale "mamá" o "amigo" si la historia lo pide) y su "voice" es SOLO lo que dice ese personaje, en primera persona y con lenguaje real ecuatoriano/latino. La escena 1 lleva además "time" con la hora de la situación (ej. "5:12 AM", "11:47 PM") y abre con un conflicto que engancha ("¿Por qué sigues despierto?", "Bro, me volvieron a sacar del stop"). Alternan personajes; el visual de cada escena dibuja lo que se dice (chart del concepto, story, versus, stat). El mentor explica ESTE tema en palabras simples. Antes del cierre, el novato o el mentor dice la frase para mandárselo a alguien. Última escena (cta, speaker "mentor"): comentar DEMO.`,
   },
   dilema: {
     name: "Dilema A o B",
@@ -40,7 +44,7 @@ export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
 };
 
 // "clase" (el formato anterior) queda apagado a pedido de Mateo: solo formatos virales
-const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 0, batalla: 2, historia: 2, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
+const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 0, batalla: 2, historia: 2, dialogo: 2.5, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
 
 export async function formatWeights(brand: Brand): Promise<Record<FormatId, number>> {
   const saved = await db.readJSON<{ weights?: Record<FormatId, number> }>(`insights/${brand.id}/formatos.json`).catch(() => null);

@@ -34,8 +34,57 @@ function silences(wav: string): number[] {
  * Genera la voz de TODO el guion en una sola llamada (ahorra cuota) y la corta en escenas
  * usando las pausas reales entre frases. Devuelve las escenas con sus duraciones en frames.
  */
+/** Voz de cada personaje en las historias con diálogo (Edge, gratis). El mentor usa la voz de la marca. */
+function speakerVoice(brand: Brand, speaker: string) {
+  if (/mam|madre|novia|amiga|hermana/i.test(speaker)) return "es-MX-DaliaNeural";
+  if (/mentor|pap|maestr|coach|narrador/i.test(speaker)) return brand.voice.tts.voice;
+  return "es-EC-LuisNeural"; // novato, hijo, amigo
+}
+
+function edgeSay(voice: string, rate: string, text: string, out: string) {
+  const mp3 = out + ".mp3";
+  for (let i = 0; ; i++) {
+    try {
+      execFileSync("edge-tts", ["--voice", voice, `--rate=${rate}`, "--text", text, "--write-media", mp3], { stdio: "pipe", timeout: 120_000 });
+      break;
+    } catch (e: any) {
+      if (i >= 2) throw new Error(`Edge TTS falló: ${String(e.stderr ?? e.message).slice(0, 200)}`);
+      execFileSync("sleep", ["8"]);
+    }
+  }
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", mp3, "-ar", "44100", "-ac", "1", out]);
+}
+
+/** Historia con diálogo: cada escena con la voz de su personaje; duraciones exactas por escena. */
+function dialogueOver(brand: Brand, scenes: Scene[], workDir: string) {
+  const gap = 0.25;
+  const parts: string[] = [];
+  const timed: Scene[] = scenes.map((sc, i) => {
+    const wav = resolve(workDir, `s${i}.wav`);
+    edgeSay(speakerVoice(brand, String(sc.speaker ?? "mentor")), brand.voice.tts.rate ?? "+0%", sc.voice.trim(), wav);
+    const padded = resolve(workDir, `p${i}.wav`);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", wav, "-af", `apad=pad_dur=${gap}`, "-ar", "44100", "-ac", "1", padded]);
+    parts.push(padded);
+    const sec = seconds(padded);
+    const frames = Math.round(sec * FPS) + (i === scenes.length - 1 ? Math.round(0.6 * FPS) : 0);
+    return { ...sc, speechFrames: Math.round((sec - gap) * FPS), frames };
+  });
+  const list = resolve(workDir, "list.txt");
+  writeFileSync(list, parts.map((p) => `file '${p}'`).join("\n"));
+  const full = resolve(workDir, "full.wav");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", full]);
+  const voice = resolve(workDir, "voice.wav");
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", full, "-af", "apad=pad_dur=0.6,loudnorm=I=-14:TP=-1.5", "-ar", "44100", "-ac", "1", voice]);
+  return { scenes: timed, voice };
+}
+
 export async function voiceOver(brand: Brand, scenes: Scene[], workDir: string, onScene?: (i: number) => Promise<void>) {
   mkdirSync(workDir, { recursive: true });
+  if (brand.voice.tts.engine === "edge" && !env.mockLlm && scenes.some((sc) => sc.speaker)) {
+    const r = dialogueOver(brand, scenes, workDir);
+    await onScene?.(scenes.length - 1);
+    return r;
+  }
   const full = resolve(workDir, "full.wav");
   // En modo simulado la voz es silencio, salvo con Edge (gratis y sin cuota): así se prueba la voz real
   if (brand.voice.tts.engine === "silent" || (env.mockLlm && brand.voice.tts.engine !== "edge")) {
@@ -99,7 +148,7 @@ export async function voiceOver(brand: Brand, scenes: Scene[], workDir: string, 
 }
 
 /** Renderiza el Short con Remotion. Devuelve la ruta del mp4. */
-export async function renderShort(brand: Brand, videoId: string, scenes: Scene[], onProgress?: (p: number) => Promise<void>) {
+export async function renderShort(brand: Brand, videoId: string, scenes: Scene[], onProgress?: (p: number) => Promise<void>, layout = "clasico") {
   const workDir = resolve(TMP, "render", videoId);
   const publicDir = resolve(workDir, "public");
   rmSync(workDir, { recursive: true, force: true });
@@ -115,7 +164,7 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
     publicDir,
     outDir: resolve(workDir, "bundle"),
   });
-  const inputProps = { scenes: timed, audio: "voice.wav", brand: { ...brand.visual, ...paletteFor(brand, videoId) } };
+  const inputProps = { scenes: timed, audio: "voice.wav", brand: { ...brand.visual, ...paletteFor(brand, videoId), layout: scenes.some((sc) => sc.speaker) ? "dialogo" : layout } };
   const browserExecutable = process.env.REMOTION_CHROME || null;
   const composition = await selectComposition({ serveUrl, id: "Short", inputProps, browserExecutable });
   const out = resolve(workDir, `${videoId}.mp4`);

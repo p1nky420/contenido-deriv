@@ -43,6 +43,7 @@ const Background: React.FC = () => {
 
 const Chrome: React.FC = () => (
   <AbsoluteFill style={{ fontFamily: T.sans }}>
+    {T.layout === "clasico" ? <>
     <div style={{ position: "absolute", top: 240, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
       <div style={{ background: T.white, color: "#000", fontWeight: 800, fontSize: 36, padding: "14px 34px", borderRadius: 14 }}>
         📈 {T.pill}
@@ -51,6 +52,10 @@ const Chrome: React.FC = () => (
     <div style={{ position: "absolute", top: 318, left: 60, right: 200, textAlign: "center", fontFamily: T.mono, fontSize: 24, lineHeight: 1.35, color: T.muted, letterSpacing: 1 }}>
       {T.disclaimer}
     </div>
+    </> : (
+      // Pantalla completa / diálogo: sin franja arriba; el aviso legal va chico abajo
+      <div style={{ position: "absolute", bottom: 86, left: 60, right: 200, textAlign: "center", fontFamily: T.mono, fontSize: 20, color: T.muted, letterSpacing: 1 }}>{T.disclaimer}</div>
+    )}
     {/* Dónde seguirte: nombre de la red + usuario, claro y legible */}
     <div style={{ position: "absolute", bottom: 130, left: 60, right: 200, display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap" }}>
       {(T.handleInstagram || T.handleYoutube
@@ -82,8 +87,8 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
   const hl = (scene.highlight ?? []).map((h) => h.toLowerCase());
   const clean = (w: string) => w.toLowerCase().replace(/[.,!?¿¡:;…"]/g, "");
   return (
-    <div style={{ position: "absolute", bottom: 500, left: 60, right: 200, boxSizing: "border-box", textAlign: "center",
-      fontFamily: T.sans, fontWeight: 900, fontSize: 66, lineHeight: 1.15, textTransform: "uppercase", color: T.white,
+    <div style={{ position: "absolute", bottom: T.layout === "clasico" ? 500 : 330, left: 60, right: 200, boxSizing: "border-box", textAlign: "center",
+      fontFamily: T.sans, fontWeight: 900, fontSize: T.layout === "clasico" ? 66 : 84, lineHeight: 1.15, textTransform: "uppercase", color: T.white,
       textShadow: "0 6px 24px rgba(0,0,0,0.9)" }}>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 22, rowGap: 6 }}>
         {chunk.map((w, i) => {
@@ -134,11 +139,33 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ opacity: enter, transform: `translate(${shake}px, ${interpolate(enter, [0, 1], [30, 0])}px) scale(${punch})` }}>
-        <div style={{ position: "absolute", top: 400, left: 60, right: 200, height: 880 }}>
+        <div style={T.layout === "clasico"
+          ? { position: "absolute", top: 400, left: 60, right: 200, height: 880 }
+          : { position: "absolute", top: T.layout === "dialogo" ? 260 : 170, left: 40, right: 160, height: T.layout === "dialogo" ? 1090 : 1180, transform: "scale(1.06)", transformOrigin: "top center" }}>
           <C scene={scene} />
         </div>
       </AbsoluteFill>
+      {T.layout === "dialogo" && scene.speaker ? <Speaker scene={scene} /> : null}
       <Captions scene={scene} />
+    </AbsoluteFill>
+  );
+};
+
+/** Historia con diálogo: quién habla (con su color) y la hora de la escena, como en los videos de historias. */
+const Speaker: React.FC<{ scene: Scene }> = ({ scene }) => {
+  const f = useCurrentFrame();
+  const name = String(scene.speaker);
+  const mentor = /mentor|pap|maestr|coach/i.test(name);
+  const pop = interpolate(f, [0, 8], [0.6, 1], { extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ fontFamily: T.sans, pointerEvents: "none" }}>
+      {scene.time ? (
+        <div style={{ position: "absolute", top: 90, left: 60, right: 200, textAlign: "center", fontWeight: 900, fontSize: 72, color: T.white, textShadow: "0 4px 18px #000", letterSpacing: 1 }}>{String(scene.time)}</div>
+      ) : null}
+      <div style={{ position: "absolute", bottom: 560, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
+        <div style={{ transform: `scale(${pop})`, background: mentor ? T.green : T.gold, color: "#000", fontWeight: 900, fontSize: 40,
+          padding: "8px 26px", borderRadius: 999, textTransform: "uppercase", letterSpacing: 2 }}>{name}</div>
+      </div>
     </AbsoluteFill>
   );
 };

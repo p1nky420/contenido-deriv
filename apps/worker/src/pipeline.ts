@@ -57,7 +57,7 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
     await db.updateVideo(v.id, { status: "copy", script });
     const copy = await writeCopy(brand, script, r, v.id);
     await db.updateVideo(v.id, { status: "editing", copy });
-    const { path, file, seconds } = await edit(brand, v.id, script);
+    const { path, file, seconds } = await edit(brand, v.id, script, v.slot);
     await db.updateVideo(v.id, { status: "qa", video_path: path });
     const qa = await review(brand, v.id, script, file, seconds);
     await db.updateVideo(v.id, { status: "compliance", qa });

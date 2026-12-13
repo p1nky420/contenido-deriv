@@ -21,6 +21,8 @@ export const T = {
   disclaimer: "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo",
   // Estilo de plantilla: "terminal" (MatFx) o "studio" (MG Web Studio)
   style: "terminal",
+  /** Diseño de pantalla: "clasico" | "full" (pantalla completa) | "dialogo" (historia con dos personajes) */
+  layout: "clasico" as string,
   accent: "#7C5CFF",
   accent2: "#2A1A6B",
   studioDark: "#08080A",
