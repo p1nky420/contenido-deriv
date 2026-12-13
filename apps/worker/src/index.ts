@@ -81,6 +81,33 @@ async function main() {
           top: pb.hallazgos.slice(0, 10).map((h) => ({ src: h.source, acc: h.account, views: h.views, x: +h.outlier.toFixed(1), title: h.title, gancho: h.breakdown?.gancho_voz, porque: h.breakdown?.por_que_funciona, dur: h.breakdown?.duracion_s, cortes: h.breakdown?.cortes_por_10s })) }, null, 1));
       }
     }
+  } else if (cmd === "resumen") {
+    // Resumen semanal: los 3 mejores y los 3 peores de los últimos 7 días, con formato y diseño
+    const { igFor, reelStats } = await import("./publish/instagram.js");
+    const { ytFor, stats } = await import("./publish/youtube.js");
+    for (const b of brands) {
+      const vids = (await db.listVideos(b.id, { statuses: ["published"], since: new Date(Date.now() - 7 * 864e5).toISOString() }));
+      const ig = igFor(b); const yt = await ytFor(b).catch(() => null);
+      const ytIds = vids.map((v) => (v.published as { youtube?: { id?: string } } | null)?.youtube?.id).filter(Boolean) as string[];
+      const ys = yt ? await stats(yt, ytIds).catch(() => ({} as Record<string, { views: number }>)) : {};
+      type Row = { v: (typeof vids)[number]; igv: number; sh: number; sv: number; yv: number; fmt: string; layout: string };
+      const rows: Row[] = [];
+      for (const v of vids) {
+        const p = (v.published ?? {}) as { instagram?: { id?: string }; youtube?: { id?: string } };
+        const i = ig && p.instagram?.id ? await reelStats(ig, p.instagram.id).catch(() => null) : null;
+        const yv = p.youtube?.id ? ys[p.youtube.id]?.views ?? 0 : 0;
+        const layout = Math.floor(Date.parse(v.slot) / (12 * 3600e3)) % 2 ? "pantalla completa" : "clásico";
+        const fmt = (v.brief as { viral?: string } | null)?.viral ?? "antiguo";
+        rows.push({ v, igv: i?.views ?? 0, sh: i?.shares ?? 0, sv: i?.saved ?? 0, yv, fmt, layout: fmt === "dialogo" ? "diálogo" : layout });
+      }
+      rows.sort((a, z) => z.igv + z.yv - (a.igv + a.yv));
+      const line = (r: Row) => `${r.v.slot.slice(5, 10)} · IG ${r.igv} vistas, ${r.sh} compartidos, ${r.sv} guardados · YT ${r.yv} · formato ${r.fmt} · diseño ${r.layout} · ${(r.v.script?.title ?? "").slice(0, 70)}`;
+      console.log(`::notice title=${b.name} · ${rows.length} videos en 7 días · IG ${rows.reduce((a, r) => a + r.igv, 0)} vistas · YT ${rows.reduce((a, r) => a + r.yv, 0)}::resumen`);
+      rows.slice(0, 3).forEach((r) => console.log(`::notice title=MEJOR::${line(r)}`));
+      rows.slice(-3).reverse().forEach((r) => console.log(`::notice title=PEOR::${line(r)}`));
+      const pesos = await db.readJSON(`insights/${b.id}/formatos.json`).catch(() => null) as { weights?: Record<string, number>; resumen?: string } | null;
+      if (pesos) console.log(`::notice title=PESOS::${JSON.stringify(pesos.weights)} · ${String(pesos.resumen ?? "").slice(0, 300)}`);
+    }
   } else if (cmd === "verify") {
     const { verifyInstagram } = await import("./publish/instagram.js");
     const { verifyYoutube } = await import("./publish/youtube.js");

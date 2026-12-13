@@ -14,6 +14,10 @@ on:
         description: "Solo verificar conexiones (no publica nada)"
         type: boolean
         default: false
+      resumen:
+        description: "Solo el resumen semanal (no publica nada)"
+        type: boolean
+        default: false
       borrar_youtube:
         description: "Borrar videos de YouTube (marca:id1,id2). No publica nada"
         required: false
@@ -43,11 +47,13 @@ jobs:
       - run: npm ci --workspace apps/worker --include-workspace-root
       - if: ${{ inputs.verificar }}
         run: npm run verify --workspace apps/worker
+      - if: ${{ inputs.resumen }}
+        run: cd apps/worker && npx tsx src/index.ts resumen
       - if: ${{ inputs.borrar_youtube != '' && inputs.borrar_youtube != null }}
         env:
           BORRAR: ${{ inputs.borrar_youtube }}
         run: |
           cd apps/worker
           npx tsx src/index.ts yt-delete "${BORRAR%%:*}" "${BORRAR#*:}"
-      - if: ${{ !inputs.verificar && !inputs.borrar_youtube }}
+      - if: ${{ !inputs.verificar && !inputs.resumen && !inputs.borrar_youtube }}
         run: npm run publish
