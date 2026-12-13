@@ -3,7 +3,7 @@
   "name": "MatFx",
   "language": "es-419",
   "timezone": "America/Guayaquil",
-  "niche": "Educación de trading con conceptos institucionales (ICT, Smart Money, IPDA, estructura de mercado, liquidez, FVG, order blocks) explicada simple para principiantes de Latinoamérica. Contenido de valor primero; la práctica se hace en cuenta demo.",
+  "niche": "Educación de trading para principiantes de Latinoamérica, con foco en Volatility 75 (índice sintético de Deriv) y en conceptos institucionales (estructura de mercado, liquidez, order blocks, FVG) aplicados a V75. Contenido de valor primero; la práctica se hace en cuenta demo.",
   "audience": "Hombres y mujeres de 18 a 35 años en Latinoamérica que están empezando en trading y quieren aprender sin perder dinero.",
   "voice": {
     "persona": "Mateo, de MatFx: un trader que enseña lo que le hubiera gustado saber al empezar. Habla tranquilo y claro, como explicándole a un amigo frente al gráfico. Usa ejemplos concretos, tutea y nunca exagera.",
@@ -18,12 +18,12 @@
     {
       "time": "08:00",
       "format": "serie",
-      "description": "Episodio de la serie 'Trading institucional desde cero': un concepto por video, explicado con gráfico animado y un ejemplo."
+      "description": "Episodio de la serie 'Volatility 75 desde cero': un concepto por video, explicado simple para principiantes, con gráfico animado y un ejemplo en V75."
     },
     {
       "time": "20:00",
       "format": "serie",
-      "description": "Episodio de la serie 'Trading institucional desde cero': un concepto por video, explicado con gráfico animado y un ejemplo."
+      "description": "Episodio de la serie 'Volatility 75 desde cero': un concepto por video, explicado simple para principiantes, con gráfico animado y un ejemplo en V75."
     }
   ],
   "visual": {
@@ -60,7 +60,8 @@
       "El aviso de riesgo y la relación de afiliado deben aparecer en la descripción.",
       "No usar el nombre Deriv como si fuéramos Deriv; somos afiliados.",
       "No dar señales de compra/venta ni recomendaciones de inversión personalizadas.",
-      "Datos y noticias deben venir de las fuentes del Investigador; si no hay fuente, no se afirma."
+      "Datos y noticias deben venir de las fuentes del Investigador; si no hay fuente, no se afirma.",
+      "No afirmar que V75 se puede predecir, que está 'manipulado' ni que un bot o estrategia gana siempre."
     ],
     "bannedPatterns": [
       "gan(a|é|ar|aste) \\$?\\d",
@@ -103,119 +104,103 @@
     ]
   },
   "series": {
-    "name": "Trading institucional desde cero",
+    "name": "Volatility 75 desde cero",
     "episodes": [
       {
-        "title": "Trading institucional: por qué los grandes mueven el precio",
-        "brief": "Qué es el trading institucional o 'dinero inteligente': los bancos y fondos mueven el precio buscando liquidez (las órdenes y stops de los demás), y por qué entender eso cambia cómo lees un gráfico."
+        "title": "Qué es Volatility 75",
+        "brief": "Volatility 75 (V75) es un índice sintético de Deriv: no es una empresa, ni una acción, ni una moneda. Su precio lo genera un algoritmo con una volatilidad constante del 75%. Qué significa eso para alguien que empieza."
       },
       {
-        "title": "Estructura de mercado: altos y bajos",
-        "brief": "Higher highs / higher lows y lower highs / lower lows: cómo leer si el mercado sube, baja o está en rango."
+        "title": "Por qué V75 se opera 24/7",
+        "brief": "V75 abre todos los días, también fines de semana y feriados, y no le afectan las noticias económicas. Ventaja (puedes practicar a cualquier hora) y peligro (es fácil sobreoperar)."
       },
       {
-        "title": "BOS: la ruptura de estructura",
-        "brief": "Break of Structure: cuándo confirma que la tendencia sigue y el error de confundirla con una mecha."
+        "title": "V75 vs V75 (1s): la diferencia",
+        "brief": "Hay dos versiones: la normal y la (1s), cuyo precio se actualiza cada segundo. Qué cambia en la práctica y cuál conviene mirar al empezar."
       },
       {
-        "title": "CHoCH: el primer aviso de cambio",
-        "brief": "Change of Character: la primera señal de que la tendencia podría girar, y por qué no es entrada por sí sola."
+        "title": "V75 vs forex: ¿cuál es para ti?",
+        "brief": "Diferencias entre un índice sintético y un par de forex como EURUSD: horario, noticias, velocidad del movimiento. Sin decir que uno es 'mejor': para quién encaja cada uno."
       },
       {
-        "title": "Liquidez: dónde están los stops",
-        "brief": "Buy side y sell side liquidity: los stops sobre máximos y bajo mínimos son el 'combustible' del precio."
+        "title": "Dónde se opera V75",
+        "brief": "Las plataformas donde se puede operar V75: Deriv Trader, MT5, Deriv Bot y TradingView. Qué es cada una en una frase y por dónde empezar en demo."
       },
       {
-        "title": "Iguales máximos y mínimos: la trampa",
-        "brief": "Equal highs / equal lows: por qué los dobles techos 'perfectos' suelen ser liquidez que se barre."
+        "title": "Cuenta demo: tu primer paso en V75",
+        "brief": "Por qué practicar V75 con dinero virtual antes de arriesgar un dólar, y qué medir en la demo (no solo si ganaste o perdiste)."
       },
       {
-        "title": "Barrida de liquidez (stop hunt)",
-        "brief": "Liquidity sweep: el precio toma los stops y gira; cómo distinguirlo de una ruptura real."
+        "title": "Cómo leer el gráfico de V75",
+        "brief": "Velas, temporalidades (1m, 5m, 15m, 1h) y por qué en V75 conviene mirar una temporalidad mayor antes de entrar."
       },
       {
-        "title": "Fair Value Gap explicado",
-        "brief": "FVG / imbalance de 3 velas: qué es, cómo dibujarlo y por qué el precio suele volver a él."
+        "title": "Estructura de mercado en V75",
+        "brief": "Altos y bajos más altos, altos y bajos más bajos, y rango, aplicados a un gráfico de V75."
       },
       {
-        "title": "Order Block: la última vela antes del impulso",
-        "brief": "Bullish y bearish order block: definición institucional y cómo validarlo con desplazamiento."
+        "title": "Soportes y resistencias en V75",
+        "brief": "Zonas donde el precio de V75 suele reaccionar y el error de dibujar líneas exactas en vez de zonas."
       },
       {
-        "title": "Desplazamiento: velas que dejan huella",
-        "brief": "Displacement: velas grandes que rompen estructura y dejan FVG; por qué importan."
+        "title": "Liquidez en V75: dónde están los stops",
+        "brief": "Por qué el precio de V75 suele ir a buscar los máximos y mínimos obvios antes de girar."
       },
       {
-        "title": "Premium y descuento",
-        "brief": "Rango de dealing, nivel 50% (equilibrio): comprar en descuento, vender en premium."
+        "title": "Barrida de liquidez en V75",
+        "brief": "Cómo se ve una barrida (el precio toma los stops y gira) en V75 y cómo distinguirla de una ruptura real."
       },
       {
-        "title": "OTE: la zona de entrada óptima",
-        "brief": "Optimal Trade Entry: retroceso 62%-79% de Fibonacci dentro del concepto institucional."
+        "title": "Order block en V75",
+        "brief": "La última vela contraria antes de un impulso fuerte: cómo identificarla en V75 y por qué no todas sirven."
       },
       {
-        "title": "Killzones: las horas que importan",
-        "brief": "Sesión de Londres y Nueva York (hora de Ecuador): por qué la volatilidad se concentra ahí."
+        "title": "Fair Value Gap en V75",
+        "brief": "El hueco de 3 velas que deja un movimiento fuerte en V75, cómo dibujarlo y por qué el precio suele volver a él."
       },
       {
-        "title": "Power of 3: acumulación, manipulación, distribución",
-        "brief": "AMD / Power of 3: cómo se forma la vela diaria en tres fases."
+        "title": "Stop loss en V75: no es opcional",
+        "brief": "V75 se mueve rápido: por qué operar sin stop loss es la forma más común de perder una cuenta pequeña."
       },
       {
-        "title": "Judas Swing: el movimiento falso",
-        "brief": "Judas swing: el movimiento inicial falso de la sesión antes del movimiento real."
+        "title": "Tamaño de lote en V75",
+        "brief": "Por qué el tamaño de la posición importa más que la entrada, y cómo un lote demasiado grande quema una cuenta de pocos dólares."
       },
       {
-        "title": "Qué es IPDA",
-        "brief": "Interbank Price Delivery Algorithm: la idea de institucional de que el precio se entrega buscando liquidez e ineficiencias."
+        "title": "La regla del 1% en V75",
+        "brief": "Arriesgar un porcentaje pequeño y fijo por operación: cómo se calcula y por qué mantiene viva tu cuenta."
       },
       {
-        "title": "IPDA: rangos de 20, 40 y 60 días",
-        "brief": "Los lookbacks de 20/40/60 días de IPDA: qué máximos y mínimos mirar como objetivos."
+        "title": "Riesgo/beneficio en V75",
+        "brief": "Qué es 1:2 o 1:3 y por qué puedes acertar menos de la mitad de las veces y aun así no perder."
       },
       {
-        "title": "Daily bias: hacia dónde va el día",
-        "brief": "Cómo armar un sesgo diario con estructura, liquidez y premium/descuento."
+        "title": "5 errores que queman cuentas en V75",
+        "brief": "Sin stop, lote grande, operar por aburrimiento, perseguir pérdidas, cambiar de plan a cada rato."
       },
       {
-        "title": "Breaker block",
-        "brief": "Breaker: un order block que falló y cambia de rol tras barrer liquidez."
+        "title": "Sobreoperar: la trampa de un mercado 24/7",
+        "brief": "Como V75 nunca cierra, mucha gente opera de más. Cómo poner un límite de operaciones y de horario."
       },
       {
-        "title": "Mitigation block",
-        "brief": "Mitigation block vs breaker: la diferencia clave."
+        "title": "Deriv Bot: qué es",
+        "brief": "Deriv Bot permite armar bots con bloques, sin programar. Qué puede hacer, qué no, y por qué se prueba siempre en demo."
       },
       {
-        "title": "SMT divergence",
-        "brief": "Divergencia SMT entre activos correlacionados (por ejemplo EURUSD vs GBPUSD)."
+        "title": "Bots y martingala: el peligro",
+        "brief": "Por qué ningún bot gana siempre y por qué la martingala (duplicar después de perder) puede vaciar una cuenta en pocas operaciones."
       },
       {
-        "title": "Silver Bullet",
-        "brief": "El modelo Silver Bullet de institucional: ventana horaria y FVG."
+        "title": "Backtesting en V75",
+        "brief": "Cómo revisar gráficos pasados de V75 para probar una idea antes de arriesgar, y qué anotar."
       },
       {
-        "title": "Marcos de tiempo: de arriba hacia abajo",
-        "brief": "Análisis top-down: semanal/diario para sesgo, 15m/5m para entrada."
+        "title": "Tu plan de trading para V75",
+        "brief": "Las 5 reglas escritas que debería tener tu plan: horario, temporalidad, entrada, stop, riesgo máximo del día."
       },
       {
-        "title": "Gestión de riesgo estilo institucional",
-        "brief": "Riesgo fijo por operación, relación riesgo/beneficio y por qué el 1% salva cuentas."
-      },
-      {
-        "title": "Diario de trading: tu mejor maestro",
-        "brief": "Cómo llevar un diario y medir tu modelo con datos, no con emociones."
-      },
-      {
-        "title": "Errores que cometen los que empiezan con institucional",
-        "brief": "Ver order blocks en todos lados, operar sin sesgo, entrar sin confirmación."
-      },
-      {
-        "title": "Backtesting: probar antes de arriesgar",
-        "brief": "Cómo hacer backtesting manual de un concepto institucional y por qué practicar en demo primero."
-      },
-      {
-        "title": "Psicología: el plan antes que la emoción",
-        "brief": "Reglas escritas, aceptar pérdidas y no perseguir el mercado."
+        "title": "Psicología en V75",
+        "brief": "V75 se mueve rápido y tus emociones también: cómo cortar el día después de 2 pérdidas y no operar enojado."
       }
     ]
   },
@@ -247,19 +232,19 @@
     },
     {
       "keyword": "ICT",
-      "message": "¡Hola! 👋 Gracias por seguir la serie \"Trading institucional desde cero\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\nPara practicar lo que aprendes, este es el broker que recomendamos (cuenta demo gratis):\n👉 https://bit.ly/AbreTuCuentaDEMO",
+      "message": "¡Hola! 👋 Gracias por seguir la serie \"Volatility 75 desde cero\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\nPara practicar lo que aprendes, este es el broker que recomendamos (cuenta demo gratis):\n👉 https://bit.ly/AbreTuCuentaDEMO",
       "reply": "¡Te escribí por DM! 📩",
       "summary": true
     }
   ],
   "explorer": {
     "queries": [
-      "ICT trading español",
-      "smart money concepts español",
+      "volatility 75",
+      "volatility 75 index estrategia",
+      "indices sinteticos deriv",
+      "deriv bot",
+      "como operar volatility 75",
       "estructura de mercado trading",
-      "liquidez trading institucional",
-      "order block explicado",
-      "fair value gap explicado",
       "trading para principiantes"
     ],
     "accounts": [

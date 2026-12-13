@@ -43,7 +43,12 @@ Devuelve JSON: {"plan":[{"slot":"HH:MM","format":"...","angle":"tema y ángulo c
 async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<Brief[]> {
   const s = brand.series!;
   return work(brand.id, "director", `Serie "${s.name}": parrilla del ${date}`, async () => {
-    const done = recent.filter((v) => v.status !== "failed" && typeof v.brief?.episode === "number").map((v) => v.brief!.episode!);
+    // Solo cuentan los episodios de ESTA serie: al cambiar de serie, la numeración arranca en 1
+    // (los videos antiguos sin "series" pertenecían a "Trading institucional desde cero").
+    const serieOf = (v: Video) => v.brief?.series ?? "Trading institucional desde cero";
+    const done = recent
+      .filter((v) => v.status !== "failed" && typeof v.brief?.episode === "number" && serieOf(v) === s.name)
+      .map((v) => v.brief!.episode!);
     let next = (done.length ? Math.max(...done) : 0) + 1;
     const every = brand.ctas?.brokerEvery ?? 0;
     // Horarios de ese día que ya tienen episodio: no consumen un número nuevo (evita saltarse episodios)
@@ -59,6 +64,7 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
         slot: slot.time,
         format: slot.format,
         episode: n,
+        series: s.name,
         ctaKind: every && n % every === 0 ? "broker" : "community",
         angle: `${s.name}, parte ${n}: ${ep.title}. ${ep.brief}`,
         why: `Siguiente episodio de la serie (${n}/${s.episodes.length})`,
