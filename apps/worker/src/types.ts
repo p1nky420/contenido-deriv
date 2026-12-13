@@ -34,7 +34,7 @@ export type Brand = {
   insights?: string[];
 };
 
-export type Brief = { slot: string; format: string; angle: string; why: string; episode?: number; ctaKind?: "community" | "broker"; viral?: string; remixOf?: string };
+export type Brief = { slot: string; format: string; angle: string; why: string; episode?: number; series?: string; ctaKind?: "community" | "broker"; viral?: string; remixOf?: string };
 export type Research = { topic: string; facts: { fact: string; source?: string }[]; hooks: string[]; sources: { title: string; url: string }[] };
 export type Scene = { type: string; voice: string; highlight?: string[]; [k: string]: unknown };
 export type Script = { title: string; scenes: Scene[]; hook?: { formula: string; score: number; verdict: string } };
