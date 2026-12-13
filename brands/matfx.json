@@ -21,11 +21,6 @@
       "description": "Episodio de la serie 'Trading institucional desde cero': un concepto por video, explicado con gráfico animado y un ejemplo."
     },
     {
-      "time": "13:00",
-      "format": "serie",
-      "description": "Episodio de la serie 'Trading institucional desde cero': un concepto por video, explicado con gráfico animado y un ejemplo."
-    },
-    {
       "time": "20:00",
       "format": "serie",
       "description": "Episodio de la serie 'Trading institucional desde cero': un concepto por video, explicado con gráfico animado y un ejemplo."
@@ -85,7 +80,7 @@
     ]
   },
   "quality": {
-    "minScore": 8,
+    "minScore": 8.5,
     "maxAttempts": 3,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",

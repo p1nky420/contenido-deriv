@@ -18,6 +18,9 @@ export async function review(brand: Brand, videoId: string, script: Script, file
     const texts = script.scenes.flatMap((sc) => Object.values(sc).filter((x): x is string => typeof x === "string"));
     const filler = [...new Set(texts.flatMap(findFiller))];
     if (filler.length) hard.push(`Relleno o frase robótica que hay que quitar: ${filler.map((f) => `"${f}"`).join(", ")}. Reemplázala por contenido concreto.`);
+    // Momento para compartir por DM (la señal que más alcance da en Reels)
+    if (!/m[aá]nd(a|á)selo|p[aá]sale (esto|este)|env[ií]ale|comp[aá]rtelo|etiqueta a|a tu amig|a ese amig|a alguien que/i.test(texts.join(" ")))
+      hard.push('Falta el momento para compartir: agrega una frase tipo "Mándaselo a tu amigo que siempre pone el stop debajo del mínimo" (específica de este tema), antes del cierre.');
     // Misma frase repetida en dos escenas
     const voices = script.scenes.map((sc) => (sc.voice ?? "").toLowerCase().replace(/[^\p{L}\s]/gu, "").trim()).filter(Boolean);
     if (new Set(voices).size < voices.length) hard.push("Dos escenas dicen lo mismo. Cada escena debe aportar algo nuevo.");

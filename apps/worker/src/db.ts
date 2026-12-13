@@ -65,7 +65,7 @@ class SupabaseDB implements DB {
   }
   async uploadFile(path: string, localFile: string) {
     const body = readFileSync(localFile);
-    this.ok(await this.sb.storage.from("videos").upload(path, body, { contentType: "video/mp4", upsert: true }));
+    this.ok(await this.sb.storage.from("videos").upload(path, body, { contentType: path.endsWith(".jpg") ? "image/jpeg" : "video/mp4", upsert: true }));
   }
   async downloadFile(path: string, localFile: string) {
     const data = this.ok(await this.sb.storage.from("videos").download(path)) as Blob;

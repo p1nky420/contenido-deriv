@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
+import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { env, TMP } from "./env.js";
 import { tts } from "./llm.js";
 import type { Brand, Scene } from "./types.js";
@@ -127,7 +127,14 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
       if (p - last >= 10) { last = p; void onProgress?.(p); }
     },
   });
-  return { file: out, seconds: timed.reduce((a, s) => a + (s.frames as number), 0) / FPS };
+  // Portada aparte (imagen): el video ya no pierde el primer segundo y medio con texto quieto
+  let cover: string | null = null;
+  try {
+    const cc = await selectComposition({ serveUrl, id: "Cover", inputProps, browserExecutable });
+    cover = resolve(workDir, `${videoId}.jpg`);
+    await renderStill({ composition: cc, serveUrl, output: cover, inputProps, browserExecutable, imageFormat: "jpeg", jpegQuality: 90 });
+  } catch (e) { console.warn("  Portada no generada:", (e as Error).message.slice(0, 120)); cover = null; }
+  return { file: out, cover, seconds: timed.reduce((a, s) => a + (s.frames as number), 0) / FPS };
 }
 
 

@@ -163,7 +163,8 @@ export async function publishDue(brand: Brand) {
         if (!ig?.id && igAcc) {
           try {
             const url = await db.signedUrl(v.video_path!);
-            const r = await uploadReel(igAcc, url, v.copy!.instagram.caption);
+            const cover = await db.signedUrl(v.video_path!.replace(/\.mp4$/, ".jpg")).catch(() => undefined);
+            const r = await uploadReel(igAcc, url, v.copy!.instagram.caption, cover);
             published.instagram = r;
             await say(brand.id, "publicador", `Instagram listo: ${r.url || r.id}`, v.id);
             try { await commentReel(igAcc, r.id, v.copy!.pinnedComment); } catch { /* el comentario es opcional */ }

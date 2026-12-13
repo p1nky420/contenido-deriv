@@ -153,6 +153,7 @@ y su texto en pantalla (title o word) es: "${hook.onScreen}". No lo cambies; el 
 
 Escenas disponibles:${style === "studio" ? STUDIO_CATALOG : SCENE_CATALOG}
 
+MOMENTO PARA COMPARTIR (obligatorio): justo antes del cierre, una frase que dé ganas de mandar el video por DM a alguien concreto, ligada a ESTE tema. Ej.: "Mándaselo a tu amigo que siempre entra tarde", "Pásale esto a quien quemó su cuenta por no poner stop". Nada genérico como "compártelo".
 CÓMO SE ESCRIBE (lo más importante):
 La gente se queda hasta el final cuando entiende y cada frase le enseña algo nuevo, no por frases de suspenso.
 - UNA sola idea por video, contada como se la explicarías a un amigo que recién empieza, en este orden natural:

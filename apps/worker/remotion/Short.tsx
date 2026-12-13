@@ -143,10 +143,10 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   );
 };
 
-/** Portada del primer segundo: el gancho en letras gigantes, centrado, para que pare el scroll y se lea en la cuadrícula del perfil. */
-const Poster: React.FC<{ text: string }> = ({ text }) => {
+/** Portada (se sube aparte como imagen; el video arranca directo con acción): el gancho en letras gigantes, centrado, para que pare el scroll y se lea en la cuadrícula del perfil. */
+export const Poster: React.FC<{ text: string; still?: boolean }> = ({ text, still }) => {
   const f = useCurrentFrame();
-  const fade = interpolate(f, [0, 30, 42], [1, 1, 0], { extrapolateRight: "clamp" });
+  const fade = still ? 1 : interpolate(f, [0, 30, 42], [1, 1, 0], { extrapolateRight: "clamp" });
   const words = text.toUpperCase().split(/\s+/).filter(Boolean).slice(0, 7);
   const hi = Math.min(words.length - 1, Math.max(0, words.findIndex((w) => w.length >= 5)));
   return (
@@ -176,7 +176,7 @@ const Progress: React.FC<{ total: number }> = ({ total }) => {
 
 const STOP = /^(el|la|los|las|un|una|de|del|y|o|que|en|a|al|por|para|con|tu|su|lo|se|es|no|más|mas)$/i;
 /** Texto de portada: una frase completa del gancho (3 a 6 palabras), nunca "Parte 12:" ni una frase cortada a la mitad. */
-function posterText(scenes: Scene[]) {
+export function posterText(scenes: Scene[]) {
   const s0 = scenes[0] as Scene & { title?: string; word?: string; voice?: string };
   const clean = (x?: string) => (x ?? "").replace(/^\s*parte\s+[\wáéíóú]+\s*[:.\-–]?\s*/i, "").replace(/\s+/g, " ").trim();
   const title = clean(s0?.title);
@@ -208,8 +208,13 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
         return el;
       })}
       {studio ? null : <Chrome />}
-      {!studio && posterText(scenes) ? <Sequence from={0} durationInFrames={42}><Poster text={posterText(scenes)!} /></Sequence> : null}
       <Progress total={from} />
     </AbsoluteFill>
   );
+};
+
+/** Imagen de portada del Reel (composición "Cover", un solo cuadro). */
+export const Cover: React.FC<ShortProps> = ({ scenes, brand }) => {
+  if (brand) Object.assign(T, brand);
+  return <AbsoluteFill style={{ background: T.bg }}><Poster still text={posterText(scenes) ?? ""} /></AbsoluteFill>;
 };
