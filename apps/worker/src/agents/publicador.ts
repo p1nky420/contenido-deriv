@@ -14,11 +14,54 @@ function slotUtc(date: string, time: string, tz: string): string {
 }
 
 /**
+ * Orden de la serie: lo que está por aprobar o aprobado de la serie actual ocupa los próximos horarios en orden de episodio
+ * (Parte 1, Parte 2...). Lo pendiente del formato o la serie anterior se descarta para que nunca salga.
+ */
+async function compactSeries(brand: Brand) {
+  const serie = brand.series?.name;
+  if (!serie) return;
+  const now = Date.now();
+  const since = new Date(now - 14 * 864e5).toISOString();
+  const pend = await db.listVideos(brand.id, { statuses: ["awaiting_approval", "approved"], since });
+  for (const v of pend) {
+    const viral = (v.brief as { viral?: string } | null)?.viral;
+    if (v.brief?.series !== serie || !viral) {
+      await db.updateVideo(v.id, { status: "failed", feedback: "DESCARTADO: formato o serie anterior (no se publica)" } as never);
+    }
+  }
+  // Trabajos a medias de la serie vieja (p. ej. de una producción cancelada): fuera, para que no se reciclen
+  const half = await db.listVideos(brand.id, { statuses: ["idea", "research", "script", "copy", "editing", "qa", "compliance"], since });
+  for (const v of half) if (v.brief?.series !== serie)
+    await db.updateVideo(v.id, { status: "failed", feedback: "DESCARTADO: trabajo a medias de la serie anterior" } as never);
+  const mine = pend.filter((v) => v.video_path && v.brief?.series === serie && (v.brief as { viral?: string } | null)?.viral)
+    .sort((a, b) => (a.brief?.episode ?? 0) - (b.brief?.episode ?? 0) || (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
+  // Un video por episodio (el mejor); los demás siguen en la bandeja sin horario propio
+  const seen = new Set<number>();
+  const list = mine.filter((v) => { const e = v.brief?.episode ?? -1; if (seen.has(e)) return false; seen.add(e); return true; });
+  if (!list.length) return;
+  const used = new Set((await db.listVideos(brand.id, { statuses: ["publishing", "published"], since: new Date(now - 864e5).toISOString() })).map((v) => new Date(v.slot).getTime()));
+  const times = brand.slots.map((x) => x.time).sort();
+  const free: string[] = [];
+  for (let d = 0; d < 30 && free.length < list.length; d++) {
+    const date = new Date(now + d * 864e5).toLocaleDateString("en-CA", { timeZone: brand.timezone });
+    for (const time of times) {
+      const iso = slotUtc(date, time, brand.timezone);
+      const t = new Date(iso).getTime();
+      if (t > now + 10 * 60e3 && !used.has(t) && free.length < list.length) free.push(iso);
+    }
+  }
+  for (let i = 0; i < list.length && i < free.length; i++) {
+    if (list[i].slot !== free[i]) await db.updateVideo(list[i].id, { slot: free[i] } as never);
+  }
+}
+
+/**
  * Reacomodo: si aprobaste varios videos para el mismo horario, el de mejor calidad se queda y los demás
  * pasan al siguiente horario libre (nunca se descartan). Un horario está libre si no tiene otro video aprobado o publicado.
  */
 export async function reslotApproved(brand: Brand) {
   const now = Date.now();
+  await compactSeries(brand);
   const since = new Date(now - 12 * 3600e3).toISOString();
   // Aprobados que se quedaron sin salir (p. ej. GitHub estuvo detenido): vuelven a la cola en los próximos horarios
   const approved = (await db.listVideos(brand.id, { statuses: ["approved"], since: new Date(now - 14 * 864e5).toISOString() })).filter((v) => v.video_path);
