@@ -55,7 +55,8 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
     const tzTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit", hour12: false });
     const sameDay = recent.filter((v) => v.status !== "failed" && new Date(v.slot).toLocaleDateString("en-CA", { timeZone: brand.timezone }) === date);
     return brand.slots.map((slot) => {
-      const had = sameDay.find((v) => tzTime(v.slot) === slot.time);
+      // Solo se respeta un video ya planeado si es de la serie actual (no reciclar episodios de la serie vieja)
+      const had = sameDay.find((v) => tzTime(v.slot) === slot.time && serieOf(v) === s.name);
       if (had?.brief) return had.brief as Brief;
       const n = ((next - 1) % s.episodes.length) + 1;
       const ep = s.episodes[n - 1];

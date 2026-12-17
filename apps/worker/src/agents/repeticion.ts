@@ -24,14 +24,23 @@ export function jaccard(a: string, b: string) {
 export const hookOf = (s?: Script | null) => s?.scenes?.[0]?.voice ?? "";
 const topicOf = (v: Video) => `${v.research?.topic ?? ""} ${v.brief?.angle ?? ""}`;
 
+/** Quita lo que comparten todos los episodios ("Parte 2:", el nombre de la serie) para comparar solo el tema. */
+const core = (brand: Brand, t: string) => {
+  let out = t.replace(/\bparte\s+[\wáéíóú]+\s*[:.\-–]?/gi, " ").replace(/\bep(isodio)?\.?\s*\d+/gi, " ");
+  for (const name of [brand.series?.name, "Trading institucional desde cero"].filter(Boolean) as string[]) out = out.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), " ");
+  return out;
+};
+
 export async function checkRepeat(brand: Brand, v: Video, script: Script): Promise<string | null> {
+  // Solo cuenta lo que el público vio o va a ver: no los intentos fallidos/rechazados ni otras versiones de ESTE mismo video
+  const sameEpisode = (x: Video) => x.slot === v.slot || (v.brief?.episode != null && x.brief?.episode === v.brief.episode && (x.brief?.series ?? "") === (v.brief?.series ?? ""));
   const recent = (await db.listVideos(brand.id, { since: new Date(Date.now() - 90 * 864e5).toISOString() }))
-    .filter((x) => x.id !== v.id && x.script && !["failed"].includes(x.status));
+    .filter((x) => x.id !== v.id && x.script && ["published", "approved", "publishing", "awaiting_approval"].includes(x.status) && !sameEpisode(x));
   if (!recent.length) return null;
 
   // 1) Comparación directa de palabras (rápida y sin IA)
   for (const x of recent) {
-    const t = jaccard(script.title, x.script!.title);
+    const t = jaccard(core(brand, script.title), core(brand, x.script!.title));
     const h = jaccard(hookOf(script), hookOf(x.script));
     const tp = jaccard(topicOf(v), topicOf(x));
     if (t >= 0.5 || h >= 0.5 || tp >= 0.6) {
