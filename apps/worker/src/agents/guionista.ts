@@ -112,6 +112,9 @@ const conceptOf = (text: string) => CONCEPT_PATTERNS.find(([re]) => re.test(text
 function matchCharts(script: Script): Script {
   const main = conceptOf(script.title ?? "");
   const used = new Set<string>();
+  // Primeros 2 segundos: gráfico en movimiento (o la batalla de dos gráficos), nunca solo texto
+  const s0 = script.scenes[0];
+  if (s0 && !["chart", "versus"].includes(s0.type)) script.scenes[0] = { ...s0, type: "chart" } as Scene;
   script.scenes = script.scenes.map((sc) => {
     // Sin robot: ni la mascota ni el ícono de robot
     if (sc.type === "mascot") return { ...sc, type: "icon", icon: "lightbulb", label: "TIP", tone: "neutral" } as Scene;

@@ -19,7 +19,7 @@ export async function review(brand: Brand, videoId: string, script: Script, file
     const filler = [...new Set(texts.flatMap(findFiller))];
     if (filler.length) hard.push(`Relleno o frase robótica que hay que quitar: ${filler.map((f) => `"${f}"`).join(", ")}. Reemplázala por contenido concreto.`);
     // Momento para compartir por DM (la señal que más alcance da en Reels)
-    if (!/m[aá]nd(a|á)selo|p[aá]sale (esto|este)|env[ií]ale|comp[aá]rtelo|etiqueta a|a tu amig|a ese amig|a alguien que/i.test(texts.join(" ")))
+    if (!/m[aá]nd[aá](selo|le|lo)|p[aá]sa(selo|le|lo)|env[ií](a|á)(selo|le|lo)|comp[aá]rte(lo|selo)|etiqueta a|a tu (amig|pana|primo|herman|compa)|a ese (amig|pana)|a alguien que|a quien (siempre|todav)/i.test(texts.join(" ")))
       hard.push('Falta el momento para compartir: agrega una frase tipo "Mándaselo a tu amigo que siempre pone el stop debajo del mínimo" (específica de este tema), antes del cierre.');
     // Misma frase repetida en dos escenas
     const voices = script.scenes.map((sc) => (sc.voice ?? "").toLowerCase().replace(/[^\p{L}\s]/gu, "").trim()).filter(Boolean);
@@ -29,7 +29,7 @@ export async function review(brand: Brand, videoId: string, script: Script, file
     const dir = resolve(dirname(file), "frames");
     mkdirSync(dir, { recursive: true });
     const every = Math.max(1, seconds / 6);
-    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", file, "-vf", `fps=1/${every.toFixed(2)},scale=540:-1`, "-frames:v", "6", resolve(dir, "f%02d.jpg")]);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-ss", "1.2", "-i", file, "-vf", `fps=1/${every.toFixed(2)},scale=540:-1`, "-frames:v", "6", resolve(dir, "f%02d.jpg")]);
     const images = readdirSync(dir).filter((f) => f.endsWith(".jpg")).sort()
       .map((f) => ({ mimeType: "image/jpeg", data: readFileSync(resolve(dir, f)).toString("base64") }));
 

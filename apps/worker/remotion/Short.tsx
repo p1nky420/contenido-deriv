@@ -141,7 +141,7 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
       <AbsoluteFill style={{ opacity: enter, transform: `translate(${shake}px, ${interpolate(enter, [0, 1], [30, 0])}px) scale(${punch})` }}>
         <div style={T.layout === "clasico"
           ? { position: "absolute", top: 400, left: 60, right: 200, height: 880 }
-          : { position: "absolute", top: T.layout === "dialogo" ? 260 : 170, left: 40, right: 160, height: T.layout === "dialogo" ? 1090 : 1180, transform: "scale(1.06)", transformOrigin: "top center" }}>
+          : { position: "absolute", top: T.layout === "dialogo" ? 300 : 170, left: 40, right: 160, height: T.layout === "dialogo" ? 960 : 1040, transform: "scale(1.06)", transformOrigin: "top center" }}>
           <C scene={scene} />
         </div>
       </AbsoluteFill>
@@ -162,7 +162,7 @@ const Speaker: React.FC<{ scene: Scene }> = ({ scene }) => {
       {scene.time ? (
         <div style={{ position: "absolute", top: 90, left: 60, right: 200, textAlign: "center", fontWeight: 900, fontSize: 72, color: T.white, textShadow: "0 4px 18px #000", letterSpacing: 1 }}>{String(scene.time)}</div>
       ) : null}
-      <div style={{ position: "absolute", bottom: 560, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
+      <div style={{ position: "absolute", top: scene.time ? 190 : 110, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
         <div style={{ transform: `scale(${pop})`, background: mentor ? T.green : T.gold, color: "#000", fontWeight: 900, fontSize: 40,
           padding: "8px 26px", borderRadius: 999, textTransform: "uppercase", letterSpacing: 2 }}>{name}</div>
       </div>
