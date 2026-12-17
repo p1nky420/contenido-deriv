@@ -435,7 +435,7 @@ function Approval({ v, d, highlight, onDone }: { v: VideoRow; d: D; highlight: b
         {hook && <p className="rounded-lg bg-well px-3 py-2 text-[14px] text-sub">Arranca con: <span className="text-ink">“{hook}”</span></p>}
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-          {v.qa && <span><span className={`cond text-3xl font-extrabold ${v.qa.pass ? "text-ok" : "text-air"}`}>{v.qa.score.toFixed(1)}</span> <span className="text-sub">de 10 en calidad{v.attempts > 1 ? `, intento ${v.attempts}` : ""}</span></span>}
+          {v.qa && <span><span className={`cond text-3xl font-extrabold ${v.qa.pass ? "text-ok" : "text-air"}`}>{Number(v.qa.score ?? 0).toFixed(1)}</span> <span className="text-sub">de 10 en calidad{v.attempts > 1 ? `, intento ${v.attempts}` : ""}</span></span>}
           {v.compliance && <span className={`font-semibold ${v.compliance.pass ? "text-ok" : "text-air"}`}>{v.compliance.pass ? "Cumple las reglas" : "No cumple las reglas"}</span>}
         </div>
 
@@ -539,7 +539,7 @@ function Inspiration({ pb }: { pb: State["playbook"] }) {
           <summary className="cursor-pointer list-none">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-semibold leading-snug">{h.title || "(sin título)"}</span>
-              <span className="text-xs font-semibold text-ok">{h.outlier.toFixed(1)}x su promedio</span>
+              <span className="text-xs font-semibold text-ok">{Number(h.outlier ?? 0).toFixed(1)}x su promedio</span>
             </div>
             <p className="mt-1 text-[13px] text-sub">{h.source === "youtube" ? "YouTube" : "Instagram"} · {h.account} · {h.views ? `${fmt(h.views)} vistas · ` : ""}{fmt(h.likes)} likes</p>
             <p className="mt-2 rounded-lg bg-well px-3 py-2 text-[14px]">Gancho: “{h.breakdown!.gancho_voz}”</p>
