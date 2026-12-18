@@ -7,6 +7,9 @@ import { commentReel, igFor, uploadReel } from "../publish/instagram.js";
 import type { Brand, Video } from "../types.js";
 import { hookOf, jaccard } from "./repeticion.js";
 
+/** Cuánto atraso se tolera para publicar un horario que ya pasó (igual que la aprobación a la hora). */
+const LATE_WINDOW_MS = 12 * 3600e3;
+
 function slotUtc(date: string, time: string, tz: string): string {
   const guess = new Date(`${date}T${time}:00Z`);
   const off = new Date(guess.toLocaleString("en-US", { timeZone: tz })).getTime() - new Date(guess.toLocaleString("en-US", { timeZone: "UTC" })).getTime();
@@ -111,9 +114,10 @@ async function fillEmptySlot(brand: Brand) {
   const now = Date.now();
   const today = new Date(now).toLocaleDateString("en-CA", { timeZone: brand.timezone });
   const yesterday = new Date(now - 864e5).toLocaleDateString("en-CA", { timeZone: brand.timezone });
-  // El horario de la parrilla más reciente que ya llegó (hasta 3 h atrás; después ya no tiene sentido)
+  // El horario de la parrilla más reciente que ya llegó (hasta 12 h atrás: GitHub a veces lanza la publicación
+  // con 5 h o más de atraso, y antes con 3 h el video se pasaba a otro horario y ese horario quedaba vacío)
   const current = [yesterday, today].flatMap((d) => brand.slots.map((x) => slotUtc(d, x.time, brand.timezone)))
-    .filter((iso) => { const t = new Date(iso).getTime(); return t <= now && t > now - 3 * 3600e3; })
+    .filter((iso) => { const t = new Date(iso).getTime(); return t <= now && t > now - LATE_WINDOW_MS; })
     .sort().pop();
   if (!current) return;
   const at = new Date(current).getTime();

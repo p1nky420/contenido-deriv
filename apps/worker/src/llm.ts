@@ -155,7 +155,8 @@ let groqDownUntil = 0;
 
 /** Groq (gratis, API compatible con OpenAI): texto y búsqueda web con groq/compound. */
 async function groqJSON(system: string, prompt: string, search: boolean, temperature: number): Promise<string> {
-  const model = search ? env.groqSearchModel : env.groqModel;
+  // Si el modelo de búsqueda ya no existe (groq/compound dio 404), se usa el de texto en Groq en vez de gastar cuota de Gemini
+  const model = search && !groqSearchOff ? env.groqSearchModel : env.groqModel;
   if (Date.now() < groqDownUntil) throw new Error("Groq sin cuota por ahora");
   for (let attempt = 0; ; attempt++) {
     let res: Response;
@@ -192,6 +193,11 @@ async function groqJSON(system: string, prompt: string, search: boolean, tempera
       await new Promise((r) => setTimeout(r, Math.min(wait, 90) * 1000));
       continue;
     }
+    if ((res.status === 404 || res.status === 403) && model === env.groqSearchModel && model !== env.groqModel) {
+      groqSearchOff = true;
+      console.warn(`  Groq: el modelo de búsqueda ${model} no está disponible (${res.status}); sigo con ${env.groqModel} sin búsqueda`);
+      return groqJSON(system, prompt, false, temperature);
+    }
     throw new Error(`Groq ${res.status}: ${text.slice(0, 300)}`);
   }
 }
@@ -211,7 +217,7 @@ export async function askJSON<T>(opts: {
   if (env.mockLlm) return { data: structuredClone(opts.mock), sources: [] };
 
   // Texto sin imágenes: Groq si hay key (más cuota gratis). Si Groq falla, se sigue con Gemini.
-  if (env.groqKey && !opts.images?.length && !(opts.search && groqSearchOff)) {
+  if (env.groqKey && !opts.images?.length) {
     try {
       for (let tries = 0; tries < 2; tries++) {
         const text = await groqJSON(opts.system, opts.prompt, Boolean(opts.search), opts.temperature ?? 0.8);
