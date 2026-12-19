@@ -116,7 +116,9 @@ export function Office() {
             <a href={`/api/youtube/connect?brand=${encodeURIComponent(state.brand.id)}`} title={state.brand.youtube ? "Cambiar el canal conectado" : "Conectar YouTube"}>
               <Conn ok={!!state.brand.youtube} label="YouTube" detail={state.brand.youtube ?? "conectar"} />
             </a>
-            <Conn ok label="TikTok" detail="desde Chrome" />
+            <a href={`/api/tiktok/connect?brand=${encodeURIComponent(state.brand.id)}`} title="Conectar TikTok (subida automática)">
+              <Conn ok={!!state.brand.tiktok} label="TikTok" detail={state.brand.tiktok ?? "conectar"} />
+            </a>
           </div>
         </div>
       </header>

@@ -20,6 +20,7 @@ export const SCENE_CATALOG = `
 - "story": CHAT DE WHATSAPP (mini historia). Campos: name (nombre del contacto, ej. "Mentor" o "Carlos"), messages: [{"from":"novato"|"mentor","text":"mensaje corto, lenguaje real, puede llevar emoji"}] (3 a 5 mensajes), title opcional (máx 5 palabras). Dura 6 a 9 segundos.
 - "versus": PANTALLA DIVIDIDA con el mismo gráfico operado de dos formas: a la izquierda el principiante entra temprano y le barren el stop (-1R), a la derecha el institucional espera la barrida, entra después y gana (+2R). Los contadores corren vela a vela. Campos: title (máx 5 palabras), left (ej. "Principiante"), right (ej. "Institucional"), leftAction (qué hace mal, máx 6 palabras), rightAction (qué hace bien, máx 6 palabras). La voz narra la carrera mientras pasa ("mira, este entra aquí… y le saltan el stop; este espera…"). Dura 8 a 10 segundos.
 - "chart": gráfico de velas animado que DIBUJA un concepto de trading institucional. Campos: pattern (uno de: "estructura_alcista","estructura_bajista","bos","choch","liquidez","barrida","fvg","orderblock","ote","desplazamiento","premium_descuento","amd","killzones"; DEBE ser el concepto del que habla ESA escena: OTE → "ote", Order Block → "orderblock"), title (máx 5 palabras), accent (máx 4 palabras). Es la escena principal para explicar conceptos: úsala 1 o 2 veces.
+- "photo": ESCENA CINEMATOGRÁFICA a pantalla completa con una PERSONA real (foto generada por IA, con movimiento lento). Es lo que mejor retiene en este canal. Campos: prompt (descripción EN INGLÉS de la foto: quién es la persona (ej. "young latino man, 25"), qué emoción muestra (preocupación, sorpresa, alivio, concentración), qué hace (mira su celular o laptop con un gráfico de velas rojo o verde, se agarra la cabeza, sonríe), dónde está (cuarto de noche, café, oficina) y la luz (neón, luz de pantalla, atardecer); SIN texto, letras, logos ni marcas), title (máx 5 palabras, se ve grande encima de la foto), accent (opcional, máx 3 palabras).
 - "cta": cierre. Campos: title, accent, keyword.
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
@@ -39,11 +40,12 @@ Todas las escenas aceptan "mood": "dark" (fondo oscuro) o "light" (fondo claro).
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
 const STYLE_RULES: Record<string, string> = {
-  terminal: `- Explica el concepto con al menos 1 escena "chart" (el gráfico que lo dibuja). Varía los tipos; no repitas el mismo seguido.
+  terminal: `- MEZCLA PERSONAS Y GRÁFICOS: usa 2 o 3 escenas "photo" (personas reales con una emoción clara) y 1 o 2 escenas "chart" que dibujen la idea. Alterna foto y gráfico; nunca dos "photo" seguidas ni todo el video en gráficos.
+- SIN JERGA: el título, el gancho y los textos en pantalla usan palabras de todos los días. Prohibido en pantalla y en el título: IPDA, CHoCH, BOS, FVG, OTE, order block, breaker, mitigation, Judas Swing, killzone, displacement, SMT, premium/descuento, AMD. Si el tema necesita un concepto técnico, descríbelo con palabras simples ("la vela gigante que deja un hueco", "el punto donde se rompe la tendencia") sin nombrarlo.
+- Temas que la gente entiende y comparte: errores comunes, reglas de oro, psicología (miedo, ansiedad, revancha), cuentas pequeñas, la cuenta demo, situaciones reales de un principiante.
 - Es un video EDUCATIVO: el valor es que el espectador entienda el concepto y lo pueda reconocer en un gráfico. Da la definición correcta, un ejemplo y el error común.
 - No menciones brokers, plataformas ni cuentas en el cuerpo del video. Solo el cierre (CTA) dice lo que corresponde.
-- No digas "ICT" ni "Inner Circle Trader" (es la marca de otra persona): habla de trading institucional, dinero inteligente, liquidez, IPDA, estructura, en términos generales.
-- Siglas en "voice" separadas para que la voz las deletree: "I P D A", "F V G", "B O S", "CHoCH" se dice "choch".
+- No digas "ICT" ni "Inner Circle Trader" (es la marca de otra persona).
 - Nunca digas ni escribas "sin riesgo", "cero riesgo", "seguro" ni "garantizado": en trading siempre hay riesgo. El gancho genera curiosidad sin prometer ganancias.`,
   studio: `- Es un video que MUESTRA, no que cuenta: casi todas las escenas son mockups (serp, webpage, chat, toggles, compare, phone). Usa al menos 3 mockups distintos.
 - Usa 1 o 2 "bigword" como golpe visual en los momentos clave (la palabra que el espectador debe recordar).
@@ -112,9 +114,13 @@ const conceptOf = (text: string) => CONCEPT_PATTERNS.find(([re]) => re.test(text
 function matchCharts(script: Script): Script {
   const main = conceptOf(script.title ?? "");
   const used = new Set<string>();
-  // Primeros 2 segundos: gráfico en movimiento (o la batalla de dos gráficos), nunca solo texto
+  // Primeros 2 segundos: una persona con una emoción clara (lo que más retiene en el canal), o un gráfico en movimiento
   const s0 = script.scenes[0];
-  if (s0 && !["chart", "versus"].includes(s0.type)) script.scenes[0] = { ...s0, type: "chart" } as Scene;
+  if (s0 && !["photo", "chart", "versus", "story"].includes(s0.type))
+    script.scenes[0] = { ...s0, type: "photo", prompt: (s0 as Scene & { prompt?: string }).prompt ?? `young latino trader, worried face, looking at a red candlestick chart on his phone at night in his room, neon light. Scene about: ${s0.title ?? ""}` } as Scene;
+  // Una foto sin descripción no sirve: se arma una a partir de lo que dice la escena
+  script.scenes = script.scenes.map((sc) => sc.type === "photo" && !(sc as Scene & { prompt?: string }).prompt
+    ? { ...sc, prompt: `cinematic photo of a young latino trader reacting to the market, related to: ${sc.title ?? ""}` } as Scene : sc);
   script.scenes = script.scenes.map((sc) => {
     // Sin robot: ni la mascota ni el ícono de robot
     if (sc.type === "mascot") return { ...sc, type: "icon", icon: "lightbulb", label: "TIP", tone: "neutral" } as Scene;
@@ -143,7 +149,7 @@ Audiencia: ${brand.audience}
 Reglas que nunca rompes:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}
 Estándar de calidad:\n${brand.quality.rubric.map((x) => "- " + x).join("\n")}`,
       prompt: `Escribe el guion de un Short de 30 a 40 segundos: ENTRE 80 y 100 palabras habladas en total (cuenta las palabras antes de responder).
-Formato: ${brief.format}. Tema: ${r.topic}${brief.episode && brand.series ? `\nEs el EPISODIO ${brief.episode} de la serie "${brand.series.name}". El título empieza con "Parte ${brief.episode}:". Puedes mencionar al inicio o al final que es parte de una serie.` : ""}
+Formato: ${brief.format}. Tema: ${r.topic}${brief.episode && brand.series ? `\nEs el EPISODIO ${brief.episode} de la serie "${brand.series.name}". NO pongas "Parte ${brief.episode}" ni números de episodio en el título ni en pantalla: cada video se entiende solo.` : ""}
 Datos verificados (usa SOLO estos, no inventes cifras):
 ${r.facts.map((f) => `- ${f.fact}${f.source ? ` (${f.source})` : ""}`).join("\n")}
 Ideas de gancho: ${r.hooks.join(" | ")}
@@ -270,7 +276,7 @@ function normalize(brand: Brand, s: Script): Script {
   const studio = brand.visual.style === "studio";
   const known = new Set(studio
     ? ["bigword", "serp", "webpage", "chat", "toggles", "compare", "stat", "phone", "checklist", "cta"]
-    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "chart", "versus", "story", "cta"]);
+    : ["hook", "stat", "cards", "drain", "candles", "terminal", "gauge", "text", "icon", "chart", "versus", "story", "photo", "cta"]);
   const fallback = studio ? "bigword" : "text";
   let scenes: Scene[] = (s.scenes ?? [])
     .filter((x) => x && typeof x.voice === "string" && x.voice.trim())
@@ -318,6 +324,8 @@ async function pickOpening(brand: Brand, videoId: string, style: string) {
   // Variedad estable por video (no al azar en cada reintento)
   const h = [...videoId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   // Historia y batalla abren con su propia escena
-  const first = fmt === "historia" ? { type: "story", hint: "el chat del principiante" } : null;
+  const first = fmt === "historia" ? { type: "story", hint: "el chat del principiante" }
+    : style === "studio" ? null
+    : { type: "photo", hint: "una persona real con una emoción fuerte (preocupación, sorpresa, alivio) frente a su celular o laptop con un gráfico" };
   return { ...(first ?? pool[h % pool.length]), recent, sequences, mascotOk, format: fmt, remix };
 }

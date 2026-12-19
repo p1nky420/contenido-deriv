@@ -20,7 +20,7 @@ export type Playbook = { semana: string; patrones: string[]; ganchos_modelo: str
 export type Formats = { fecha: string; weights: Record<string, number>; resumen: { format: string; videos: number; promedio: number }[]; aviso?: string };
 const PAUSED = new Set((process.env.PAUSED_BRANDS ?? "mgwebstudio").split(",").map((x) => x.trim()).filter(Boolean));
 
-export type State = { playbook?: Playbook | null; formats?: Formats | null; brand: { id: string; name: string; timezone: string; youtube?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
+export type State = { playbook?: Playbook | null; formats?: Formats | null; brand: { id: string; name: string; timezone: string; youtube?: string | null; tiktok?: string | null; instagram?: string | null; accent?: string; slots?: { time: string; format: string }[] }; brands: { id: string; name: string }[]; agents: Agent[]; videos: VideoRow[]; logs: LogRow[] };
 
 const ROLES = ["director", "investigador", "guionista", "copywriter", "editor", "qa", "cumplimiento", "publicador", "analista"];
 const LOCAL = process.env.DRY_RUN === "1";
@@ -103,12 +103,13 @@ export async function getState(brandId?: string): Promise<State> {
     c.from("logs").select("agent,message,created_at").eq("brand_id", b.id).order("created_at", { ascending: false }).limit(60),
   ]);
   const yt = await readConnection(b.id, "youtube");
+  const tt = await readConnection(b.id, "tiktok");
   const playbook = await readJSON<Playbook>(`insights/${b.id}/explorador.json`);
   const formats = await readJSON<Formats>(`insights/${b.id}/formatos.json`);
   return {
     playbook,
     formats,
-    brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, instagram: b.config.instagram?.handle ?? null,
+    brand: { id: b.id, name: b.name, timezone: b.config.timezone, youtube: yt ? (yt.channel_title ?? "conectado") : null, tiktok: tt ? "conectado" : null, instagram: b.config.instagram?.handle ?? null,
       accent: b.config.visual?.accent ?? b.config.visual?.green ?? undefined, slots: (b.config.slots ?? []).map((x: any) => ({ time: x.time, format: x.format })) },
     brands: brandsData.map((x) => ({ id: x.id, name: x.name })),
     agents: ROLES.map((r) => ({ role: r, status: "libre", task: "", progress: 0, ...(agents.data?.find((a) => a.role === r) ?? {}) })),

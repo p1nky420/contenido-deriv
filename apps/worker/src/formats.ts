@@ -15,31 +15,31 @@ export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
   },
   batalla: {
     name: "Batalla",
-    rule: `FORMATO BATALLA: el video gira alrededor de una escena "versus" en la escena 2 o 3 (principiante vs institucional aplicado a ESTE tema). El gancho plantea quién gana; la voz narra la carrera mientras pasa; el cierre pregunta "¿tú cuál de los dos eres?" y luego invita a comentar DEMO.`,
+    rule: `FORMATO BATALLA: el video gira alrededor de una escena "versus" en la escena 2 o 3 (principiante vs institucional aplicado a ESTE tema). El gancho plantea quién gana; la voz narra la carrera mientras pasa; el cierre pregunta "¿tú cuál de los dos eres?" y luego termina con el cierre de la marca.`,
   },
   historia: {
     name: "Historia en chat",
-    rule: `FORMATO HISTORIA: arranca con una escena "story" (chat de WhatsApp): el principiante le escribe desesperado a su mentor por algo que le pasó con ESTE tema (ej. "bro compré y se fue abajo 😭", "me sacaron del stop otra vez"), 3 a 5 mensajes cortos, con emojis y lenguaje real. Luego el mentor lo explica con una escena "chart" o "versus". La voz cuenta la historia en tercera persona ("Esto le pasó a…") o lee el chat con naturalidad. Cierre: "¿te ha pasado?" y comentar DEMO.`,
+    rule: `FORMATO HISTORIA: arranca con una escena "story" (chat de WhatsApp): el principiante le escribe desesperado a su mentor por algo que le pasó con ESTE tema (ej. "bro compré y se fue abajo 😭", "me sacaron del stop otra vez"), 3 a 5 mensajes cortos, con emojis y lenguaje real. Luego el mentor lo explica con una escena "chart" o "versus". La voz cuenta la historia en tercera persona ("Esto le pasó a…") o lee el chat con naturalidad. Cierre: "¿te ha pasado?" y el cierre de la marca.`,
   },
   dialogo: {
     name: "Historia con diálogo",
-    rule: `FORMATO HISTORIA CON DIÁLOGO (como los videos de historias que se hacen virales): una escena corta entre dos personajes que hablan entre ellos, NO un narrador. Cada escena lleva "speaker" ("novato" o "mentor"; también vale "mamá" o "amigo" si la historia lo pide) y su "voice" es SOLO lo que dice ese personaje, en primera persona y con lenguaje real ecuatoriano/latino. La escena 1 lleva además "time" con la hora de la situación (ej. "5:12 AM", "11:47 PM") y abre con un conflicto que engancha ("¿Por qué sigues despierto?", "Bro, me volvieron a sacar del stop"). Alternan personajes; el visual de cada escena dibuja lo que se dice (chart del concepto, story, versus, stat). El mentor explica ESTE tema en palabras simples. Antes del cierre, el novato o el mentor dice la frase para mandárselo a alguien. Última escena (cta, speaker "mentor"): comentar DEMO.`,
+    rule: `FORMATO HISTORIA CON DIÁLOGO (como los videos de historias que se hacen virales): una escena corta entre dos personajes que hablan entre ellos, NO un narrador. Cada escena lleva "speaker" ("novato" o "mentor"; también vale "mamá" o "amigo" si la historia lo pide) y su "voice" es SOLO lo que dice ese personaje, en primera persona y con lenguaje real ecuatoriano/latino. La escena 1 lleva además "time" con la hora de la situación (ej. "5:12 AM", "11:47 PM") y abre con un conflicto que engancha ("¿Por qué sigues despierto?", "Bro, me volvieron a sacar del stop"). Alternan personajes; el visual de cada escena dibuja lo que se dice (chart del concepto, story, versus, stat). El mentor explica ESTE tema en palabras simples. Antes del cierre, el novato o el mentor dice la frase para mandárselo a alguien. Última escena (cta, speaker "mentor"): el cierre de la marca.`,
   },
   dilema: {
     name: "Dilema A o B",
-    rule: `FORMATO DILEMA: en los primeros 3 segundos plantea dos opciones sobre ESTE tema ("¿Compras en la ruptura o esperas la barrida?") y pide al espectador que elija antes de seguir ("elige una antes de seguir"). Luego muestra en el gráfico cuál era la correcta y por qué. Cierre: "¿cuál elegiste?" y comentar DEMO.`,
+    rule: `FORMATO DILEMA: en los primeros 3 segundos plantea dos opciones sobre ESTE tema ("¿Compras en la ruptura o esperas la barrida?") y pide al espectador que elija antes de seguir ("elige una antes de seguir"). Luego muestra en el gráfico cuál era la correcta y por qué. Cierre: "¿cuál elegiste?" y el cierre de la marca.`,
   },
   remix: {
     name: "Remix de un viral",
-    rule: `FORMATO REMIX: haz TU versión de un video que se hizo viral en el nicho (abajo va desarmado). Toma el mismo tema, la misma promesa, la misma estructura por tramos y el mismo tipo de gancho y de apertura, pero escribe TODO con palabras propias y el estilo de la marca: prohibido copiar frases textuales del original. Mejóralo: más claro, con el gráfico que lo dibuja y cierre con comentar DEMO.`,
+    rule: `FORMATO REMIX: haz TU versión de un video que se hizo viral en el nicho (abajo va desarmado). Toma el mismo tema, la misma promesa, la misma estructura por tramos y el mismo tipo de gancho y de apertura, pero escribe TODO con palabras propias y el estilo de la marca: prohibido copiar frases textuales del original. Mejóralo: más claro, con el gráfico que lo dibuja y cierra con el cierre de la marca.`,
   },
   promo: {
     name: "Promo del broker",
-    rule: `FORMATO PROMO (de vez en cuando): un video que muestra por qué recomendamos este broker para practicar. Elige 1 o 2 datos de la lista de DATOS DEL BROKER y cuéntalos de forma concreta y visual (ej. un "stat" con el depósito mínimo, "cards" con los métodos de retiro, "phone" o "icon" con la cuenta demo). Usa SOLO esos datos, tal como están: no inventes cifras, no digas "instantáneo" para retiros al banco, no prometas ganancias. Somos afiliados, no el broker: habla como alguien que lo usa y lo recomienda. Siempre menciona que se practica primero en demo y que el trading tiene riesgo. Cierre: comentar DEMO para recibir el link.`,
+    rule: `FORMATO PROMO (de vez en cuando): un video que muestra por qué recomendamos este broker para practicar. Elige 1 o 2 datos de la lista de DATOS DEL BROKER y cuéntalos de forma concreta y visual (ej. un "stat" con el depósito mínimo, "cards" con los métodos de retiro, "phone" o "icon" con la cuenta demo). Usa SOLO esos datos, tal como están: no inventes cifras, no digas "instantáneo" para retiros al banco, no prometas ganancias. Somos afiliados, no el broker: habla como alguien que lo usa y lo recomienda. Siempre menciona que se practica primero en demo y que el trading tiene riesgo. Cierre: el cierre de la marca.`,
   },
   reto: {
     name: "Reto con cifra chica",
-    rule: `FORMATO RETO: aterriza ESTE tema con una cifra chica y real (cuenta demo de $100, riesgo de $1 por operación, 10 operaciones) y una respuesta que va contra lo que la gente espera. Nunca prometas ganancias ni muestres resultados inventados: todo es en demo y como ejemplo. Cierre: "¿tú qué harías con $100?" y comentar DEMO.`,
+    rule: `FORMATO RETO: aterriza ESTE tema con una cifra chica y real (cuenta demo de $100, riesgo de $1 por operación, 10 operaciones) y una respuesta que va contra lo que la gente espera. Nunca prometas ganancias ni muestres resultados inventados: todo es en demo y como ejemplo. Cierre: "¿tú qué harías con $100?" y el cierre de la marca.`,
   },
 };
 

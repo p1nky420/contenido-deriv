@@ -4,6 +4,8 @@ import { TMP } from "../env.js";
 import { say, work } from "../office.js";
 import { comment, uploadShort, ytFor } from "../publish/youtube.js";
 import { commentReel, igFor, uploadReel } from "../publish/instagram.js";
+import { tiktokFor, uploadTiktok } from "../publish/tiktok.js";
+import { tiktokSafe } from "./copywriter.js";
 import type { Brand, Video } from "../types.js";
 import { hookOf, jaccard } from "./repeticion.js";
 
@@ -27,6 +29,7 @@ async function compactSeries(brand: Brand) {
   const since = new Date(now - 14 * 864e5).toISOString();
   const pend = await db.listVideos(brand.id, { statuses: ["awaiting_approval", "approved"], since });
   for (const v of pend) {
+    if (v.format === "largo") continue; // el tutorial semanal tiene su propio horario
     const viral = (v.brief as { viral?: string } | null)?.viral;
     if (v.brief?.series !== serie || !viral) {
       await db.updateVideo(v.id, { status: "failed", feedback: "DESCARTADO: formato o serie anterior (no se publica)" } as never);
@@ -34,13 +37,18 @@ async function compactSeries(brand: Brand) {
   }
   // Trabajos a medias de la serie vieja (p. ej. de una producción cancelada): fuera, para que no se reciclen
   const half = await db.listVideos(brand.id, { statuses: ["idea", "research", "script", "copy", "editing", "qa", "compliance"], since });
-  for (const v of half) if (v.brief?.series !== serie)
+  for (const v of half) if (v.brief?.series !== serie && v.format !== "largo")
     await db.updateVideo(v.id, { status: "failed", feedback: "DESCARTADO: trabajo a medias de la serie anterior" } as never);
-  const mine = pend.filter((v) => v.video_path && v.brief?.series === serie && (v.brief as { viral?: string } | null)?.viral)
+  const mine = pend.filter((v) => v.video_path && v.brief?.series === serie && (v.brief as { viral?: string } | null)?.viral && v.format !== "largo")
     .sort((a, b) => (a.brief?.episode ?? 0) - (b.brief?.episode ?? 0) || (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
-  // Un video por episodio (el mejor); los demás siguen en la bandeja sin horario propio
-  const seen = new Set<number>();
-  const list = mine.filter((v) => { const e = v.brief?.episode ?? -1; if (seen.has(e)) return false; seen.add(e); return true; });
+  // Un video por episodio (el mejor); los demás siguen en la bandeja sin horario propio. Las copias de virales no tienen episodio: cada una cuenta sola.
+  const seen = new Set<number | string>();
+  const dedup = mine.filter((v) => { const e = v.brief?.episode ?? v.id; if (seen.has(e)) return false; seen.add(e); return true; });
+  // Orden: las copias de virales mantienen su lugar en la fila; los episodios de la serie salen en orden de número
+  const bySlot = [...dedup].sort((a, b) => a.slot.localeCompare(b.slot));
+  const eps = dedup.filter((v) => typeof v.brief?.episode === "number");
+  let k = 0;
+  const list = bySlot.map((v) => (typeof v.brief?.episode === "number" ? eps[k++] : v));
   if (!list.length) return;
   const used = new Set((await db.listVideos(brand.id, { statuses: ["publishing", "published"], since: new Date(now - 864e5).toISOString() })).map((v) => new Date(v.slot).getTime()));
   const times = brand.slots.map((x) => x.time).sort();
@@ -67,14 +75,14 @@ export async function reslotApproved(brand: Brand) {
   await compactSeries(brand);
   const since = new Date(now - 12 * 3600e3).toISOString();
   // Aprobados que se quedaron sin salir (p. ej. GitHub estuvo detenido): vuelven a la cola en los próximos horarios
-  const approved = (await db.listVideos(brand.id, { statuses: ["approved"], since: new Date(now - 14 * 864e5).toISOString() })).filter((v) => v.video_path);
+  const approved = (await db.listVideos(brand.id, { statuses: ["approved"], since: new Date(now - 14 * 864e5).toISOString() })).filter((v) => v.video_path && v.format !== "largo");
   // Videos en una hora que ya no es de la parrilla (p. ej. 17:00 tras cambiar horarios) también se reacomodan
   const grid = new Set(brand.slots.map((x) => x.time));
   const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit" });
   // Por aprobar fuera de la parrilla, o de la serie actual cuyo horario ya pasó: se mueven al siguiente horario libre
   const serie = brand.series?.name;
   const pending = (await db.listVideos(brand.id, { statuses: ["awaiting_approval"], since: new Date(now - 14 * 864e5).toISOString() }))
-    .filter((v) => v.video_path && (!grid.has(hhmm(v.slot)) || (new Date(v.slot).getTime() < now - 3 * 3600e3 && (!serie || v.brief?.series === serie))));
+    .filter((v) => v.video_path && v.format !== "largo" && (!grid.has(hhmm(v.slot)) || (new Date(v.slot).getTime() < now - 3 * 3600e3 && (!serie || v.brief?.series === serie))));
   const busy = await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since });
   const taken = new Set(busy.filter((v) => v.status !== "approved").map((v) => new Date(v.slot).getTime()));
   approved.sort((a, b) => a.slot.localeCompare(b.slot) || (b.qa?.score ?? 0) - (a.qa?.score ?? 0));
@@ -121,10 +129,10 @@ async function fillEmptySlot(brand: Brand) {
     .sort().pop();
   if (!current) return;
   const at = new Date(current).getTime();
-  const inSlot = await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since: new Date(at - 60e3).toISOString(), until: new Date(at + 60e3).toISOString() });
+  const inSlot = (await db.listVideos(brand.id, { statuses: ["approved", "publishing", "published"], since: new Date(at - 60e3).toISOString(), until: new Date(at + 60e3).toISOString() })).filter((v) => v.format !== "largo");
   if (inSlot.length) return;
   const next = (await db.listVideos(brand.id, { statuses: ["approved"], since: new Date(now).toISOString() }))
-    .filter((v) => v.video_path)
+    .filter((v) => v.video_path && v.format !== "largo")
     .sort((a, b) => a.slot.localeCompare(b.slot))[0];
   if (!next) {
     console.log(`::warning title=${brand.name}::Horario ${current.slice(11, 16)} UTC sin video y no hay otro aprobado para adelantar`);
@@ -197,9 +205,10 @@ export async function publishDue(brand: Brand) {
         const errors: string[] = [];
         // YouTube (si ya se subió en un intento anterior, no se repite)
         const yt = await ytFor(brand);
+        const long = v.format === "largo";
         if (!published.youtube && yt) {
           try {
-            const up = await uploadShort(yt, file, v.copy!);
+            const up = await uploadShort(yt, file, v.copy!, long);
             published.youtube = up;
             await say(brand.id, "publicador", `YouTube listo: ${up.url}`, v.id);
             try { await comment(yt, up.id, v.copy!.pinnedComment); } catch (e) {
@@ -210,8 +219,9 @@ export async function publishDue(brand: Brand) {
 
         // Instagram Reels
         const ig = published.instagram as { id?: string } | undefined;
-        const igAcc = igFor(brand);
-        if (!ig?.id && igAcc) {
+        const igAcc = long ? null : igFor(brand); // el tutorial largo es solo para YouTube
+        if (long) published.instagram = { skipped: "tutorial largo" };
+        else if (!ig?.id && igAcc) {
           try {
             const url = await db.signedUrl(v.video_path!);
             const cover = await db.signedUrl(v.video_path!.replace(/\.mp4$/, ".jpg")).catch(() => undefined);
@@ -225,8 +235,22 @@ export async function publishDue(brand: Brand) {
           await say(brand.id, "publicador", "Instagram sin conectar (faltan credenciales)", v.id);
         }
 
-        // TikTok: lo sube Mateo a mano; dejamos el caption listo en el dashboard
-        published.tiktok = { manual: true, caption: v.copy!.tiktok.caption };
+        // TikTok: automático si la cuenta está conectada (API oficial); si no, queda el caption listo para subirlo a mano.
+        // Nunca un video promo del broker (TikTok no permite promocionar plataformas de trading). Un fallo de TikTok no frena lo demás.
+        const ttCaption = tiktokSafe(v.copy!.tiktok.caption);
+        const tt = published.tiktok as { uploaded?: boolean } | undefined;
+        const ttAcc = await tiktokFor(brand).catch(() => null);
+        if (long) published.tiktok = { skipped: "tutorial largo" };
+        else if (ttAcc && !tt?.uploaded && (v.brief as { viral?: string } | null)?.viral !== "promo") {
+          try {
+            const r = await uploadTiktok(ttAcc, file, ttCaption);
+            published.tiktok = { ...r, caption: ttCaption };
+            await say(brand.id, "publicador", r.mode === "direct" ? "TikTok listo (publicación directa)" : "TikTok: el video está en tu bandeja de TikTok, solo toca publicar", v.id);
+          } catch (e) {
+            published.tiktok = { manual: true, caption: ttCaption, error: (e as Error).message.slice(0, 200) };
+            await say(brand.id, "publicador", `TikTok no se pudo subir solo (${(e as Error).message.slice(0, 120)}); queda para subirlo a mano`, v.id);
+          }
+        } else if (!tt?.uploaded) published.tiktok = { manual: true, caption: ttCaption };
 
         // Publicado solo si todo lo conectado salió bien; si algo falló se reintenta (sin repetir lo ya subido)
         const any = Boolean(published.youtube) || Boolean((published.instagram as { id?: string })?.id);

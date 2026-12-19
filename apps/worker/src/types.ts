@@ -20,7 +20,7 @@ export type Brand = {
   voice: { persona: string; tts: { engine: "edge" | "gemini" | "silent"; voice: string; style: string; rate?: string } };
   slots: { time: string; format: string; description: string }[];
   visual: Record<string, string>;
-  cta: { keyword: string; spoken: string; link: string; linkLabel: string };
+  cta: { keyword: string; spoken: string; link: string; linkLabel: string; links?: { youtube?: string; instagram?: string; tiktok?: string } };
   /** Serie educativa por episodios (el Director la sigue en orden). */
   series?: { name: string; episodes: { title: string; brief: string }[] };
   /** Mezcla de cierres: comunidad la mayoría de las veces, broker 1 de cada N episodios. */

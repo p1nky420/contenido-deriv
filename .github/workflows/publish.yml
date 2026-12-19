@@ -2,12 +2,9 @@ name: Publicar aprobados
 
 on:
   schedule:
-    # Justo después de cada horario de MatFx (07:00, 13:00, 20:00 Ecuador = 12:00, 18:00, 01:00 UTC).
-    # GitHub puede retrasar el cron unos minutos. Si cambias los horarios en brands/*.json, cambia esto también.
-    - cron: "7 13,1 * * *"   # 8:00 y 20:00 Ecuador (MatFx)
-    # Repesca: si GitHub se saltó un horario, o aprobaste tarde, sale en la siguiente (15:00, 17:00, 22:00 Ecuador)
-    - cron: "37 13,1 * * *"  # respaldo media hora después
-    - cron: "7 20,22,3 * * *"
+    # Cada hora: así sirve para cualquier horario (el Analista los mueve según los datos) y si GitHub se atrasa
+    # o se salta una corrida, la siguiente publica lo pendiente (hasta 12 horas de atraso).
+    - cron: "7 * * * *"
   workflow_dispatch:
     inputs:
       verificar:
@@ -40,6 +37,9 @@ jobs:
       INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
       INSTAGRAM_TOKEN_MGWEBSTUDIO: ${{ secrets.INSTAGRAM_TOKEN_MGWEBSTUDIO }}
       INSTAGRAM_TOKEN_MATFX: ${{ secrets.INSTAGRAM_TOKEN_MATFX }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_MODE: ${{ vars.TIKTOK_MODE || 'inbox' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -31,6 +31,12 @@ async function main() {
   // Prueba de voz en el dashboard: marca aparte para no ocupar los horarios reales
   if (process.env.SIMULADO_BRAND === "1") brands = brands.map((b) => ({ ...b, id: `${b.id}-prueba`, name: `${b.name} (prueba)` }));
   if (!brands.length) throw new Error("No hay marcas en brands/");
+  // Horarios según los datos (los elige el Analista cada semana): reemplazan las horas de brands/*.json
+  brands = await Promise.all(brands.map(async (b) => {
+    const h = await db.readJSON<{ slots?: string[] }>(`insights/${b.id}/horarios.json`).catch(() => null);
+    if (!h?.slots?.length || h.slots.length !== b.slots.length || !h.slots.every((t) => /^\d{2}:\d{2}$/.test(t))) return b;
+    return { ...b, slots: b.slots.map((s, i) => ({ ...s, time: h.slots![i] })) };
+  }));
 
   // Marca nueva en brands/ que aún no está en la base: se crea al vuelo
   const load = async (b: (typeof brands)[number]) => {
@@ -111,8 +117,11 @@ async function main() {
   } else if (cmd === "verify") {
     const { verifyInstagram } = await import("./publish/instagram.js");
     const { verifyYoutube } = await import("./publish/youtube.js");
+    const { verifyTiktok } = await import("./publish/tiktok.js");
     for (const b0 of brands) {
       const b = await load(b0); // también actualiza la config de la marca en la base (dashboard)
+      // TikTok es opcional: si no está conectado no marca la corrida en rojo
+      console.log(`::notice title=Conexión ${b.name}::${await verifyTiktok(b).catch((e) => `${b.name}: TikTok ERROR → ${(e as Error).message}`)}`);
       for (const [net, fn] of [["Instagram", verifyInstagram], ["YouTube", verifyYoutube]] as const) {
         const msg = await fn(b).catch((e) => `${b.name}: ${net} ERROR → ${(e as Error).message}`);
         console.log(msg);
@@ -135,6 +144,14 @@ async function main() {
     for (const id of ids.split(",").map((x) => x.trim()).filter(Boolean)) {
       await deleteVideo(yt, id);
       console.log(`::notice title=YouTube borrado::${b.name}: ${id}`);
+    }
+  } else if (cmd === "tutorial") {
+    // Tutorial largo semanal (solo YouTube): se produce y queda por aprobar para su horario del domingo
+    const { makeTutorial } = await import("./agents/tutorial.js");
+    for (const b of brands) {
+      if (!(b as Brand & { tutorials?: string[] }).tutorials?.length) continue;
+      await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b });
+      await makeTutorial(await db.getBrand(b.id), flag("date"));
     }
   } else if (cmd === "analyze") {
     for (const b of brands) console.log(await analyze(await load(b)));

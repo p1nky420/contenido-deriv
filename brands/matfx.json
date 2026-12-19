@@ -39,9 +39,14 @@
   },
   "cta": {
     "keyword": "DEMO",
-    "spoken": "Comenta demo y te mando el link para abrir tu cuenta demo gratis.",
+    "spoken": "El link para abrir tu cuenta demo gratis está en mi perfil.",
     "link": "https://bit.ly/AbreTuCuentaDEMO",
-    "linkLabel": "Abre tu cuenta demo gratis"
+    "linkLabel": "Abre tu cuenta demo gratis",
+    "links": {
+      "youtube": "https://bit.ly/AbreTuCuentaDEMO",
+      "instagram": "https://bit.ly/AbreTuCuentaDEMO",
+      "tiktok": ""
+    }
   },
   "copy": {
     "affiliateDisclosure": "MatFx · in partnership with Deriv.",
@@ -85,13 +90,14 @@
     "maxAttempts": 3,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
-      "Primera imagen: en los primeros 2 segundos se ve un gráfico de V75 en movimiento o algo concreto en juego (una cuenta demo de $10 o $100, un stop que salta), nunca una ilustración abstracta o decorativa.",
+      "Primera imagen: en los primeros 2 segundos se ve una persona real con una emoción clara (foto cinematográfica) o un gráfico de V75 en movimiento, nunca una ilustración abstracta, un fondo vacío o solo texto.",
+      "Sin jerga: el título, el gancho y los textos en pantalla se entienden sin saber trading (nada de IPDA, CHoCH, BOS, FVG, OTE, order block, Judas Swing); el video mezcla escenas con personas y gráficos.",
       "Hilo: cada escena continúa la anterior y se entiende sola; no hay saltos de tema ni conceptos sin explicar.",
       "Humano: suena a una persona explicando, sin frases de relleno o suspenso ('espera', 'falta lo más importante', 'aquí viene lo peor', 'análisis completado') y sin repetir la misma idea.",
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",
-      "CTA: cierra pidiendo comentar la palabra clave.",
+      "CTA: cierra con la frase de la marca que manda al link del perfil.",
       "Pago antes del cierre: el concepto se ve aplicado en un gráfico de V75 antes del CTA, para que el espectador se lleve algo que puede probar en demo hoy."
     ]
   },
@@ -210,15 +216,25 @@
     "brokerEvery": 1,
     "community": {
       "keyword": "DEMO",
-      "spoken": "Sígueme para la siguiente parte, y comenta demo si quieres practicar esto en una cuenta demo gratis.",
+      "spoken": "Sígueme para aprender más, y el link de la cuenta demo gratis está en mi perfil.",
       "link": "https://bit.ly/AbreTuCuentaDEMO",
-      "linkLabel": "Abre tu cuenta demo gratis"
+      "linkLabel": "Abre tu cuenta demo gratis",
+      "links": {
+        "youtube": "https://bit.ly/AbreTuCuentaDEMO",
+        "instagram": "https://bit.ly/AbreTuCuentaDEMO",
+        "tiktok": ""
+      }
     },
     "broker": {
       "keyword": "DEMO",
-      "spoken": "Comenta demo y te mando el link para abrir tu cuenta demo gratis.",
+      "spoken": "El link para abrir tu cuenta demo gratis está en mi perfil.",
       "link": "https://bit.ly/AbreTuCuentaDEMO",
-      "linkLabel": "Abre tu cuenta demo gratis"
+      "linkLabel": "Abre tu cuenta demo gratis",
+      "links": {
+        "youtube": "https://bit.ly/AbreTuCuentaDEMO",
+        "instagram": "https://bit.ly/AbreTuCuentaDEMO",
+        "tiktok": ""
+      }
     }
   },
   "links": {
@@ -259,7 +275,7 @@
       "el.inversor.eficiente"
     ]
   },
-  "goal": "Conseguir registros en Deriv (la gente comenta DEMO y abre su cuenta demo con nuestro link) y ganar seguidores que vuelvan por la serie. Cada video tiene que dar valor real y terminar con una razón clara para comentar DEMO.",
+  "goal": "Conseguir registros en Deriv con el link de la descripción y del perfil (en Instagram también por DM a quien comenta DEMO), y ganar seguidores que vuelvan. Cada video tiene que dar valor real a un principiante, con personas reales en pantalla y palabras simples.",
   "promoFacts": [
     "Cuenta demo gratis con dinero virtual para practicar sin arriesgar",
     "Depósito mínimo de 5 USD",
@@ -269,5 +285,15 @@
     "Deriv P2P: depositar y retirar en moneda local con agentes verificados de tu país (según disponibilidad)",
     "Índices sintéticos que operan 24/7, también fines de semana y feriados",
     "Plataformas: Deriv Trader, Deriv Bot (bots sin programar), MT5 y TradingView"
+  ],
+  "tutorials": [
+    "Cómo operar Volatility 75 desde cero: guía completa para principiantes",
+    "Cómo abrir una cuenta demo de trading gratis paso a paso (y qué practicar primero)",
+    "Gestión de riesgo con una cuenta pequeña: cuánto arriesgar por operación",
+    "Los 7 errores que vacían la cuenta de un principiante (y cómo evitarlos)",
+    "Cómo leer un gráfico de velas sin saber nada de trading",
+    "Psicología del trading: miedo, ansiedad y revancha explicados simple",
+    "Cómo usar el bot de trading en demo sin perder la cabeza: guía para empezar",
+    "Plan de trading para principiantes: cómo armar el tuyo en 30 minutos"
   ]
 }

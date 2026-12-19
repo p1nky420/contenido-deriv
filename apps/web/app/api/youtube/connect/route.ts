@@ -22,7 +22,8 @@ export async function GET(req: NextRequest) {
     access_type: "offline",
     prompt: "consent select_account",
     include_granted_scopes: "true",
-    scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl",
+    // yt-analytics.readonly: para que el Analista vea la retención (cuánto del video miran y cuántos deslizan)
+    scope: "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.force-ssl https://www.googleapis.com/auth/yt-analytics.readonly",
     state: `${brand}.${nonce}`,
   }).toString();
   const res = NextResponse.redirect(url);

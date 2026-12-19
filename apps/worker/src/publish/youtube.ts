@@ -28,9 +28,10 @@ async function accessToken(yt: YT) {
 }
 
 /** Sube un Short a YouTube (subida resumable). Devuelve el id del video. */
-export async function uploadShort(yt: YT, file: string, copy: Copy): Promise<{ id: string; url: string }> {
+export async function uploadShort(yt: YT, file: string, copy: Copy, long = false): Promise<{ id: string; url: string }> {
   const token = await accessToken(yt);
-  const title = copy.youtube.title.includes("#shorts") ? copy.youtube.title : `${copy.youtube.title} #shorts`.slice(0, 100);
+  const title = long ? copy.youtube.title.replace(/\s*#shorts/gi, "").slice(0, 100)
+    : copy.youtube.title.includes("#shorts") ? copy.youtube.title : `${copy.youtube.title} #shorts`.slice(0, 100);
   const meta = {
     snippet: { title, description: copy.youtube.description, tags: copy.youtube.tags, categoryId: "27" /* Educación */ },
     status: { privacyStatus: process.env.YOUTUBE_PRIVACY ?? "public", selfDeclaredMadeForKids: false },
@@ -50,7 +51,7 @@ export async function uploadShort(yt: YT, file: string, copy: Copy): Promise<{ i
   const up = await fetch(location, { method: "PUT", headers: { "Content-Type": "video/mp4" }, body: readFileSync(file) });
   if (!up.ok) throw new Error(`YouTube upload ${up.status}: ${await up.text()}`);
   const id = (await up.json()).id as string;
-  return { id, url: `https://youtube.com/shorts/${id}` };
+  return { id, url: long ? `https://youtube.com/watch?v=${id}` : `https://youtube.com/shorts/${id}` };
 }
 
 /** Publica un comentario en el video (la API no permite fijarlo: eso se hace a mano o queda sin fijar). */
@@ -168,4 +169,33 @@ export async function searchNiche(yt: YT, queries: string[], days = 30): Promise
     for (const c of (await r.json()).items ?? []) subs[c.id] = Number(c.statistics.subscriberCount ?? 0);
   }
   return out.map((v) => ({ ...v, subs: subs[v.channelId] ?? 0 }));
+}
+
+export type Retention = { views: number; engagedViews?: number; avgPct: number; avgSec: number };
+/**
+ * Retención de cada video (YouTube Analytics): % promedio visto, segundos promedio y vistas "enganchadas".
+ * Necesita el permiso yt-analytics.readonly (se da al tocar de nuevo "Conectar YouTube" en el dashboard).
+ * Devuelve null si el canal todavía no dio ese permiso.
+ */
+export async function retention(yt: YT, ids: string[]): Promise<Record<string, Retention> | null> {
+  if (!ids.length) return {};
+  const token = await accessToken(yt);
+  const end = new Date().toISOString().slice(0, 10);
+  const start = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const out: Record<string, Retention> = {};
+  for (const metrics of ["views,engagedViews,averageViewPercentage,averageViewDuration", "views,averageViewPercentage,averageViewDuration"]) {
+    const u = `https://youtubeanalytics.googleapis.com/v2/reports?ids=channel==MINE&startDate=${start}&endDate=${end}&metrics=${metrics}&dimensions=video&filters=video==${ids.slice(0, 200).join(",")}`;
+    const r = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
+    if (r.status === 401 || r.status === 403) return null;
+    if (r.status === 400 && metrics.includes("engagedViews")) continue; // métrica no disponible: se pide sin ella
+    if (!r.ok) throw new Error(`YouTube Analytics ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = await r.json();
+    const cols: string[] = (j.columnHeaders ?? []).map((c: { name: string }) => c.name);
+    for (const row of j.rows ?? []) {
+      const get = (n: string) => Number(row[cols.indexOf(n)] ?? 0);
+      out[String(row[cols.indexOf("video")])] = { views: get("views"), engagedViews: cols.includes("engagedViews") ? get("engagedViews") : undefined, avgPct: get("averageViewPercentage"), avgSec: get("averageViewDuration") };
+    }
+    return out;
+  }
+  return out;
 }

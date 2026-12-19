@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Audio, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import { T } from "./theme";
 import { SCENES } from "./scenes";
 import { STUDIO_SCENES, StudioBg, StudioCaptions, StudioChrome, isDark } from "./scenes/studio";
@@ -151,6 +151,33 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
   );
 };
 
+/** Escena cinematográfica: foto a pantalla completa (persona real, generada gratis) con zoom lento, título grande y subtítulos. */
+const PhotoWrap: React.FC<{ scene: Scene; i: number }> = ({ scene, i }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const dur = Math.max(1, scene.frames ?? 90);
+  const c = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+  const zoom = interpolate(f, [0, dur], [1.05, 1.2], c);
+  const pan = interpolate(f, [0, dur], i % 2 ? [-24, 24] : [24, -24], c);
+  const enter = spring({ frame: f, fps, config: { damping: 16 } });
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ overflow: "hidden", background: "#000" }}>
+        <Img src={staticFile(String(scene.image))} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom}) translateX(${pan}px)` }} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.8) 100%)" }} />
+      {scene.title ? (
+        <div style={{ position: "absolute", top: 230, left: 60, right: 180, opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px)`,
+          fontFamily: T.sans, fontWeight: 900, fontSize: String(scene.title).length > 24 ? 84 : 100, lineHeight: 1.04, color: "#fff",
+          textShadow: "0 6px 30px rgba(0,0,0,.9)", textTransform: "uppercase" }}>
+          {scene.title} {scene.accent ? <span style={{ color: T.poster }}>{scene.accent}</span> : null}
+        </div>
+      ) : null}
+      <Captions scene={scene} />
+    </AbsoluteFill>
+  );
+};
+
 /** Historia con diálogo: quién habla (con su color) y la hora de la escena, como en los videos de historias. */
 const Speaker: React.FC<{ scene: Scene }> = ({ scene }) => {
   const f = useCurrentFrame();
@@ -171,13 +198,13 @@ const Speaker: React.FC<{ scene: Scene }> = ({ scene }) => {
 };
 
 /** Portada (se sube aparte como imagen; el video arranca directo con acción): el gancho en letras gigantes, centrado, para que pare el scroll y se lea en la cuadrícula del perfil. */
-export const Poster: React.FC<{ text: string; still?: boolean }> = ({ text, still }) => {
+export const Poster: React.FC<{ text: string; still?: boolean; overImage?: boolean }> = ({ text, still, overImage }) => {
   const f = useCurrentFrame();
   const fade = still ? 1 : interpolate(f, [0, 30, 42], [1, 1, 0], { extrapolateRight: "clamp" });
   const words = text.toUpperCase().split(/\s+/).filter(Boolean).slice(0, 7);
   const hi = Math.min(words.length - 1, Math.max(0, words.findIndex((w) => w.length >= 5)));
   return (
-    <AbsoluteFill style={{ opacity: fade, background: `radial-gradient(circle at 50% 45%, ${T.card} 0%, ${T.bg} 70%)`, justifyContent: "center", alignItems: "center", padding: "0 90px" }}>
+    <AbsoluteFill style={{ opacity: fade, background: overImage ? "rgba(0,0,0,0.45)" : `radial-gradient(circle at 50% 45%, ${T.card} 0%, ${T.bg} 70%)`, justifyContent: "center", alignItems: "center", padding: "0 90px" }}>
       <div style={{ position: "absolute", top: 300, fontFamily: T.sans, fontWeight: 900, fontSize: 46, letterSpacing: 3 }}>
         <span style={{ color: "#fff" }}>MAT</span><span style={{ color: "#E4262C" }}>FX</span>
       </div>
@@ -228,7 +255,7 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
       {scenes.map((s, i) => {
         const el = (
           <Sequence key={i} from={from} durationInFrames={s.frames ?? 90}>
-            {studio ? <StudioWrap scene={s} i={i} /> : <SceneWrap scene={s} />}
+            {studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}
           </Sequence>
         );
         from += s.frames ?? 90;
@@ -243,5 +270,11 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
 /** Imagen de portada del Reel (composición "Cover", un solo cuadro). */
 export const Cover: React.FC<ShortProps> = ({ scenes, brand }) => {
   if (brand) Object.assign(T, brand);
-  return <AbsoluteFill style={{ background: T.bg }}><Poster still text={posterText(scenes) ?? ""} /></AbsoluteFill>;
+  const img = scenes.find((s) => s.type === "photo" && s.image)?.image;
+  return (
+    <AbsoluteFill style={{ background: T.bg }}>
+      {img ? <Img src={staticFile(String(img))} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover" }} /> : null}
+      <Poster still overImage={Boolean(img)} text={posterText(scenes) ?? ""} />
+    </AbsoluteFill>
+  );
 };

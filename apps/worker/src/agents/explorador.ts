@@ -14,10 +14,10 @@ export type Breakdown = {
   gancho_voz: string; gancho_pantalla: string; primera_imagen: string; duracion_s: number; cortes_por_10s: number;
   estructura: string[]; cierre: string; tono: string; por_que_funciona: string; idea_para_nosotros: string;
 };
-export type Find = { source: "youtube" | "instagram"; url: string; title: string; account: string; views?: number; likes: number; comments: number; outlier: number; breakdown?: Breakdown };
+export type Find = { source: "youtube" | "instagram"; url: string; title: string; account: string; views?: number; likes: number; comments: number; outlier: number; published?: string; breakdown?: Breakdown };
 export type Playbook = {
   semana: string; patrones: string[]; ganchos_modelo: string[]; aperturas: string[]; duracion_ideal: string; temas_calientes: string[]; evitar: string[];
-  hallazgos: Find[]; saltadas?: string[];
+  hallazgos: Find[]; saltadas?: string[]; horas_virales?: Record<string, number>;
 };
 
 const PROMPT = `Eres un analista de contenido viral. Mira este video corto completo (imagen y audio) y desármalo.
@@ -27,7 +27,7 @@ Devuelve SOLO JSON:
 "estructura":["0-3s: …","3-10s: …","…"] (4 a 7 tramos, qué pasa en cada uno),
 "cierre":"cómo termina y qué le pide al público","tono":"cómo habla (cercano, serio, polémico, etc.)",
 "por_que_funciona":"2 frases concretas sobre por qué retiene",
-"idea_para_nosotros":"cómo adaptar la ESTRUCTURA (no el contenido) a un canal educativo de trading institucional en español (sin usar la palabra ICT)"}`;
+"idea_para_nosotros":"cómo adaptar la ESTRUCTURA (no el contenido) a un canal educativo de trading para principiantes en español, sin cara, con personas generadas por IA y gráficos, en palabras simples (sin jerga y sin usar la palabra ICT)"}`;
 
 export async function explore(brand: Brand) {
   const ex0 = (brand as Brand & { explorer?: { queries?: string[]; accounts?: string[] } }).explorer ?? {};
@@ -36,7 +36,8 @@ export async function explore(brand: Brand) {
   const ex = deep ? { ...ex0, queries: [...(ex0.queries ?? []),
     "trading shorts viral", "forex trading tips shorts", "smart money concepts shorts", "liquidity sweep trading", "trading psychology shorts",
     "trading en español shorts", "forex en español", "cómo operar trading", "errores de trading principiantes", "trader pov"] } : ex0;
-  const days = deep ? 90 : 30;
+  // Cada día: lo que se hizo viral en los últimos 3 días (lo de ahora, no lo de hace un mes)
+  const days = deep ? 90 : Number(process.env.EXPLORE_DAYS || 3);
   const nYt = deep ? 14 : 6;
   return work(brand.id, "investigador", "Explorando qué funciona en el nicho esta semana", async () => {
     const finds: Find[] = [];
@@ -47,10 +48,12 @@ export async function explore(brand: Brand) {
     if (yt && ex.queries?.length) {
       const shorts = await searchNiche(yt, ex.queries, days).catch((e) => { console.log(`  YouTube: ${(e as Error).message}`); return []; });
       // Solo videos del nicho (las búsquedas generales traen bailes y unboxings virales que no sirven de modelo)
-      const NICHE = /trad|forex|bolsa|cripto|crypto|bitcoin|stock|market|mercado|liquid|\bict\b|smc|smart money|fvg|order ?block|velas|candle|chart|gr[aá]fico|invers|prop ?firm|scalp|\$\d/i;
-      for (const v of shorts.filter((x) => NICHE.test(x.title))) {
+      // Filtro estricto: palabras de trading de verdad, y nada en alfabetos que no sean latinos (videos de otros países y temas)
+      const NICHE = /\btrad(e|er|ers|ing|ear|eo)\b|forex|volatil|\bv75\b|sint[eé]tic|synthetic|deriv|scalp|velas|candlestick|smart money|\bsmc\b|liquidez|liquidity|stop ?loss|apalanc|price action|acci[oó]n del precio|cuenta demo|prop ?firm|fondeo|soporte y resistencia|gesti[oó]n de riesgo|risk management/i;
+      const FOREIGN = /[\u0400-\u04ff\u0590-\u06ff\u0900-\u0dff\u0e00-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+      for (const v of shorts.filter((x) => NICHE.test(x.title) && !FOREIGN.test(`${x.title} ${x.channel}`))) {
         const outlier = v.views / Math.max(v.subs, 1000);
-        finds.push({ source: "youtube", url: v.url, title: v.title, account: v.channel, views: v.views, likes: v.likes, comments: v.comments, outlier });
+        finds.push({ source: "youtube", url: v.url, title: v.title, account: v.channel, views: v.views, likes: v.likes, comments: v.comments, outlier, published: v.published });
       }
     }
     // 2) Instagram: Reels de cuentas de referencia que superan el promedio de su cuenta
@@ -72,7 +75,7 @@ export async function explore(brand: Brand) {
     const top = [
       // La mitad por "sorpresa" respecto a su canal y la mitad por vistas absolutas (los más virales del todo)
       ...(() => {
-        const yts = finds.filter((f) => f.source === "youtube" && (f.views ?? 0) >= 5000);
+        const yts = finds.filter((f) => f.source === "youtube" && (f.views ?? 0) >= (deep ? 5000 : 1500));
         const byOut = [...yts].sort((a, b) => b.outlier - a.outlier).slice(0, Math.ceil(nYt / 2));
         const byViews = [...yts].sort((a, b) => (b.views ?? 0) - (a.views ?? 0)).filter((f) => !byOut.includes(f)).slice(0, Math.floor(nYt / 2));
         return [...byOut, ...byViews];
@@ -116,7 +119,18 @@ Devuelve SOLO JSON:
       mock: { patrones: ["(prueba) Gancho con pregunta directa en el primer segundo"], ganchos_modelo: ["¿Por qué [x] falla?"], aperturas: ["Gráfico en movimiento"], duracion_ideal: "25-35 s", temas_calientes: ["Liquidez"], evitar: ["Intros lentas"] },
       temperature: 0.4,
     });
-    const playbook: Playbook = { semana: new Date().toISOString().slice(0, 10), ...data, hallazgos: top, saltadas: skipped };
+    // A qué hora (Ecuador) se publicaron los virales del nicho: el Analista lo usa para mover los horarios
+    const horas: Record<string, number> = {};
+    for (const f of finds) {
+      if (!f.published || (f.views ?? 0) < 1000) continue;
+      const h = new Date(f.published).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", hour12: false }).slice(0, 2);
+      horas[h] = (horas[h] ?? 0) + Math.log10(f.views ?? 1);
+    }
+    const playbook: Playbook = { semana: new Date().toISOString().slice(0, 10), ...data, hallazgos: top, saltadas: skipped, horas_virales: horas };
+    const prevHoras = (await db.readJSON<{ horas?: Record<string, number>; muestras?: number }>(`insights/${brand.id}/horas-virales.json`).catch(() => null)) ?? {};
+    const acc: Record<string, number> = { ...(prevHoras.horas ?? {}) };
+    for (const [h, w] of Object.entries(horas)) acc[h] = +((acc[h] ?? 0) * 0.9 + w).toFixed(2);
+    await db.saveJSON(`insights/${brand.id}/horas-virales.json`, { fecha: playbook.semana, horas: acc, muestras: (prevHoras.muestras ?? 0) + Object.keys(horas).length });
     await db.saveJSON(`insights/${brand.id}/explorador.json`, playbook);
 
     // El Director y el Guionista leen estos aprendizajes (junto con los del Analista)

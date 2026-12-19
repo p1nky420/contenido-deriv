@@ -1,11 +1,10 @@
 name: Explorar el nicho (agente Explorador)
 
-# Una vez por semana: busca los Shorts y Reels que mejor funcionan en el nicho, los mira con IA,
+# Todos los días: busca los Shorts y Reels que mejor funcionan en el nicho (últimos 3 días), los mira con IA,
 # los desarma y deja patrones para el Director y el Guionista. Se replica la estructura, nunca el contenido.
 on:
   schedule:
-    - cron: "17 3 * * 1"    # domingo 22:17 Ecuador
-    - cron: "43 5 * * 1"    # respaldo por si GitHub se salta el anterior
+    - cron: "17 3 * * *"    # todos los días 22:17 Ecuador: lo viral de los últimos 3 días
   workflow_dispatch:
     inputs:
       profundo:

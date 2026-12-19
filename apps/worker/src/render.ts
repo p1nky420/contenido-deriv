@@ -5,6 +5,7 @@ import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import { env, TMP } from "./env.js";
 import { tts } from "./llm.js";
+import { generateImage } from "./images.js";
 import type { Brand, Scene } from "./types.js";
 
 const FPS = 30;
@@ -153,6 +154,19 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
   const publicDir = resolve(workDir, "public");
   rmSync(workDir, { recursive: true, force: true });
   mkdirSync(publicDir, { recursive: true });
+
+  // Escenas "photo": una imagen gratis por escena (persona real + escena cinematográfica, con movimiento lento).
+  // Si ningún proveedor gratis responde, la escena pasa a ser de texto para que el video igual salga.
+  const seed0 = [...videoId].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 11) % 100000;
+  const withImages: Scene[] = [];
+  for (const [i, sc] of scenes.entries()) {
+    if (sc.type !== "photo") { withImages.push(sc); continue; }
+    const name = `img${i}.jpg`;
+    const got = await generateImage(String(sc.prompt ?? sc.title ?? "a young latino trader looking at a candlestick chart on his phone at night"), resolve(publicDir, name), seed0 + i);
+    if (got) { console.log(`  Imagen ${i + 1} lista (${got})`); withImages.push({ ...sc, image: name }); }
+    else withImages.push({ ...sc, type: "text" });
+  }
+  scenes = withImages;
 
   const { scenes: timed, voice } = await voiceOver(brand, scenes, resolve(workDir, "audio"), async (i) => {
     await onProgress?.(5 + (35 * (i + 1)) / scenes.length);

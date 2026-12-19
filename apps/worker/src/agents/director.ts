@@ -1,4 +1,5 @@
 import { askJSON } from "../llm.js";
+import { remixSource } from "../formats.js";
 import { work } from "../office.js";
 import type { Brand, Brief, Video } from "../types.js";
 
@@ -54,10 +55,25 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
     // Horarios de ese día que ya tienen episodio: no consumen un número nuevo (evita saltarse episodios)
     const tzTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit", hour12: false });
     const sameDay = recent.filter((v) => v.status !== "failed" && new Date(v.slot).toLocaleDateString("en-CA", { timeZone: brand.timezone }) === date);
+    // 2 de cada 3 videos copian la fórmula de un viral del nicho (gancho, orden y duración); el tercero sigue la serie.
+    // Se mira el formato de los últimos videos (por horario) para mantener la proporción.
+    const order = recent.filter((v) => v.status !== "failed" && v.brief).sort((a, b) => b.slot.localeCompare(a.slot));
+    const lastKinds = order.slice(0, 2).map((v) => (v.brief as Brief).viral === "remix");
+    const usedRemix = recent.map((v) => (v.brief as Brief | null)?.remixOf ?? "").filter(Boolean);
+    const hasViral = Boolean(await remixSource(brand, usedRemix).catch(() => null));
     return brand.slots.map((slot) => {
       // Solo se respeta un video ya planeado si es de la serie actual (no reciclar episodios de la serie vieja)
       const had = sameDay.find((v) => tzTime(v.slot) === slot.time && serieOf(v) === s.name);
       if (had?.brief) return had.brief as Brief;
+      const remixTurn = hasViral && lastKinds.slice(0, 2).filter(Boolean).length < 2;
+      lastKinds.unshift(remixTurn);
+      if (remixTurn) {
+        return {
+          slot: slot.time, format: slot.format, series: s.name, viral: "remix", ctaKind: "broker",
+          angle: "Tu versión de un video que se hizo viral esta semana en el nicho de trading: mismo tema, misma estructura, mismo tipo de gancho y misma duración, con palabras propias y para principiantes.",
+          why: "2 de cada 3 videos copian la fórmula de un viral del momento",
+        } as Brief;
+      }
       const n = ((next - 1) % s.episodes.length) + 1;
       const ep = s.episodes[n - 1];
       next++;
