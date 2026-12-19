@@ -157,7 +157,7 @@ export async function publishDue(brand: Brand) {
       if (taken.has(v.slot)) continue;
       taken.add(v.slot);
       await db.updateVideo(v.id, { status: "approved" });
-      await say(brand.id, "publicador", `Aprobado automáticamente: "${v.script?.title}" (calidad ${v.qa.score.toFixed(1)}, cumple las reglas). Llegó la hora y no pediste cambios.`, v.id);
+      await say(brand.id, "publicador", `Aprobado automáticamente: "${v.script?.title}" (calidad ${Number(v.qa?.score ?? 0).toFixed(1)}, cumple las reglas). Llegó la hora y no pediste cambios.`, v.id);
     }
   }
   await reslotApproved(brand);

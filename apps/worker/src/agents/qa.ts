@@ -52,7 +52,11 @@ ${brand.compliance.rules.map((r) => "- " + r).join("\n")}
 Devuelve SOLO JSON: {"score": número 0-10 con un decimal, "issues": ["problemas concretos"], "fixes": ["instrucciones concretas para el Guionista"], "violations": ["regla rota y el texto exacto que la rompe; vacío si cumple todo"]}`,
       mock: { score: 8.7, issues: ["La escena 4 se siente algo larga"], fixes: ["Acortar la voz de la escena 4 a una frase"], violations: [] },
     });
-    const score = hard.length ? Math.min(data.score, 6) : data.score;
+    // A veces el modelo devuelve la nota como texto ("7,5") o no la devuelve: sin esto el pipeline caía con "reading 'toFixed'"
+    const raw = Number(String((data as { score?: unknown }).score ?? "").replace(",", "."));
+    if (!Number.isFinite(raw)) hard.push("La revisión no devolvió una nota válida");
+    const base = Number.isFinite(raw) ? Math.max(0, Math.min(10, raw)) : 0;
+    const score = hard.length ? Math.min(base, 6) : base;
     return { score, issues: [...hard, ...(data.issues ?? [])], fixes: data.fixes ?? [], pass: score >= brand.quality.minScore, violations: data.violations ?? [] };
   }, videoId);
 }

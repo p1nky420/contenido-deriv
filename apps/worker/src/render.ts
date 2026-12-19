@@ -164,7 +164,8 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
     const name = `img${i}.jpg`;
     const got = await generateImage(String(sc.prompt ?? sc.title ?? "a young latino trader looking at a candlestick chart on his phone at night"), resolve(publicDir, name), seed0 + i);
     if (got) { console.log(`  Imagen ${i + 1} lista (${got})`); withImages.push({ ...sc, image: name }); }
-    else withImages.push({ ...sc, type: "text" });
+    // Sin imagen: mejor un gráfico de velas en movimiento que texto sobre fondo vacío
+    else withImages.push({ ...sc, type: "candles", label: sc.label ?? "V75", showStop: false });
   }
   scenes = withImages;
 
