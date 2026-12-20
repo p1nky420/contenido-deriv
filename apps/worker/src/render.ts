@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { mkdirSync, writeFileSync, rmSync, statSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import { bundle } from "@remotion/bundler";
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
@@ -191,6 +191,16 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
       if (p - last >= 10) { last = p; void onProgress?.(p); }
     },
   });
+  // Supabase gratis acepta archivos de hasta 50 MB: si el video pasa de 45 MB (los tutoriales largos), se recomprime a ese tamaño
+  const totalSec = timed.reduce((a, s) => a + (s.frames as number), 0) / FPS;
+  const LIMIT = 45 * 1024 * 1024;
+  if (statSync(out).size > LIMIT && totalSec > 0) {
+    const kbps = Math.max(400, Math.floor((LIMIT * 8 * 0.92) / totalSec / 1000) - 96);
+    const small = resolve(workDir, `${videoId}.small.mp4`);
+    console.log(`  Video de ${(statSync(out).size / 1048576).toFixed(0)} MB: lo recomprimo a ~${kbps} kbps para que quepa`);
+    execFileSync("ffmpeg", ["-y", "-v", "error", "-i", out, "-c:v", "libx264", "-preset", "medium", "-b:v", `${kbps}k`, "-maxrate", `${Math.floor(kbps * 1.3)}k`, "-bufsize", `${kbps * 2}k`, "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", small]);
+    renameSync(small, out);
+  }
   // Portada aparte (imagen): el video ya no pierde el primer segundo y medio con texto quieto
   let cover: string | null = null;
   try {
