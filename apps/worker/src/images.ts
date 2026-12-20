@@ -19,7 +19,7 @@ function okImage(buf: Buffer) {
   return buf.length > 15_000 && (jpg || png || webp);
 }
 
-async function cloudflare(prompt: string, seed: number): Promise<Buffer | null> {
+async function cloudflare(prompt: string, _seed: number): Promise<Buffer | null> {
   const acc = (process.env.CF_ACCOUNT_ID ?? "").trim(), tok = (process.env.CF_API_TOKEN ?? "").trim();
   if (!acc || !tok) return null;
   // El Account ID de Cloudflare son 32 letras y números (a-f, 0-9). Si no, Cloudflare responde "Could not route" (código 7003).
@@ -27,7 +27,7 @@ async function cloudflare(prompt: string, seed: number): Promise<Buffer | null> 
   const model = process.env.CF_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell";
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acc}/ai/run/${model}`, {
     method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, steps: 8, seed }), signal: AbortSignal.timeout(120_000),
+    body: JSON.stringify({ prompt, steps: 8 }), signal: AbortSignal.timeout(120_000),
   });
   if (!r.ok) {
     const body = (await r.text()).slice(0, 300);
