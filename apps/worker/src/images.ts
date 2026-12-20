@@ -20,14 +20,20 @@ function okImage(buf: Buffer) {
 }
 
 async function cloudflare(prompt: string, seed: number): Promise<Buffer | null> {
-  const acc = process.env.CF_ACCOUNT_ID, tok = process.env.CF_API_TOKEN;
+  const acc = (process.env.CF_ACCOUNT_ID ?? "").trim(), tok = (process.env.CF_API_TOKEN ?? "").trim();
   if (!acc || !tok) return null;
+  // El Account ID de Cloudflare son 32 letras y números (a-f, 0-9). Si no, Cloudflare responde "Could not route" (código 7003).
+  if (!/^[0-9a-f]{32}$/i.test(acc)) throw new Error(`CF_ACCOUNT_ID no parece un Account ID: debe tener 32 letras y números y tiene ${acc.length} caracteres${/\s|\//.test(acc) ? " (tiene espacios o barras: copia solo el ID)" : ""}`);
   const model = process.env.CF_IMAGE_MODEL || "@cf/black-forest-labs/flux-1-schnell";
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${acc}/ai/run/${model}`, {
     method: "POST", headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
     body: JSON.stringify({ prompt, steps: 8, seed }), signal: AbortSignal.timeout(120_000),
   });
-  if (!r.ok) throw new Error(`Cloudflare ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  if (!r.ok) {
+    const body = (await r.text()).slice(0, 300);
+    const why = r.status === 401 || r.status === 403 ? " (el token no sirve o no tiene permiso de Workers AI)" : /7003|Could not route/.test(body) ? " (el Account ID no es de esta cuenta)" : "";
+    throw new Error(`Cloudflare ${r.status}${why}: ${body.replace(acc, acc.slice(0, 4) + "…")}`);
+  }
   const type = r.headers.get("content-type") ?? "";
   if (type.startsWith("image/")) return Buffer.from(await r.arrayBuffer());
   const j = await r.json();
@@ -52,12 +58,12 @@ async function siliconflow(prompt: string, seed: number): Promise<Buffer | null>
 }
 
 async function pollinations(prompt: string, seed: number): Promise<Buffer | null> {
-  const tok = process.env.POLLINATIONS_TOKEN;
+  // Sin clave, Pollinations ya no da imágenes de verdad (responde 402 o una imagen de aviso), así que solo se usa con POLLINATIONS_TOKEN
+  const tok = (process.env.POLLINATIONS_TOKEN ?? "").trim();
+  if (!tok) return null;
   const q = `width=1080&height=1920&seed=${seed}&nologo=true&model=${process.env.POLLINATIONS_MODEL || "flux"}`;
-  const url = tok
-    ? `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${q}`
-    : `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?${q}`;
-  const r = await fetch(url, { headers: tok ? { Authorization: `Bearer ${tok}` } : {}, signal: AbortSignal.timeout(150_000) });
+  const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${q}`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(150_000) });
   if (!r.ok) throw new Error(`Pollinations ${r.status}`);
   return Buffer.from(await r.arrayBuffer());
 }
@@ -81,7 +87,7 @@ export async function generateImage(prompt: string, out: string, seed: number): 
         writeFileSync(out, buf);
         return name;
       } catch (e) {
-        console.warn(`  Imagen (${name}): ${(e as Error).message.slice(0, 140)}`);
+        console.warn(`  Imagen (${name}): ${(e as Error).message.slice(0, 260)}`);
         if (attempt === 1) down.add(name);
         else await new Promise((r) => setTimeout(r, 6_000));
       }

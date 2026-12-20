@@ -10,7 +10,8 @@
     "seed": "tsx src/index.ts seed",
     "studio": "remotion studio remotion/index.ts",
     "typecheck": "tsc --noEmit",
-    "tutorial": "tsx src/index.ts tutorial"
+    "tutorial": "tsx src/index.ts tutorial",
+    "image-test": "tsx src/index.ts image-test"
   },
   "dependencies": {
     "@remotion/bundler": "4.0.547",

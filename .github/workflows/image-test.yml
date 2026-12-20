@@ -1,0 +1,23 @@
+name: Probar imagen gratis
+
+on:
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      SILICONFLOW_API_KEY: ${{ secrets.SILICONFLOW_API_KEY }}
+      POLLINATIONS_TOKEN: ${{ secrets.POLLINATIONS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --workspace apps/worker --include-workspace-root
+      - run: npm run image-test -w apps/worker
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: imagen-prueba, path: apps/worker/.tmp/imagen-prueba/*.jpg, if-no-files-found: warn }

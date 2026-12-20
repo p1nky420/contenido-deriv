@@ -145,6 +145,14 @@ async function main() {
       await deleteVideo(yt, id);
       console.log(`::notice title=YouTube borrado::${b.name}: ${id}`);
     }
+  } else if (cmd === "image-test") {
+    // Prueba rápida de las claves de imágenes gratis: genera una sola foto y dice qué proveedor respondió
+    const { generateImage } = await import("./images.js");
+    const { mkdirSync } = await import("node:fs");
+    mkdirSync(".tmp/imagen-prueba", { recursive: true });
+    const got = await generateImage("a young latino trader smiling at a candlestick chart on his phone at night, city lights", ".tmp/imagen-prueba/prueba.jpg", 4242);
+    if (got) console.log(`::notice title=Imagen de prueba::Lista con ${got}`);
+    else { console.log("::error title=Imagen de prueba::Ningún proveedor dio imagen. Revisa el aviso de arriba (Account ID o token)."); process.exitCode = 1; }
   } else if (cmd === "tutorial") {
     // Tutorial largo semanal (solo YouTube): se produce y queda por aprobar para su horario del domingo
     const { makeTutorial } = await import("./agents/tutorial.js");
