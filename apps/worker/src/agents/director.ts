@@ -65,6 +65,13 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
       // Solo se respeta un video ya planeado si es de la serie actual (no reciclar episodios de la serie vieja)
       const had = sameDay.find((v) => tzTime(v.slot) === slot.time && serieOf(v) === s.name);
       if (had?.brief) return had.brief as Brief;
+      // Un horario que ya pasó (o está a menos de 45 min) no consume episodio: así no se salta ninguno
+      const nowLocal = new Date(Date.now() + 45 * 60e3);
+      const todayLocal = nowLocal.toLocaleDateString("en-CA", { timeZone: brand.timezone });
+      const hhmm = nowLocal.toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit", hour12: false });
+      if (date < todayLocal || (date === todayLocal && slot.time <= hhmm)) {
+        return { slot: slot.time, format: slot.format, series: s.name, angle: "Horario ya pasado", why: "No se produce" } as Brief;
+      }
       // Pedido de Mateo (20 dic): la serie sale completa y en orden, así que ya no se intercalan remixes entre episodios
       const remixTurn = process.env.REMIX_EN_SERIE === "1" && hasViral && lastKinds.slice(0, 2).filter(Boolean).length < 2;
       lastKinds.unshift(remixTurn);
