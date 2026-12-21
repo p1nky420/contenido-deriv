@@ -83,7 +83,15 @@
       "retiros instantáneos al banco",
       "retiro instantáneo al banco",
       "sin riesgo",
-      "dinero fácil"
+      "dinero fácil",
+      "order ?blocks?",
+      "\\bfvg\\b",
+      "\\bchoch\\b",
+      "\\bipda\\b",
+      "\\bsmt\\b",
+      "killzones?",
+      "breaker ?blocks?",
+      "judas swing"
     ]
   },
   "quality": {

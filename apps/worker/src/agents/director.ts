@@ -65,7 +65,8 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
       // Solo se respeta un video ya planeado si es de la serie actual (no reciclar episodios de la serie vieja)
       const had = sameDay.find((v) => tzTime(v.slot) === slot.time && serieOf(v) === s.name);
       if (had?.brief) return had.brief as Brief;
-      const remixTurn = hasViral && lastKinds.slice(0, 2).filter(Boolean).length < 2;
+      // Pedido de Mateo (20 dic): la serie sale completa y en orden, así que ya no se intercalan remixes entre episodios
+      const remixTurn = process.env.REMIX_EN_SERIE === "1" && hasViral && lastKinds.slice(0, 2).filter(Boolean).length < 2;
       lastKinds.unshift(remixTurn);
       if (remixTurn) {
         return {
