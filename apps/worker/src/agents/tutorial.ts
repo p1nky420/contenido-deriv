@@ -31,26 +31,41 @@ export async function makeTutorial(base: Brand, when?: string) {
   try {
     const r = await research(brand, brief, v.id);
     await db.updateVideo(v.id, { status: "script", research: r });
-    const script = await writeTutorial(brand, topic, r.facts.map((f) => f.fact), v.id);
-    await db.updateVideo(v.id, { status: "copy", script });
-    const copy = await writeCopy(brand, script, r, v.id);
-    copy.youtube.title = script.title.slice(0, 95); // el título del tutorial es la búsqueda exacta
+    // Guion y textos se revisan con las reglas de la marca ANTES de renderizar; si no pasan, se corrigen y se revisan otra vez
+    // (hasta 4 vueltas, para no gastar sin fin). Lo que falte por obligación (aviso de riesgo, relación de afiliado) se agrega solo.
+    const MAX = 4;
+    let script!: Script, copy!: Awaited<ReturnType<typeof writeCopy>>, comp!: Awaited<ReturnType<typeof check>>;
+    let fix: string[] = [];
+    for (let n = 1; n <= MAX; n++) {
+      script = await writeTutorial(brand, topic, r.facts.map((f) => f.fact), v.id, fix);
+      await db.updateVideo(v.id, { status: "copy", script, attempts: n });
+      copy = await writeCopy(brand, script, r, v.id);
+      copy.youtube.title = script.title.slice(0, 95); // el título del tutorial es la búsqueda exacta
+      for (const line of [brand.copy.riskWarning, brand.copy.affiliateDisclosure]) {
+        if (line && !copy.youtube.description.includes(line)) copy.youtube.description = `${copy.youtube.description.trim()}\n\n${line}`;
+      }
+      comp = await check(brand, v.id, script, copy, []);
+      if (comp.pass) break;
+      fix = comp.violations;
+      await say(brand.id, "director", `Tutorial devuelto al Guionista (${n}/${MAX}): ${fix.join("; ").slice(0, 200)}`, v.id);
+      console.log(`  Tutorial no pasó las reglas (${n}/${MAX}): ${fix.join(" | ").slice(0, 300)}`);
+    }
     await db.updateVideo(v.id, { status: "editing", copy });
     const { path, seconds } = await edit(brand, v.id, script, slot);
-    const comp = await check(brand, v.id, script, copy, []);
     await db.updateVideo(v.id, {
-      status: comp.pass ? "awaiting_approval" : "failed", video_path: path, compliance: comp,
-      feedback: comp.pass ? `Tutorial largo (${Math.round(seconds / 60)} min): revísalo y apruébalo; sale en YouTube a su hora.` : `Cumplimiento: ${comp.violations.join("; ")}`,
+      // Siempre queda esperando tu aprobación (nunca se publica solo). Si tras las vueltas aún rompe una regla, la nota dice cuál.
+      status: "awaiting_approval", video_path: path, compliance: comp,
+      feedback: comp.pass ? `Tutorial largo (${Math.round(seconds / 60)} min): revísalo y apruébalo; sale en YouTube a su hora.` : `OJO: tras ${MAX} correcciones aún no pasa las reglas de la marca: ${comp.violations.join("; ")}. Revísalo antes de aprobar.`,
     } as never);
     await say(brand.id, "director", `Tutorial listo para revisar: "${script.title}" (${Math.round(seconds / 60)} min).`, v.id);
-    console.log(`::notice title=Tutorial ${brand.name}::${script.title} · ${Math.round(seconds)} s · ${comp.pass ? "por aprobar" : "no pasó cumplimiento"}`);
+    console.log(`::notice title=Tutorial ${brand.name}::${script.title} · ${Math.round(seconds)} s · ${comp.pass ? "pasó las reglas, por aprobar" : "por aprobar, pero aún rompe: " + comp.violations.join(" | ").slice(0, 300)}`);
   } catch (e) {
     await db.updateVideo(v.id, { status: "failed", feedback: (e as Error).message.slice(0, 400) });
     throw e;
   }
 }
 
-async function writeTutorial(brand: Brand, topic: string, facts: string[], videoId: string): Promise<Script> {
+async function writeTutorial(brand: Brand, topic: string, facts: string[], videoId: string, fix: string[] = []): Promise<Script> {
   return work(brand.id, "guionista", `Tutorial: ${topic}`, async () => {
     const { data } = await askJSON<Script>({
       temperature: 0.7,
@@ -75,6 +90,7 @@ Escenas disponibles:${SCENE_CATALOG}
 - En "voice" escribe los números con letras. Textos en pantalla de máximo 6 palabras. Sin jerga en pantalla.
 - La última escena es "cta".
 
+${fix.length ? `\nLa versión anterior NO pasó las reglas de la marca. Corrige esto sí o sí (no uses esas frases ni en voz, ni en pantalla, ni en el título):\n${fix.map((x) => "- " + x).join("\n")}\n` : ""}
 Devuelve SOLO JSON: {"title":"título del video: la búsqueda exacta + beneficio, máx 70 caracteres","scenes":[{"type":"...","voice":"...","highlight":["..."], ...campos}]}`,
       mock: { title: topic.slice(0, 70), scenes: [{ type: "text", label: "TUTORIAL", title: topic.slice(0, 30), voice: `Hoy vas a aprender ${topic}.` }, { type: "cta", title: "Cuenta demo", keyword: brand.cta.keyword, voice: brand.cta.spoken }] as Scene[] },
     });

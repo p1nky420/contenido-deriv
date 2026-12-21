@@ -73,7 +73,18 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
       return;
     }
     if (comp.pass && (!best || qa.score > best.qa.score)) best = { script, copy, path, qa, comp };
-    if (attempts >= brand.quality.maxAttempts + (initialFeedback ? 1 : 0)) {
+    // Si lo único que falla son las reglas de la marca, se corrige hasta 2 vueltas más (pedido de Mateo: que se corrija hasta que pase)
+    const onlyRules = qa.pass && !comp.pass;
+    const cap = brand.quality.maxAttempts + (initialFeedback ? 1 : 0) + (onlyRules && !best ? 2 : 0);
+    if (attempts >= cap) {
+      if (!best && qa.score >= 7 && !comp.pass) {
+        // Sigue sin pasar las reglas tras el tope: queda esperando tu aprobación con la nota (nunca sale sola: el Publicador exige cumplimiento)
+        const nota = `No pasó las reglas de la marca tras ${attempts} intentos (${qa.score.toFixed(1)}/10). Revisa: ${comp.violations.join("; ").slice(0, 400)}`;
+        await db.updateVideo(v.id, { status: "awaiting_approval", script, copy: copy as never, video_path: path, qa: qa as never, compliance: comp as never, feedback: nota });
+        await say(brand.id, "director", `${script.title}: enviado a tu bandeja para revisión manual; no pasó las reglas de la marca.`, v.id);
+        console.log(`::warning title=Reglas ${script.title}::${comp.violations.join(" | ").slice(0, 400)}`);
+        return;
+      }
       // Se acabaron las vueltas: te llega el mejor intento que cumple las reglas, con lo que falta como nota, para que des el último toque
       if (best && best.qa.score >= 7) {
         const nota = `Casi listo (${best.qa.score.toFixed(1)}/10). Revisa: ${best.qa.issues.join("; ").slice(0, 400)}`;
