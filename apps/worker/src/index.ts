@@ -168,7 +168,8 @@ async function main() {
       let kept = 0, archived = 0;
       for (const [, list] of bySlot) {
         const good = list.filter((v) => v.video_path && v.qa?.pass && v.compliance?.pass !== false).sort((a, c) => (c.qa?.score ?? 0) - (a.qa?.score ?? 0));
-        const keep = list[0] && done.has(list[0].slot) ? undefined : good[0]; // si ese horario ya tiene video, no queda ninguno
+        // ARCHIVAR_TODO=1: se archiva todo lo que esperaba (pedido de Mateo, 20 dic: arrancar ya con el estilo nuevo)
+        const keep = process.env.ARCHIVAR_TODO === "1" || (list[0] && done.has(list[0].slot)) ? undefined : good[0];
         for (const v of list) {
           if (v === keep) { kept++; continue; }
           await db.updateVideo(v.id, { status: "failed", feedback: `ARCHIVADO: limpieza de la bandeja (${keep ? "había uno mejor en este horario" : "no llegó al puntaje o no cumple las reglas"})` });

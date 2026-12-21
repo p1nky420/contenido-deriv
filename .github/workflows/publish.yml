@@ -19,6 +19,10 @@ on:
         description: "Limpiar la bandeja: deja el mejor video de cada horario y archiva el resto (no publica nada)"
         type: boolean
         default: false
+      archivar_todo:
+        description: "Con limpiar: archivar TODOS los cortos que esperan (para empezar de cero)"
+        type: boolean
+        default: false
       borrar_youtube:
         description: "Borrar videos de YouTube (marca:id1,id2). No publica nada"
         required: false
@@ -60,6 +64,8 @@ jobs:
           cd apps/worker
           npx tsx src/index.ts yt-delete "${BORRAR%%:*}" "${BORRAR#*:}"
       - if: ${{ inputs.limpiar }}
+        env:
+          ARCHIVAR_TODO: ${{ inputs.archivar_todo && '1' || '0' }}
         run: cd apps/worker && npx tsx src/index.ts limpiar
       - if: ${{ !inputs.verificar && !inputs.resumen && !inputs.borrar_youtube && !inputs.limpiar }}
         run: npm run publish
