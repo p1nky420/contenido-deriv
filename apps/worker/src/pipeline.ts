@@ -77,16 +77,9 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
     const onlyRules = qa.pass && !comp.pass;
     const cap = brand.quality.maxAttempts + (initialFeedback ? 1 : 0) + (onlyRules && !best ? 2 : 0);
     if (attempts >= cap) {
-      if (!best && qa.score >= 7 && !comp.pass) {
-        // Sigue sin pasar las reglas tras el tope: queda esperando tu aprobación con la nota (nunca sale sola: el Publicador exige cumplimiento)
-        const nota = `No pasó las reglas de la marca tras ${attempts} intentos (${qa.score.toFixed(1)}/10). Revisa: ${comp.violations.join("; ").slice(0, 400)}`;
-        await db.updateVideo(v.id, { status: "awaiting_approval", script, copy: copy as never, video_path: path, qa: qa as never, compliance: comp as never, feedback: nota });
-        await say(brand.id, "director", `${script.title}: enviado a tu bandeja para revisión manual; no pasó las reglas de la marca.`, v.id);
-        console.log(`::warning title=Reglas ${script.title}::${comp.violations.join(" | ").slice(0, 400)}`);
-        return;
-      }
+      // Pedido de Mateo (20 dic): a la bandeja solo llega lo que pasa calidad y reglas. Lo demás queda como fallido (no se muestra ni se publica).
       // Se acabaron las vueltas: te llega el mejor intento que cumple las reglas, con lo que falta como nota, para que des el último toque
-      if (best && best.qa.score >= 7) {
+      if (best && best.qa.score >= brand.quality.minScore) {
         const nota = `Casi listo (${best.qa.score.toFixed(1)}/10). Revisa: ${best.qa.issues.join("; ").slice(0, 400)}`;
         await db.updateVideo(v.id, { status: "awaiting_approval", script: best.script, copy: best.copy as never, video_path: best.path, qa: best.qa as never, compliance: best.comp as never, feedback: nota });
         await say(brand.id, "director", `${best.script.title}: enviado a tu bandeja con ${best.qa.score.toFixed(1)}/10. Te dejé anotado lo único que falta.`, v.id);
@@ -108,7 +101,8 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
 }
 
 /** Produce los videos de un día (idempotente: salta horarios que ya tienen video). */
-export async function produceDay(brandId: string, date: string): Promise<number> {
+export async function produceDay(brandId: string, date: string, maxNew = Infinity): Promise<number> {
+  let made = 0;
   let failures = 0;
   const brand = await db.getBrand(brandId);
   console.log(`▶ ${brand.name} · ${date}`);
@@ -150,6 +144,7 @@ export async function produceDay(brandId: string, date: string): Promise<number>
   // Los que fallaron sin llegar a tener video (cuota, error de red...) se reintentan
   const retry = all.filter((v) => v.status === "failed" && !v.video_path);
   const existing = all.filter((v) => !retry.includes(v));
+  if (maxNew <= 0) return failures;
   if (brand.slots.every((s) => {
     const slot = slotToUtc(date, s.time, brand.timezone);
     return existing.some((e) => e.slot === slot) || Date.parse(slot) < Date.now() + 45 * 60e3;
@@ -167,6 +162,7 @@ export async function produceDay(brandId: string, date: string): Promise<number>
   }
 
   for (const brief of plan) {
+    if (made >= maxNew) { console.log("  Un video a la vez: el siguiente se hace cuando este salga"); break; }
     const slot = slotToUtc(date, brief.slot, brand.timezone);
     if (existing.some((e) => e.slot === slot)) { console.log(`  ${brief.slot} ya existe, salto`); continue; }
     if (Date.parse(slot) < Date.now() + 45 * 60e3) { console.log(`  ${brief.slot} ya pasó o está muy cerca, salto`); continue; }
@@ -179,6 +175,7 @@ export async function produceDay(brandId: string, date: string): Promise<number>
     } else {
       v = await db.createVideo({ brand_id: brandId, slot, format: brief.format, status: "research", brief });
     }
+    made++;
     try {
       v.research = await research(brand, brief, v.id);
       await db.updateVideo(v.id, { research: v.research });

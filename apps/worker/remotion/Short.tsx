@@ -44,20 +44,18 @@ const Background: React.FC = () => {
 const Chrome: React.FC = () => (
   <AbsoluteFill style={{ fontFamily: T.sans }}>
     {T.layout === "clasico" ? <>
-    <div style={{ position: "absolute", top: 240, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
+    <div style={{ position: "absolute", top: 240, left: 110, right: 110, display: "flex", justifyContent: "center" }}>
       <div style={{ background: T.white, color: "#000", fontWeight: 800, fontSize: 36, padding: "14px 34px", borderRadius: 14 }}>
         📈 {T.pill}
       </div>
     </div>
-    <div style={{ position: "absolute", top: 318, left: 60, right: 200, textAlign: "center", fontFamily: T.mono, fontSize: 24, lineHeight: 1.35, color: T.muted, letterSpacing: 1 }}>
-      {T.disclaimer}
-    </div>
-    </> : (
-      // Pantalla completa / diálogo: sin franja arriba; el aviso legal va chico abajo
-      <div style={{ position: "absolute", bottom: 86, left: 60, right: 200, textAlign: "center", fontFamily: T.mono, fontSize: 20, color: T.muted, letterSpacing: 1 }}>{T.disclaimer}</div>
+    </> : null}
+    {/* Aviso legal: una sola línea abajo, legible y centrada (antes iba chiquito arriba) */}
+    {(
+      <div style={{ position: "absolute", bottom: 46, left: 110, right: 110, textAlign: "center", fontFamily: T.sans, fontWeight: 600, fontSize: 22, color: "rgba(255,255,255,0.75)", textShadow: "0 2px 8px #000" }}>{T.disclaimer}</div>
     )}
     {/* Dónde seguirte: nombre de la red + usuario, claro y legible */}
-    <div style={{ position: "absolute", bottom: 130, left: 60, right: 200, display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap" }}>
+    <div style={{ position: "absolute", bottom: 130, left: 110, right: 110, display: "flex", justifyContent: "center", gap: 18, flexWrap: "wrap" }}>
       {(T.handleInstagram || T.handleYoutube
         ? [["Instagram", T.handleInstagram], ["YouTube", T.handleYoutube]].filter(([, h]) => h)
         : [["", T.handle]]).map(([net, h]) => (
@@ -87,7 +85,7 @@ const Captions: React.FC<{ scene: Scene }> = ({ scene }) => {
   const hl = (scene.highlight ?? []).map((h) => h.toLowerCase());
   const clean = (w: string) => w.toLowerCase().replace(/[.,!?¿¡:;…"]/g, "");
   return (
-    <div style={{ position: "absolute", bottom: T.layout === "clasico" ? 500 : 330, left: 60, right: 200, boxSizing: "border-box", textAlign: "center",
+    <div style={{ position: "absolute", bottom: T.layout === "clasico" ? 500 : 330, left: 110, right: 110, boxSizing: "border-box", textAlign: "center",
       fontFamily: T.sans, fontWeight: 900, fontSize: T.layout === "clasico" ? 66 : 84, lineHeight: 1.15, textTransform: "uppercase", color: T.white,
       textShadow: "0 6px 24px rgba(0,0,0,0.9)" }}>
       <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", columnGap: 22, rowGap: 6 }}>
@@ -140,7 +138,7 @@ const SceneWrap: React.FC<{ scene: Scene }> = ({ scene }) => {
     <AbsoluteFill>
       <AbsoluteFill style={{ opacity: enter, transform: `translate(${shake}px, ${interpolate(enter, [0, 1], [30, 0])}px) scale(${punch})` }}>
         <div style={T.layout === "clasico"
-          ? { position: "absolute", top: 400, left: 60, right: 200, height: 880 }
+          ? { position: "absolute", top: 400, left: 110, right: 110, height: 880 }
           : { position: "absolute", top: T.layout === "dialogo" ? 300 : 170, left: 40, right: 160, height: T.layout === "dialogo" ? 960 : 1040, transform: "scale(1.06)", transformOrigin: "top center" }}>
           <C scene={scene} />
         </div>
@@ -157,25 +155,46 @@ const PhotoWrap: React.FC<{ scene: Scene; i: number }> = ({ scene, i }) => {
   const { fps } = useVideoConfig();
   const dur = Math.max(1, scene.frames ?? 90);
   const c = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
-  const zoom = interpolate(f, [0, dur], [1.05, 1.2], c);
-  const pan = interpolate(f, [0, dur], i % 2 ? [-24, 24] : [24, -24], c);
-  const enter = spring({ frame: f, fps, config: { damping: 16 } });
+  // Dos "tomas" por foto: a la mitad hay un corte a un plano más cerrado (se siente como cámara real, corte cada ~2 s)
+  const cut = dur > 70 ? Math.round(dur / 2) : dur + 1;
+  const second = f >= cut;
+  const zoom = second ? interpolate(f, [cut, dur], [1.32, 1.42], c) : interpolate(f, [0, cut], [1.06, 1.2], c);
+  const dir = i % 2 ? 1 : -1;
+  const panX = second ? interpolate(f, [cut, dur], [-40 * dir, -10 * dir], c) : interpolate(f, [0, cut], [40 * dir, -20 * dir], c);
+  const panY = second ? interpolate(f, [cut, dur], [-30, -50], c) : interpolate(f, [0, cut], [0, -20], c);
+  const flash = second ? interpolate(f, [cut, cut + 3], [0.35, 0], c) : 0;
+  const words = String(scene.title ?? "").split(/\s+/).filter(Boolean);
+  const accent = String(scene.accent ?? "").split(/\s+/).filter(Boolean);
+  const all = [...words.map((w) => ({ w, a: false })), ...accent.map((w) => ({ w, a: true }))];
+  const long = (String(scene.title ?? "") + " " + String(scene.accent ?? "")).length > 26;
   return (
     <AbsoluteFill>
       <AbsoluteFill style={{ overflow: "hidden", background: "#000" }}>
-        <Img src={staticFile(String(scene.image))} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom}) translateX(${pan}px)` }} />
+        <Img src={staticFile(String(scene.image))} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom}) translate(${panX}px, ${panY}px)` }} />
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "linear-gradient(180deg, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 34%, rgba(0,0,0,0) 52%, rgba(0,0,0,0.8) 100%)" }} />
-      {scene.title ? (
-        <div style={{ position: "absolute", top: 230, left: 60, right: 180, opacity: enter, transform: `translateY(${interpolate(enter, [0, 1], [40, 0])}px)`,
-          fontFamily: T.sans, fontWeight: 900, fontSize: String(scene.title).length > 24 ? 84 : 100, lineHeight: 1.04, color: "#fff",
+      {flash ? <AbsoluteFill style={{ background: "#fff", opacity: flash }} /> : null}
+      {all.length ? (
+        <div style={{ position: "absolute", top: 230, left: 110, right: 110, textAlign: "center",
+          fontFamily: T.sans, fontWeight: 900, fontSize: long ? 84 : 100, lineHeight: 1.04, color: "#fff",
           textShadow: "0 6px 30px rgba(0,0,0,.9)", textTransform: "uppercase" }}>
-          {scene.title} {scene.accent ? <span style={{ color: T.poster }}>{scene.accent}</span> : null}
+          {/* El texto entra palabra por palabra */}
+          {all.map(({ w, a }, k) => {
+            const e = spring({ frame: f - 3 - k * 4, fps, config: { damping: 14, stiffness: 180 } });
+            return <span key={k} style={{ display: "inline-block", marginRight: 22, opacity: e, transform: `translateY(${interpolate(e, [0, 1], [50, 0])}px) scale(${interpolate(e, [0, 1], [0.8, 1])})`, color: a ? T.poster : "#fff" }}>{w}</span>;
+          })}
         </div>
       ) : null}
       <Captions scene={scene} />
     </AbsoluteFill>
   );
+};
+
+/** Entrada rápida de cada escena (zoom corto + aparición): los cambios de escena se sienten como cortes de edición. */
+const Enter: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const f = useCurrentFrame();
+  const c = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+  return <AbsoluteFill style={{ opacity: interpolate(f, [0, 4], [0, 1], c), transform: `scale(${interpolate(f, [0, 6], [1.07, 1], c)})` }}>{children}</AbsoluteFill>;
 };
 
 /** Historia con diálogo: quién habla (con su color) y la hora de la escena, como en los videos de historias. */
@@ -187,9 +206,9 @@ const Speaker: React.FC<{ scene: Scene }> = ({ scene }) => {
   return (
     <AbsoluteFill style={{ fontFamily: T.sans, pointerEvents: "none" }}>
       {scene.time ? (
-        <div style={{ position: "absolute", top: 90, left: 60, right: 200, textAlign: "center", fontWeight: 900, fontSize: 72, color: T.white, textShadow: "0 4px 18px #000", letterSpacing: 1 }}>{String(scene.time)}</div>
+        <div style={{ position: "absolute", top: 90, left: 110, right: 110, textAlign: "center", fontWeight: 900, fontSize: 72, color: T.white, textShadow: "0 4px 18px #000", letterSpacing: 1 }}>{String(scene.time)}</div>
       ) : null}
-      <div style={{ position: "absolute", top: scene.time ? 190 : 110, left: 60, right: 200, display: "flex", justifyContent: "center" }}>
+      <div style={{ position: "absolute", top: scene.time ? 190 : 110, left: 110, right: 110, display: "flex", justifyContent: "center" }}>
         <div style={{ transform: `scale(${pop})`, background: mentor ? T.green : T.gold, color: "#000", fontWeight: 900, fontSize: 40,
           padding: "8px 26px", borderRadius: 999, textTransform: "uppercase", letterSpacing: 2 }}>{name}</div>
       </div>
@@ -255,7 +274,7 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
       {scenes.map((s, i) => {
         const el = (
           <Sequence key={i} from={from} durationInFrames={s.frames ?? 90}>
-            {studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}
+            <Enter>{studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}</Enter>
           </Sequence>
         );
         from += s.frames ?? 90;

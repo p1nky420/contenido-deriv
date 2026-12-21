@@ -63,9 +63,18 @@ async function main() {
         for (const v of pend) await db.updateVideo(v.id, { status: "rejected", brief: { ...(v.brief ?? {}), viral: undefined } as never, feedback: [v.status === "rejected" && v.feedback ? v.feedback : null, "Usa el formato de la rotación (batalla, historia en chat, dilema, reto, remix o promo) y cierra con comentar DEMO."].filter(Boolean).join("\n") });
         console.log(`  ${b.name}: ${pend.length} videos se rehacen con el formato nuevo`);
       }
+      // Un video a la vez (pedido de Mateo, 20 dic): si ya hay uno bueno esperando su hora, no se produce otro.
+      // Solo se rehacen los que pediste cambiar. Cuando ese sale, la próxima corrida hace el siguiente episodio.
+      const upcoming = (await db.listVideos(b.id, { since: new Date(Date.now() - 3600e3).toISOString() }))
+        .filter((v) => v.format !== "largo" && ["awaiting_approval", "approved", "publishing"].includes(v.status) && v.video_path && v.qa?.pass && v.compliance?.pass !== false);
+      let budget = upcoming.length ? 0 : 1;
+      if (upcoming.length) console.log(`  ${b.name}: ya hay un video listo para las ${upcoming.map((v) => v.slot).sort()[0]}; no produzco otro`);
       for (const d of dates) {
-        const failed = await produceDay(b.id, d);
+        const before = (await db.listVideos(b.id, { since: new Date().toISOString() })).filter((v) => !["failed", "rejected"].includes(v.status)).length;
+        const failed = await produceDay(b.id, d, budget);
         if (failed) process.exitCode = 1; // GitHub marca la corrida en rojo si algún video falló
+        const after = (await db.listVideos(b.id, { since: new Date().toISOString() })).filter((v) => !["failed", "rejected"].includes(v.status)).length;
+        if (after > before || failed) budget = 0; // ya se hizo (o se intentó) el de esta corrida
       }
     }
   } else if (cmd === "publish") {
@@ -144,6 +153,26 @@ async function main() {
     for (const id of ids.split(",").map((x) => x.trim()).filter(Boolean)) {
       await deleteVideo(yt, id);
       console.log(`::notice title=YouTube borrado::${b.name}: ${id}`);
+    }
+  } else if (cmd === "limpiar") {
+    // Limpieza de la bandeja (pedida por Mateo, 20 dic): por horario queda solo el mejor video que pasa calidad y reglas.
+    // Los demás se archivan (estado "failed" con nota ARCHIVADO): no se borran, no se muestran y no se publican.
+    for (const b of brands) {
+      const vids = (await db.listVideos(b.id, { since: new Date(Date.now() - 12 * 3600e3).toISOString() }))
+        .filter((v) => v.format !== "largo" && v.status === "awaiting_approval");
+      const bySlot = new Map<string, typeof vids>();
+      for (const v of vids) bySlot.set(v.slot, [...(bySlot.get(v.slot) ?? []), v]);
+      let kept = 0, archived = 0;
+      for (const [, list] of bySlot) {
+        const good = list.filter((v) => v.video_path && v.qa?.pass && v.compliance?.pass !== false).sort((a, c) => (c.qa?.score ?? 0) - (a.qa?.score ?? 0));
+        const keep = good[0];
+        for (const v of list) {
+          if (v === keep) { kept++; continue; }
+          await db.updateVideo(v.id, { status: "failed", feedback: `ARCHIVADO: limpieza de la bandeja (${keep ? "había uno mejor en este horario" : "no llegó al puntaje o no cumple las reglas"})` });
+          archived++;
+        }
+      }
+      console.log(`::notice title=Limpieza ${b.name}::Quedan ${kept} videos buenos (uno por horario) y archivé ${archived}`);
     }
   } else if (cmd === "image-test") {
     // Prueba rápida de las claves de imágenes gratis: genera una sola foto y dice qué proveedor respondió

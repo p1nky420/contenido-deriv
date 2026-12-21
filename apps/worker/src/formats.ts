@@ -6,9 +6,13 @@
 import { db } from "./db.js";
 import type { Brand } from "./types.js";
 
-export type FormatId = "clase" | "batalla" | "historia" | "dialogo" | "dilema" | "reto" | "remix" | "promo";
+export type FormatId = "cine" | "clase" | "batalla" | "historia" | "dialogo" | "dilema" | "reto" | "remix" | "promo";
 
 export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
+  cine: {
+    name: "Cine con frase fuerte",
+    rule: `FORMATO CINE (copiado de los Shorts de MatFx con más vistas, como "¿Qué tipo de trader eres?"): video corto de 5 escenas y 55 a 70 palabras habladas (este formato manda sobre el número de escenas y palabras de las reglas generales). Escenas 1, 2 y 4 son "photo": una persona real en una situación del tema con una emoción clara (frustración frente al celular, calma con su plan, sorpresa), y cada una lleva UNA frase fuerte en pantalla de máximo 5 palabras. Aquí sí puede haber dos "photo" seguidas. La escena 3 es un "chart" o "candles" que muestra la idea en el gráfico. Una sola idea en todo el video, dicha simple para alguien que nunca operó. Gancho: una pregunta o verdad incómoda que haga pensar "ese soy yo". Antes del cierre, la frase para mandárselo a un amigo. Última escena: el cierre de la marca.`,
+  },
   clase: {
     name: "Clase rápida",
     rule: `FORMATO CLASE: explica el tema paso a paso con al menos 1 escena "chart" que lo dibuje. Revelación por capas: el gráfico empieza limpio y se va llenando.`,
@@ -44,11 +48,11 @@ export const FORMATS: Record<FormatId, { name: string; rule: string }> = {
 };
 
 // "clase" (el formato anterior) queda apagado a pedido de Mateo: solo formatos virales
-const DEFAULT_WEIGHTS: Record<FormatId, number> = { clase: 0, batalla: 2, historia: 2, dialogo: 2.5, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
+const DEFAULT_WEIGHTS: Record<FormatId, number> = { cine: 4, clase: 0, batalla: 2, historia: 2, dialogo: 2.5, dilema: 1.5, reto: 1, remix: 2, promo: 1 };
 
 export async function formatWeights(brand: Brand): Promise<Record<FormatId, number>> {
   const saved = await db.readJSON<{ weights?: Record<FormatId, number> }>(`insights/${brand.id}/formatos.json`).catch(() => null);
-  return { ...DEFAULT_WEIGHTS, ...(saved?.weights ?? {}), clase: 0 };
+  return { ...DEFAULT_WEIGHTS, ...(saved?.weights ?? {}), cine: Math.max(4, saved?.weights?.cine ?? 0), clase: 0 };
 }
 
 /** Elige el formato del video: por peso, sin repetir el del video anterior; estable por video (no cambia en reintentos). */

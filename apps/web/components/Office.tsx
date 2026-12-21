@@ -31,7 +31,7 @@ function phaseOf(v?: VideoRow): Phase {
   if (v.status === "approved" || v.status === "publishing") return "approved";
   if (v.status === "awaiting_approval") return "waiting";
   if (v.status === "rejected") return "retry";
-  if (v.status === "failed") return v.video_path ? "waiting" : "failed";
+  if (v.status === "failed") return "failed";
   return "working";
 }
 /** Convierte errores técnicos en algo legible. */
@@ -203,7 +203,8 @@ function derive(s: State) {
     return { key, label: i === 0 ? "Hoy" : i === 1 ? "Mañana" : dayName(date), date: dayName(date), vids };
   });
   // Solo lo que todavía tiene sentido publicar (horario de hoy en adelante, o de las últimas 12 h)
-  const toApprove = s.videos.filter((v) => (v.status === "awaiting_approval" || v.status === "failed") && v.video_path && !String(v.feedback ?? "").startsWith("DUPLICADO")
+  // Solo lo que pasó calidad y reglas (pedido de Mateo, 20 dic): lo fallido o archivado no se muestra en la bandeja
+  const toApprove = s.videos.filter((v) => v.status === "awaiting_approval" && v.video_path && !/^(DUPLICADO|ARCHIVADO)/.test(String(v.feedback ?? ""))
     && new Date(v.slot).getTime() > now - 12 * 3600e3)
     .sort((a, b) => a.slot.localeCompare(b.slot));
   const upcoming = [...bySlot.values()].filter((v) => new Date(v.slot).getTime() > now - 864e5 && v.status !== "published")
