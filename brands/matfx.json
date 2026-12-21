@@ -99,15 +99,17 @@
     "maxAttempts": 3,
     "rubric": [
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
-      "Primera imagen: en los primeros 2 segundos se ve una persona real con una emoción clara (foto cinematográfica) o un gráfico de V75 en movimiento, nunca una ilustración abstracta, un fondo vacío o solo texto.",
-      "Sin jerga: el título, el gancho y los textos en pantalla se entienden sin saber trading (nada de IPDA, CHoCH, BOS, FVG, OTE, order block, Judas Swing); el video mezcla escenas con personas y gráficos.",
+      "Primera imagen (estilo editorial, como kemet.capital: fondo negro, sin personas a propósito): en los primeros 2 segundos se ve una frase grande y clara con su palabra clave resaltada y un gráfico de V75 que se dibuja. Que no haya personas NO es un error.",
+      "Sin jerga: el título, el gancho y los textos en pantalla se entienden sin saber trading (nada de IPDA, CHoCH, BOS, FVG, OTE, order block, Judas Swing).",
       "Hilo: cada escena continúa la anterior y se entiende sola; no hay saltos de tema ni conceptos sin explicar.",
       "Humano: suena a una persona explicando, sin frases de relleno o suspenso ('espera', 'falta lo más importante', 'aquí viene lo peor', 'análisis completado') y sin repetir la misma idea.",
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",
       "CTA: cierra con la frase de la marca que manda al link del perfil.",
-      "Pago antes del cierre: el concepto se ve aplicado en un gráfico de V75 antes del CTA, para que el espectador se lleve algo que puede probar en demo hoy."
+      "Pago antes del cierre: el concepto se ve aplicado en un gráfico de V75 antes del CTA, para que el espectador se lleve algo que puede probar en demo hoy.",
+      "Diseño: todo centrado, una frase corta por pantalla que se lee de un vistazo, sin textos encimados.",
+      "Sin datos inventados: ningún porcentaje o resultado que no sea una cuenta simple o un dato de la investigación (ej. '30% menos errores' inventado es un error grave)."
     ]
   },
   "autoApprove": false,
