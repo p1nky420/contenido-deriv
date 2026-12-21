@@ -18,12 +18,12 @@
     {
       "time": "08:00",
       "format": "serie",
-      "description": "Episodio de la serie 'Volatility 75 desde cero': un concepto por video, explicado simple para principiantes, con gráfico animado y un ejemplo en V75."
+      "description": "Episodio de la serie 'Experimentos en V75': un '¿qué pasa si...?' por video, mostrado sobre el gráfico de V75 en cuenta demo, con una cifra simple y sin prometer resultados."
     },
     {
       "time": "20:00",
       "format": "serie",
-      "description": "Episodio de la serie 'Volatility 75 desde cero': un concepto por video, explicado simple para principiantes, con gráfico animado y un ejemplo en V75."
+      "description": "Episodio de la serie 'Experimentos en V75': un '¿qué pasa si...?' por video, mostrado sobre el gráfico de V75 en cuenta demo, con una cifra simple y sin prometer resultados."
     }
   ],
   "visual": {
@@ -32,10 +32,11 @@
     "red": "#FF3B5C",
     "gold": "#F5B300",
     "handle": "@matfx.trading",
-    "pill": "MatFx · Trading desde cero",
+    "pill": "MatFx · Experimentos en V75",
     "disclaimer": "CUENTA DEMO · No es asesoría financiera · El trading implica riesgo",
     "handleInstagram": "@matfx.trading",
-    "handleYoutube": "@MatFx99"
+    "handleYoutube": "@MatFx99",
+    "style": "editorial"
   },
   "cta": {
     "keyword": "DEMO",
@@ -112,103 +113,55 @@
     ]
   },
   "series": {
-    "name": "Volatility 75 desde cero",
+    "name": "Experimentos en V75",
     "episodes": [
       {
-        "title": "Qué es Volatility 75",
-        "brief": "Volatility 75 (V75) es un índice sintético de Deriv: no es una empresa, ni una acción, ni una moneda. Su precio lo genera un algoritmo con una volatilidad constante del 75%. Qué significa eso para alguien que empieza."
+        "title": "¿Qué pasa si solo operas 1 vela al día?",
+        "brief": "Elegir una sola hora fija y una sola vela para decidir. Por qué menos operaciones significa menos impulsos y errores, y cómo probarlo en la cuenta demo. Sin prometer ganancias."
       },
       {
-        "title": "Por qué V75 se opera 24/7",
-        "brief": "V75 abre todos los días, también fines de semana y feriados, y no le afectan las noticias económicas. Ventaja (puedes practicar a cualquier hora) y peligro (es fácil sobreoperar)."
+        "title": "¿Qué pasa si arriesgas solo el 1%?",
+        "brief": "Cuenta de matemáticas simple: diez pérdidas seguidas arriesgando el uno por ciento dejan la cuenta cerca de un nueve o diez por ciento abajo; arriesgando el diez por ciento la dejan cerca de un sesenta y cinco por ciento abajo. Mostrarlo en el gráfico de la cuenta demo."
       },
       {
-        "title": "V75 vs V75 (1s): la diferencia",
-        "brief": "Hay dos versiones: la normal y la (1s), cuyo precio se actualiza cada segundo. Qué cambia en la práctica y cuál conviene mirar al empezar."
+        "title": "¿Qué pasa si operas sin stop?",
+        "brief": "Una sola vela grande en contra puede llevarse lo que ganaste en muchas operaciones. Qué es el stop loss en palabras simples y dónde ponerlo en demo."
       },
       {
-        "title": "V75 vs forex: ¿cuál es para ti?",
-        "brief": "Diferencias entre un índice sintético y un par de forex como EURUSD: horario, noticias, velocidad del movimiento. Sin decir que uno es 'mejor': para quién encaja cada uno."
+        "title": "¿Qué pasa si cambias de 1 minuto a 15 minutos?",
+        "brief": "El gráfico de 1 minuto tiene mucho ruido; el de 15 muestra mejor hacia dónde va el precio. Comparar los dos gráficos de V75 lado a lado."
       },
       {
-        "title": "Dónde se opera V75",
-        "brief": "Las plataformas donde se puede operar V75: Deriv Trader, MT5, Deriv Bot y TradingView. Qué es cada una en una frase y por dónde empezar en demo."
+        "title": "¿Qué pasa si operas cansado a las 2 de la mañana?",
+        "brief": "V75 está abierto 24/7, así que es fácil seguir operando de noche. Por qué el cansancio lleva a operaciones de revancha, y la regla de un horario fijo."
       },
       {
-        "title": "Cuenta demo: tu primer paso en V75",
-        "brief": "Por qué practicar V75 con dinero virtual antes de arriesgar un dólar, y qué medir en la demo (no solo si ganaste o perdiste)."
+        "title": "¿Qué pasa si doblas el lote después de perder?",
+        "brief": "Cuenta simple: si duplicas después de cada pérdida, tras cinco pérdidas seguidas estás arriesgando treinta y dos veces lo del inicio. Por qué esa idea vacía cuentas."
       },
       {
-        "title": "Cómo leer el gráfico de V75",
-        "brief": "Velas, temporalidades (1m, 5m, 15m, 1h) y por qué en V75 conviene mirar una temporalidad mayor antes de entrar."
+        "title": "¿Qué pasa si esperas a que cierre la vela?",
+        "brief": "Entrar antes de que la vela cierre vs esperar a que cierre: cuántas señales falsas te evitas. Mostrar una vela que parece romper y luego regresa."
       },
       {
-        "title": "Estructura de mercado en V75",
-        "brief": "Altos y bajos más altos, altos y bajos más bajos, y rango, aplicados a un gráfico de V75."
+        "title": "¿Qué pasa si buscas ganar el doble de lo que arriesgas?",
+        "brief": "Cuenta simple: si en cada operación buscas ganar dos veces lo que arriesgas, aun acertando cuatro de cada diez el resultado de la cuenta es positivo en el papel. Explicarlo en demo, sin prometer resultados."
       },
       {
-        "title": "Soportes y resistencias en V75",
-        "brief": "Zonas donde el precio de V75 suele reaccionar y el error de dibujar líneas exactas en vez de zonas."
+        "title": "¿Qué pasa si sigues una regla 30 operaciones seguidas?",
+        "brief": "Por qué una regla se juzga con muchas operaciones y no con una. Cómo anotarlas en la cuenta demo y qué medir."
       },
       {
-        "title": "Liquidez en V75: dónde están los stops",
-        "brief": "Por qué el precio de V75 suele ir a buscar los máximos y mínimos obvios antes de girar."
+        "title": "¿Qué pasa si comparas V75 con V75 (1s)?",
+        "brief": "La versión (1s) actualiza el precio cada segundo y se siente más rápida. Cuál conviene mirar al empezar, en palabras simples."
       },
       {
-        "title": "Barrida de liquidez en V75",
-        "brief": "Cómo se ve una barrida (el precio toma los stops y gira) en V75 y cómo distinguirla de una ruptura real."
+        "title": "¿Qué pasa si pones el stop donde todos lo ponen?",
+        "brief": "Justo debajo del último mínimo es el lugar más obvio, y por eso el precio suele tocarlo. Dar un poco más de espacio en demo y ver la diferencia."
       },
       {
-        "title": "Order block en V75",
-        "brief": "La última vela contraria antes de un impulso fuerte: cómo identificarla en V75 y por qué no todas sirven."
-      },
-      {
-        "title": "Fair Value Gap en V75",
-        "brief": "El hueco de 3 velas que deja un movimiento fuerte en V75, cómo dibujarlo y por qué el precio suele volver a él."
-      },
-      {
-        "title": "Stop loss en V75: no es opcional",
-        "brief": "V75 se mueve rápido: por qué operar sin stop loss es la forma más común de perder una cuenta pequeña."
-      },
-      {
-        "title": "Tamaño de lote en V75",
-        "brief": "Por qué el tamaño de la posición importa más que la entrada, y cómo un lote demasiado grande quema una cuenta de pocos dólares."
-      },
-      {
-        "title": "La regla del 1% en V75",
-        "brief": "Arriesgar un porcentaje pequeño y fijo por operación: cómo se calcula y por qué mantiene viva tu cuenta."
-      },
-      {
-        "title": "Riesgo/beneficio en V75",
-        "brief": "Qué es 1:2 o 1:3 y por qué puedes acertar menos de la mitad de las veces y aun así no perder."
-      },
-      {
-        "title": "5 errores que queman cuentas en V75",
-        "brief": "Sin stop, lote grande, operar por aburrimiento, perseguir pérdidas, cambiar de plan a cada rato."
-      },
-      {
-        "title": "Sobreoperar: la trampa de un mercado 24/7",
-        "brief": "Como V75 nunca cierra, mucha gente opera de más. Cómo poner un límite de operaciones y de horario."
-      },
-      {
-        "title": "Deriv Bot: qué es",
-        "brief": "Deriv Bot permite armar bots con bloques, sin programar. Qué puede hacer, qué no, y por qué se prueba siempre en demo."
-      },
-      {
-        "title": "Bots y martingala: el peligro",
-        "brief": "Por qué ningún bot gana siempre y por qué la martingala (duplicar después de perder) puede vaciar una cuenta en pocas operaciones."
-      },
-      {
-        "title": "Backtesting en V75",
-        "brief": "Cómo revisar gráficos pasados de V75 para probar una idea antes de arriesgar, y qué anotar."
-      },
-      {
-        "title": "Tu plan de trading para V75",
-        "brief": "Las 5 reglas escritas que debería tener tu plan: horario, temporalidad, entrada, stop, riesgo máximo del día."
-      },
-      {
-        "title": "Psicología en V75",
-        "brief": "V75 se mueve rápido y tus emociones también: cómo cortar el día después de 2 pérdidas y no operar enojado."
+        "title": "¿Qué pasa si practicas 10 minutos al día en demo?",
+        "brief": "Un hábito corto y diario vale más que una maratón el fin de semana. Qué hacer en esos diez minutos, paso a paso."
       }
     ]
   },
@@ -250,7 +203,7 @@
     },
     {
       "keyword": "ICT",
-      "message": "¡Hola! 👋 Gracias por seguir la serie \"Volatility 75 desde cero\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\nPara practicar lo que aprendes, este es el broker que recomendamos (cuenta demo gratis):\n👉 https://bit.ly/AbreTuCuentaDEMO",
+      "message": "¡Hola! 👋 Gracias por seguir la serie \"Experimentos en V75\". Cada día sale una parte nueva: activa las notificaciones para no perderte la siguiente 🔔\n\nPara practicar lo que aprendes, este es el broker que recomendamos (cuenta demo gratis):\n👉 https://bit.ly/AbreTuCuentaDEMO",
       "reply": "¡Te escribí por DM! 📩",
       "summary": true
     }

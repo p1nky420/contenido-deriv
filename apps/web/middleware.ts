@@ -16,4 +16,4 @@ export function middleware(req: NextRequest) {
   return new NextResponse("Acceso restringido", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="Fabrica"' } });
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|demo|legal|api/instagram/webhook).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|demo|legal|recursos|api/instagram/webhook).*)"] };

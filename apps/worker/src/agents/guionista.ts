@@ -45,7 +45,8 @@ const STYLE_RULES: Record<string, string> = {
 - En cada escena, "title" son las palabras grises y "accent" la palabra clave que va resaltada en un recuadro (1 o 2 palabras). Juntas forman UNA frase corta y clara de máximo 6 palabras que se entiende sola, como "Una sola" + "vela al día" o "más dinero" + "pierdes".
 - "label" de los "chart" es una etiqueta corta en mayúsculas de lo que muestra el gráfico (ej "V75 · 1 MINUTO", "TU STOP AQUÍ").
 - Una sola idea en todo el video, contada como historia: la frase de cada escena continúa la anterior. Gancho en la escena 1 que hace pensar "ese soy yo".
-- SIN JERGA: palabras de todos los días; si hace falta un concepto técnico, se dice con palabras simples.`,
+- SIN JERGA: palabras de todos los días; si hace falta un concepto técnico, se dice con palabras simples.
+- Nada de "me costó $..." ni ganancias o pérdidas propias inventadas: el número es una cuenta simple (1%, 1 vela, 32 veces) o un dato real de V75 (abierto 24/7, volatilidad del 75%).`,
   terminal: `- MEZCLA PERSONAS Y GRÁFICOS: usa 2 o 3 escenas "photo" (personas reales con una emoción clara) y 1 o 2 escenas "chart" que dibujen la idea. Alterna foto y gráfico; nunca dos "photo" seguidas ni todo el video en gráficos.
 - SIN JERGA: el título, el gancho y los textos en pantalla usan palabras de todos los días. Prohibido en pantalla y en el título: IPDA, CHoCH, BOS, FVG, OTE, order block, breaker, mitigation, Judas Swing, killzone, displacement, SMT, premium/descuento, AMD. Si el tema necesita un concepto técnico, descríbelo con palabras simples ("la vela gigante que deja un hueco", "el punto donde se rompe la tendencia") sin nombrarlo.
 - Temas que la gente entiende y comparte: errores comunes, reglas de oro, psicología (miedo, ansiedad, revancha), cuentas pequeñas, la cuenta demo, situaciones reales de un principiante.

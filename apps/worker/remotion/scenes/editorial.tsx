@@ -70,7 +70,7 @@ const Headline: React.FC<{ title?: string; accent?: string; top?: number }> = ({
 };
 
 /** Gráfico de velas que se dibuja solo, con eje de precios, precio actual, hora y una caja punteada de zona. */
-const Chart: React.FC<{ scene: Scene; i: number; top?: number; height?: number }> = ({ scene, i, top = 640, height = 820 }) => {
+const Chart: React.FC<{ scene: Scene; i: number; top?: number; height?: number }> = ({ scene, i, top = 620, height = 900 }) => {
   const f = useCurrentFrame();
   const dur = Math.max(30, scene.frames ?? 90);
   const r = rng(seedOf(scene, i));
@@ -144,9 +144,9 @@ const Stat: React.FC<{ scene: Scene }> = ({ scene }) => {
   const target = m ? Number(m[2].replace(/,/g, "")) : NaN;
   const shown = Number.isFinite(target) ? `${m![1]}${Math.round(interpolate(f, [4, 34], [0, target], c)).toLocaleString("es")}${m![3]}` : raw;
   return (
-    <div style={{ position: "absolute", top: 760, left: 110, right: 110, textAlign: "center" }}>
+    <div style={{ position: "absolute", top: 720, left: 110, right: 110, textAlign: "center" }}>
       <div style={{ fontFamily: T.mono, fontSize: 30, letterSpacing: 6, color: MUTED }}>{String(scene.label ?? "").toUpperCase()}</div>
-      <div style={{ marginTop: 20, fontFamily: T.mono, fontWeight: 700, fontSize: 230, color: "#fff", letterSpacing: 4 }}>{shown}</div>
+      <div style={{ marginTop: 20, fontFamily: T.mono, fontWeight: 700, fontSize: 280, color: "#fff", letterSpacing: 4 }}>{shown}</div>
       <div style={{ margin: "26px auto 0", width: interpolate(f, [10, 40], [0, 520], c), height: 6, background: ACCENT(), borderRadius: 3 }} />
     </div>
   );
@@ -158,14 +158,14 @@ const Chips: React.FC<{ scene: Scene }> = ({ scene }) => {
   const { fps } = useVideoConfig();
   const items = (Array.isArray(scene.items) ? scene.items : []).map(String).slice(0, 6);
   return (
-    <div style={{ position: "absolute", top: 760, left: 110, right: 110 }}>
+    <div style={{ position: "absolute", top: 700, left: 110, right: 110 }}>
       <div style={{ textAlign: "center", fontFamily: T.mono, fontSize: 28, letterSpacing: 6, color: MUTED, marginBottom: 34 }}>{String(scene.label ?? "").toUpperCase()}</div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 26 }}>
         {items.map((t, k) => {
           const e = spring({ frame: f - 6 - k * 9, fps, config: { damping: 16 } });
           return <div key={k} style={{ opacity: e, transform: `translateX(${interpolate(e, [0, 1], [k % 2 ? 60 : -60, 0])}px)`, minWidth: 560, textAlign: "center",
             border: `2px solid ${k === items.length - 1 ? ACCENT() : "rgba(255,255,255,0.25)"}`, borderRadius: 10, padding: "22px 30px",
-            fontFamily: T.mono, fontSize: 44, color: "#fff" }}><span style={{ color: ACCENT(), marginRight: 18 }}>{String(k + 1).padStart(2, "0")}</span>{t}</div>;
+            fontFamily: T.mono, fontSize: 52, color: "#fff" }}><span style={{ color: ACCENT(), marginRight: 18 }}>{String(k + 1).padStart(2, "0")}</span>{t}</div>;
         })}
       </div>
     </div>
