@@ -158,14 +158,15 @@ async function main() {
     // Limpieza de la bandeja (pedida por Mateo, 20 dic): por horario queda solo el mejor video que pasa calidad y reglas.
     // Los demás se archivan (estado "failed" con nota ARCHIVADO): no se borran, no se muestran y no se publican.
     for (const b of brands) {
-      const vids = (await db.listVideos(b.id, { since: new Date(Date.now() - 12 * 3600e3).toISOString() }))
-        .filter((v) => v.format !== "largo" && v.status === "awaiting_approval");
+      const recentAll = await db.listVideos(b.id, { since: new Date(Date.now() - 12 * 3600e3).toISOString() });
+      const done = new Set(recentAll.filter((v) => ["published", "publishing", "approved"].includes(v.status)).map((v) => v.slot));
+      const vids = recentAll.filter((v) => v.format !== "largo" && v.status === "awaiting_approval");
       const bySlot = new Map<string, typeof vids>();
       for (const v of vids) bySlot.set(v.slot, [...(bySlot.get(v.slot) ?? []), v]);
       let kept = 0, archived = 0;
       for (const [, list] of bySlot) {
         const good = list.filter((v) => v.video_path && v.qa?.pass && v.compliance?.pass !== false).sort((a, c) => (c.qa?.score ?? 0) - (a.qa?.score ?? 0));
-        const keep = good[0];
+        const keep = list[0] && done.has(list[0].slot) ? undefined : good[0]; // si ese horario ya tiene video, no queda ninguno
         for (const v of list) {
           if (v === keep) { kept++; continue; }
           await db.updateVideo(v.id, { status: "failed", feedback: `ARCHIVADO: limpieza de la bandeja (${keep ? "había uno mejor en este horario" : "no llegó al puntaje o no cumple las reglas"})` });
