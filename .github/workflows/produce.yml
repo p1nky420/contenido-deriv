@@ -23,6 +23,10 @@ on:
         description: "Rehacer lo que aún no salió (hoy y mañana) con los formatos virales nuevos"
         type: boolean
         default: false
+      estilo:
+        description: "Solo en prueba: probar otro estilo de video (ej. editorial)"
+        required: false
+        default: ""
       simulado:
         description: "Solo probar voz y render (textos de ejemplo, no gasta cuota de IA). Sin 'prueba' sale en el dashboard como 'MatFx (prueba)'"
         type: boolean
@@ -34,7 +38,10 @@ jobs:
   produce:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     env:
+      ESTILO: ${{ inputs.prueba && inputs.estilo || '' }}
       REHACER: ${{ inputs.rehacer && '1' || '0' }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -80,3 +87,19 @@ jobs:
             .tmp/storage/**/*.jpg
             .tmp/db.json
           retention-days: 7
+      - name: Imágenes de la prueba (para revisarlas sin bajar el video)
+        if: ${{ always() && inputs.prueba }}
+        run: |
+          mkdir -p /tmp/stills
+          for f in $(find .tmp/storage -name '*.mp4' | head -6); do
+            n=$(basename "$f" .mp4)
+            d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+            ffmpeg -v error -y -i "$f" -vf "fps=8/$d,scale=270:-1,tile=4x2" -frames:v 1 "/tmp/stills/$n.jpg" || true
+          done
+          ls /tmp/stills | head
+          git config user.name "fabrica-bot"; git config user.email "fabrica-bot@users.noreply.github.com"
+          git fetch origin pruebas-imagenes || true
+          git checkout -B pruebas-imagenes
+          git rm -rq --cached . >/dev/null 2>&1 || true
+          mkdir -p "pruebas/${{ github.run_id }}" && cp /tmp/stills/*.jpg "pruebas/${{ github.run_id }}/" 2>/dev/null || true
+          git add "pruebas/${{ github.run_id }}" && git commit -qm "Imágenes de la prueba ${{ github.run_id }}" && git push -qf origin pruebas-imagenes || echo "sin imágenes"

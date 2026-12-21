@@ -40,6 +40,12 @@ Todas las escenas aceptan "mood": "dark" (fondo oscuro) o "light" (fondo claro).
 Todas llevan "voice" (lo que dice la voz) y "highlight" (1-3 palabras de la voz que se pintan en los subtítulos).`;
 
 const STYLE_RULES: Record<string, string> = {
+  editorial: `- ESTILO EDITORIAL (como kemet.capital, el canal que Mateo quiere replicar): fondo negro, sin personas ni fotos. Cada escena es una frase grande en pantalla y abajo un gráfico de velas que se dibuja, un número grande o una lista corta.
+- Usa SOLO estos tipos: "chart" (la mayoría), "stat" (1 como máximo, con value corto tipo "1 vela" o "75%"), "cards" (1 como máximo, con label y 2 a 4 items de 1 a 3 palabras) y "cta" al final. Nada de "photo", "story", "versus" ni personajes.
+- En cada escena, "title" son las palabras grises y "accent" la palabra clave que va resaltada en un recuadro (1 o 2 palabras). Juntas forman UNA frase corta y clara de máximo 6 palabras que se entiende sola, como "Una sola" + "vela al día" o "más dinero" + "pierdes".
+- "label" de los "chart" es una etiqueta corta en mayúsculas de lo que muestra el gráfico (ej "V75 · 1 MINUTO", "TU STOP AQUÍ").
+- Una sola idea en todo el video, contada como historia: la frase de cada escena continúa la anterior. Gancho en la escena 1 que hace pensar "ese soy yo".
+- SIN JERGA: palabras de todos los días; si hace falta un concepto técnico, se dice con palabras simples.`,
   terminal: `- MEZCLA PERSONAS Y GRÁFICOS: usa 2 o 3 escenas "photo" (personas reales con una emoción clara) y 1 o 2 escenas "chart" que dibujen la idea. Alterna foto y gráfico; nunca dos "photo" seguidas ni todo el video en gráficos.
 - SIN JERGA: el título, el gancho y los textos en pantalla usan palabras de todos los días. Prohibido en pantalla y en el título: IPDA, CHoCH, BOS, FVG, OTE, order block, breaker, mitigation, Judas Swing, killzone, displacement, SMT, premium/descuento, AMD. Si el tema necesita un concepto técnico, descríbelo con palabras simples ("la vela gigante que deja un hueco", "el punto donde se rompe la tendencia") sin nombrarlo.
 - Temas que la gente entiende y comparte: errores comunes, reglas de oro, psicología (miedo, ansiedad, revancha), cuentas pequeñas, la cuenta demo, situaciones reales de un principiante.

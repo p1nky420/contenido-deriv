@@ -53,6 +53,8 @@ async function main() {
   } else if (cmd === "produce") {
     if (process.env.SIMULADO_BRAND === "1") for (const b of brands) await db.upsertBrand(b);
     for (const b of brands) {
+      // Solo en modo prueba se puede probar otro estilo (ESTILO=editorial) sin tocar la marca real
+      if (process.env.DRY_RUN === "1" && process.env.ESTILO) (b as { visual: { style?: string } }).visual.style = process.env.ESTILO;
       await db.upsertBrand({ ...(await db.getBrand(b.id).catch(() => ({}))), ...b }); // aplica cambios de brands/*.json
       // Sin --date: rescata lo pendiente de hoy (horarios que aún no pasan) y produce mañana
       const dates = flag("date") ? [flag("date")!] : [today(b.timezone), tomorrow(b.timezone)];

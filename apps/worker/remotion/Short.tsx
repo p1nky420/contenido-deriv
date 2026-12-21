@@ -3,6 +3,7 @@ import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, us
 import { T } from "./theme";
 import { SCENES } from "./scenes";
 import { STUDIO_SCENES, StudioBg, StudioCaptions, StudioChrome, isDark } from "./scenes/studio";
+import { EditorialBg, EditorialChrome, EditorialScene } from "./scenes/editorial";
 
 export type Scene = {
   type: string;
@@ -266,21 +267,22 @@ export function posterText(scenes: Scene[]) {
 export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
   if (brand) Object.assign(T, brand);
   const studio = T.style === "studio";
+  const editorial = T.style === "editorial";
   let from = 0;
   return (
     <AbsoluteFill>
-      {studio ? null : <Background />}
+      {studio ? null : editorial ? <EditorialBg /> : <Background />}
       {audio ? <Audio src={staticFile(audio)} /> : null}
       {scenes.map((s, i) => {
         const el = (
           <Sequence key={i} from={from} durationInFrames={s.frames ?? 90}>
-            <Enter>{studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}</Enter>
+            <Enter>{editorial ? <EditorialScene scene={s} i={i} /> : studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}</Enter>
           </Sequence>
         );
         from += s.frames ?? 90;
         return el;
       })}
-      {studio ? null : <Chrome />}
+      {studio ? null : editorial ? <EditorialChrome /> : <Chrome />}
       <Progress total={from} />
     </AbsoluteFill>
   );

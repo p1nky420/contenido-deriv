@@ -161,6 +161,8 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
   const withImages: Scene[] = [];
   for (const [i, sc] of scenes.entries()) {
     if (sc.type !== "photo") { withImages.push(sc); continue; }
+    // Estilo editorial: sin fotos, todo es animación (gráfico que se dibuja)
+    if ((brand.visual as { style?: string })?.style === "editorial") { withImages.push({ ...sc, type: "chart" }); continue; }
     const name = `img${i}.jpg`;
     const got = await generateImage(String(sc.prompt ?? sc.title ?? "a young latino trader looking at a candlestick chart on his phone at night"), resolve(publicDir, name), seed0 + i);
     if (got) { console.log(`  Imagen ${i + 1} lista (${got})`); withImages.push({ ...sc, image: name }); }
@@ -214,7 +216,7 @@ export async function renderShort(brand: Brand, videoId: string, scenes: Scene[]
 
 /** Cada video con su color (fondo + acento), rotando, para que el perfil no se vea como el mismo video repetido. */
 function paletteFor(brand: Brand, videoId: string) {
-  if ((brand.visual as { style?: string })?.style === "studio") return {};
+  if (["studio", "editorial"].includes(String((brand.visual as { style?: string })?.style))) return {};
   // Solo cambian fondo y acento de portada: verde/rojo siguen significando sube/baja en los gráficos
   const P = [
     { bg: "#05070A", card: "#0C1210", grid: "rgba(0,230,118,0.06)", border: "rgba(0,230,118,0.25)", poster: "#00E676" },

@@ -58,7 +58,9 @@ export async function formatWeights(brand: Brand): Promise<Record<FormatId, numb
 /** Elige el formato del video: por peso, sin repetir el del video anterior; estable por video (no cambia en reintentos). */
 export async function pickFormat(brand: Brand, videoId: string, previous: string[]): Promise<FormatId> {
   const w = await formatWeights(brand);
-  const ids = (Object.keys(FORMATS) as FormatId[]).filter((id) => id !== previous[0] && w[id] > 0);
+  // En el estilo editorial (sin personajes) no van los formatos de diálogo, chat ni batalla
+  const skip: FormatId[] = (brand.visual as { style?: string })?.style === "editorial" ? ["historia", "dialogo", "batalla"] : [];
+  const ids = (Object.keys(FORMATS) as FormatId[]).filter((id) => id !== previous[0] && w[id] > 0 && !skip.includes(id));
   const total = ids.reduce((a, id) => a + w[id], 0);
   const h = ([...videoId].reduce((a, c) => (a * 131 + c.charCodeAt(0)) >>> 0, 17) % 10000) / 10000;
   let acc = 0;
