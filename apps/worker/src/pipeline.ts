@@ -142,7 +142,8 @@ export async function produceDay(brandId: string, date: string, maxNew = Infinit
   const dayEnd = slotToUtc(date, "23:59", brand.timezone);
   const all = await db.listVideos(brandId, { since: dayStart, until: dayEnd });
   // Los que fallaron sin llegar a tener video (cuota, error de red...) se reintentan
-  const retry = all.filter((v) => v.status === "failed" && !v.video_path);
+  // Todo lo fallido o archivado deja su horario libre (antes, un fallido con video tapaba el horario para siempre)
+  const retry = all.filter((v) => v.status === "failed");
   const existing = all.filter((v) => !retry.includes(v));
   if (maxNew <= 0) return failures;
   if (brand.slots.every((s) => {
@@ -166,7 +167,7 @@ export async function produceDay(brandId: string, date: string, maxNew = Infinit
     const slot = slotToUtc(date, brief.slot, brand.timezone);
     if (existing.some((e) => e.slot === slot)) { console.log(`  ${brief.slot} ya existe, salto`); continue; }
     if (Date.parse(slot) < Date.now() + 45 * 60e3) { console.log(`  ${brief.slot} ya pasó o está muy cerca, salto`); continue; }
-    const old = retry.find((r) => r.slot === slot);
+    const old = retry.find((r) => r.slot === slot && !r.video_path);
     let v: Video;
     if (old) {
       await db.updateVideo(old.id, { status: "research", brief, format: brief.format, feedback: null, attempts: 0 });
