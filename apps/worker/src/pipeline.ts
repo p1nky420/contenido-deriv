@@ -62,7 +62,7 @@ async function makeVideo(baseBrand: Brand, v: Video, initialFeedback?: string | 
     const qa = await review(brand, v.id, script, file, seconds);
     await db.updateVideo(v.id, { status: "compliance", qa });
     await say(brand.id, "qa", `${script.title}: ${qa.score.toFixed(1)}/10 ${qa.pass ? "aprobado" : "devuelto"}`, v.id);
-    const comp = await check(brand, v.id, script, copy, qa.violations);
+    const comp = await check(brand, v.id, script, copy, qa.violations, (r.facts ?? []).map((f) => f.fact).join(" "));
     await db.updateVideo(v.id, { compliance: comp });
     await say(brand.id, "cumplimiento", comp.pass ? `${script.title}: cumple todas las reglas` : `${script.title}: ${comp.violations.length} problema(s)`, v.id);
 
