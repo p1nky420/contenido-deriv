@@ -44,8 +44,12 @@ export const EditorialChrome: React.FC = () => (
 const Headline: React.FC<{ title?: string; accent?: string; top?: number }> = ({ title, accent, top = 230 }) => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const a = String(title ?? "").split(/\s+/).filter(Boolean);
+  const a0 = String(title ?? "").split(/\s+/).filter(Boolean);
   const b = String(accent ?? "").split(/\s+/).filter(Boolean);
+  // Si el título ya termina con la palabra resaltada, no se repite ("TU STOP stop")
+  const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}%]/gu, "");
+  const bset = new Set(b.map(norm));
+  const a = a0.filter((w, k) => !(k >= a0.length - b.length && bset.has(norm(w))));
   const len = (a.join(" ") + " " + b.join(" ")).length;
   const size = len > 34 ? 76 : len > 22 ? 90 : 108;
   const boxIn = spring({ frame: f - 4 - a.length * 4, fps, config: { damping: 18 } });
