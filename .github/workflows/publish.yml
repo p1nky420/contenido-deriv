@@ -15,6 +15,14 @@ on:
         description: "Solo el resumen semanal (no publica nada)"
         type: boolean
         default: false
+      dias:
+        description: "Días del resumen (con resumen)"
+        type: string
+        default: "7"
+      todo:
+        description: "Resumen con cada video y los DM (con resumen)"
+        type: boolean
+        default: false
       limpiar:
         description: "Limpiar la bandeja: deja el mejor video de cada horario y archiva el resto (no publica nada)"
         type: boolean
@@ -56,6 +64,9 @@ jobs:
       - if: ${{ inputs.verificar }}
         run: npm run verify --workspace apps/worker
       - if: ${{ inputs.resumen }}
+        env:
+          RESUMEN_DIAS: ${{ inputs.dias }}
+          RESUMEN_TODO: ${{ inputs.todo && '1' || '0' }}
         run: cd apps/worker && npx tsx src/index.ts resumen
       - if: ${{ inputs.borrar_youtube != '' && inputs.borrar_youtube != null }}
         env:
