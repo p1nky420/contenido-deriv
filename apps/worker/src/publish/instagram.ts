@@ -53,6 +53,31 @@ export async function verifyInstagram(brand: Brand): Promise<string> {
   return `${brand.name}: Instagram OK → @${acc.username} (${acc.name})`;
 }
 
+/** Solo lectura: ¿Meta sigue mandando los comentarios al webhook del DM? Permisos, suscripción de la página y comentarios recientes. */
+export async function checkDm(brand: Brand): Promise<string[]> {
+  const ig = igFor(brand);
+  if (!ig) return ["Instagram sin conectar"];
+  const out: string[] = [];
+  const pageId = (brand as Brand & { instagram?: { pageId?: string } }).instagram?.pageId;
+  const perms = await fetch(`${G()}/me/permissions?access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
+  out.push(`permisos: ${(perms.data ?? []).filter((p: { status: string }) => p.status === "granted").map((p: { permission: string }) => p.permission).join(", ") || perms.error?.message || "?"}`);
+  if (pageId) {
+    const page = await fetch(`${G()}/${pageId}?fields=name,access_token&access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
+    if (page.access_token) {
+      const subs = await fetch(`${G()}/${pageId}/subscribed_apps?access_token=${encodeURIComponent(page.access_token)}`).then((r) => r.json()).catch(() => ({}));
+      out.push(`página ${page.name}: apps suscritas ${JSON.stringify((subs.data ?? []).map((a: { name: string; subscribed_fields: string[] }) => `${a.name}:${a.subscribed_fields}`)) || subs.error?.message}`);
+    } else out.push(`página: ${page.error?.message ?? "sin token de página"}`);
+  } else out.push("sin pageId en la marca");
+  const media = await fetch(`${G()}/${ig.userId}/media?fields=id,timestamp,caption,comments.limit(20){text,timestamp,from}&limit=12&access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
+  if (media.error) out.push(`media: ${media.error.message}`);
+  for (const m of media.data ?? []) {
+    const cs = (m.comments?.data ?? []).filter((c: { from?: { id?: string } }) => String(c.from?.id ?? "") !== ig.userId);
+    const cta = /comenta\s+demo/i.test(m.caption ?? "") ? "caption pide DEMO" : "caption SIN DEMO";
+    out.push(`reel ${String(m.timestamp).slice(0, 16)} · ${cta} · ${cs.length} comentarios de otros${cs.length ? ": " + cs.map((c: { text: string; timestamp: string }) => `"${String(c.text).slice(0, 40)}" ${String(c.timestamp).slice(5, 16)}`).join(" | ") : ""}`);
+  }
+  return out;
+}
+
 export type NicheReel = { id: string; url: string; account: string; followers: number; caption: string; likes: number; comments: number; mediaUrl?: string; published: string };
 /** Reels recientes de otras cuentas de empresa/creador (Business Discovery). Las que no se pueden consultar se saltan. */
 export async function reelsOf(ig: IG, usernames: string[]): Promise<{ reels: NicheReel[]; skipped: string[] }> {

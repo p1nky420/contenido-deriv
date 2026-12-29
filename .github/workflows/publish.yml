@@ -62,6 +62,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci --workspace apps/worker --include-workspace-root
       - if: ${{ inputs.verificar }}
+        env:
+          REVISAR_DM: "1"
         run: npm run verify --workspace apps/worker
       - if: ${{ inputs.resumen }}
         env:

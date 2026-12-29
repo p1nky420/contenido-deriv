@@ -146,7 +146,10 @@ async function main() {
       if (pesos) console.log(`::notice title=PESOS::${JSON.stringify(pesos.weights)} · ${String(pesos.resumen ?? "").slice(0, 300)}`);
     }
   } else if (cmd === "verify") {
-    const { verifyInstagram } = await import("./publish/instagram.js");
+    const { verifyInstagram, checkDm } = await import("./publish/instagram.js");
+    if (process.env.REVISAR_DM === "1") {
+      for (const b0 of brands) for (const l of await checkDm(await load(b0)).catch((e) => [`ERROR ${(e as Error).message}`])) console.log(`DMCHECK ${b0.id} ${l.replace(/@\S+/g, "@usuario")}`);
+    }
     const { verifyYoutube } = await import("./publish/youtube.js");
     const { verifyTiktok } = await import("./publish/tiktok.js");
     for (const b0 of brands) {
