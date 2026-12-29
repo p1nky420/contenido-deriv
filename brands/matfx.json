@@ -40,7 +40,7 @@
   },
   "cta": {
     "keyword": "DEMO",
-    "spoken": "El link para abrir tu cuenta demo gratis está en mi perfil.",
+    "spoken": "Comenta DEMO y te mando por mensaje el link de la cuenta demo gratis.",
     "link": "https://bit.ly/AbreTuCuentaDEMO",
     "linkLabel": "Abre tu cuenta demo gratis",
     "links": {
@@ -106,7 +106,7 @@
       "Claridad: un principiante entiende la idea sin conocimientos previos.",
       "Ritmo: ninguna escena se siente lenta; 25 a 50 segundos en total.",
       "Precisión: los datos son correctos y coherentes con la investigación.",
-      "CTA: cierra con la frase de la marca que manda al link del perfil.",
+      "CTA: cierra pidiendo comentar DEMO (se manda el link por mensaje), con la frase de la marca.",
       "Pago antes del cierre: el concepto se ve aplicado en un gráfico de V75 antes del CTA, para que el espectador se lleve algo que puede probar en demo hoy.",
       "Diseño: todo centrado, una frase corta por pantalla que se lee de un vistazo, sin textos encimados.",
       "Sin datos inventados: ningún porcentaje o resultado que no sea una cuenta simple o un dato de la investigación (ej. '30% menos errores' inventado es un error grave)."
@@ -172,6 +172,54 @@
       {
         "title": "¿Qué pasa si practicas 10 minutos al día en demo?",
         "brief": "Un hábito corto y diario vale más que una maratón el fin de semana. Qué hacer en esos diez minutos, paso a paso."
+      },
+      {
+        "title": "¿Qué pasa si solo operas a favor de la tendencia?",
+        "brief": "Cómo reconocer la tendencia en V75 con máximos y mínimos más altos o más bajos, y qué cambia si solo entras en esa dirección. Ejemplo en un gráfico y el error común de ir contra ella. Probarlo en demo, sin prometer ganancias."
+      },
+      {
+        "title": "¿Qué pasa si mueves el stop cuando va en contra?",
+        "brief": "Por qué alejar el stop convierte una pérdida pequeña en una grande. Ejemplo en el gráfico de V75 y la regla simple: el stop se pone antes de entrar y no se aleja. Sin datos inventados."
+      },
+      {
+        "title": "¿Qué pasa si paras después de 3 operaciones?",
+        "brief": "Un límite de 3 operaciones al día: menos impulsos, más tiempo para elegir. Cómo llevarlo en la cuenta demo y qué anotar. Sin prometer ganancias."
+      },
+      {
+        "title": "¿Qué pasa si anotas cada operación?",
+        "brief": "Un diario simple: hora, por qué entraste, dónde pusiste el stop, resultado y cómo te sentías. Qué patrones aparecen al releerlo una semana después. Mostrar una tabla de ejemplo."
+      },
+      {
+        "title": "¿Qué pasa si operas para recuperar una pérdida?",
+        "brief": "La operación de revancha: entrar enojado, con más lote y sin plan. Cómo se ve en el gráfico y la regla de parar después de una pérdida grande. Tono comprensivo, sin culpar."
+      },
+      {
+        "title": "¿Qué pasa si miras primero el gráfico de 1 hora?",
+        "brief": "Mirar la temporalidad mayor antes de entrar en 5 o 15 minutos: la dirección del gráfico grande evita entrar contra la corriente. Ejemplo visual paso a paso."
+      },
+      {
+        "title": "¿Qué pasa si buscas ganar 3 veces lo que arriesgas?",
+        "brief": "Comparar objetivo 1 a 1 contra 1 a 3 con una cuenta simple: con 1 a 3 alcanza con acertar menos de la mitad para no perder dinero. Mostrarlo con números redondos y en demo."
+      },
+      {
+        "title": "¿Qué pasa si pones un límite de pérdida diaria?",
+        "brief": "Decidir antes de empezar cuánto es lo máximo que aceptas perder hoy y cerrar al llegar. Por qué protege la cuenta en los días malos. Cómo configurarlo como hábito en demo."
+      },
+      {
+        "title": "¿Qué pasa si copias señales de otros?",
+        "brief": "Qué se pierde al copiar sin entender: no sabes dónde está el stop ni por qué se entra. Cómo convertir una idea ajena en una prueba propia en la cuenta demo. Sin nombrar a nadie."
+      },
+      {
+        "title": "¿Qué pasa si cambias de estrategia cada día?",
+        "brief": "Por qué cambiar todos los días no deja medir nada. La regla de probar la misma idea un número fijo de operaciones en demo antes de decidir. Conecta con la regla de las 30 operaciones."
+      },
+      {
+        "title": "¿Qué pasa si operas solo cuando hay una zona clara?",
+        "brief": "Marcar una zona de precio donde el mercado reaccionó antes y esperar a que llegue, en vez de entrar en medio de la nada. Ejemplo visual en V75 con palabras simples, sin jerga."
+      },
+      {
+        "title": "¿Qué pasa si practicas 30 días en demo antes de usar dinero real?",
+        "brief": "Qué mirar al final del mes: número de operaciones, si respetaste el stop, el diario. Cómo saber si estás listo o no. Sin prometer resultados y recordando que el trading tiene riesgo."
       }
     ]
   },
@@ -179,7 +227,7 @@
     "brokerEvery": 1,
     "community": {
       "keyword": "DEMO",
-      "spoken": "Sígueme para aprender más, y el link de la cuenta demo gratis está en mi perfil.",
+      "spoken": "Sígueme para aprender más, y comenta DEMO: te mando por mensaje el link de la cuenta demo gratis.",
       "link": "https://bit.ly/AbreTuCuentaDEMO",
       "linkLabel": "Abre tu cuenta demo gratis",
       "links": {
@@ -190,7 +238,7 @@
     },
     "broker": {
       "keyword": "DEMO",
-      "spoken": "El link para abrir tu cuenta demo gratis está en mi perfil.",
+      "spoken": "Comenta DEMO y te mando por mensaje el link de la cuenta demo gratis.",
       "link": "https://bit.ly/AbreTuCuentaDEMO",
       "linkLabel": "Abre tu cuenta demo gratis",
       "links": {

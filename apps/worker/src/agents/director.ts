@@ -49,7 +49,8 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
     const serieOf = (v: Video) => v.brief?.series ?? "Trading institucional desde cero";
     const done = recent
       .filter((v) => v.status !== "failed" && typeof v.brief?.episode === "number" && serieOf(v) === s.name)
-      .map((v) => v.brief!.episode!);
+      // seq es el número corrido; los viejos sin seq usan su número de episodio (así una repetición del 1 no reinicia la cuenta)
+      .map((v) => v.brief!.seq ?? v.brief!.episode!);
     let next = (done.length ? Math.max(...done) : 0) + 1;
     const every = brand.ctas?.brokerEvery ?? 0;
     // Horarios de ese día que ya tienen episodio: no consumen un número nuevo (evita saltarse episodios)
@@ -89,6 +90,7 @@ async function planSeries(brand: Brand, date: string, recent: Video[]): Promise<
         slot: slot.time,
         format: slot.format,
         episode: n,
+        seq: next - 1,
         series: s.name,
         ctaKind: every && n % every === 0 ? "broker" : "community",
         angle: `${s.name}, parte ${n}: ${ep.title}. ${ep.brief}`,

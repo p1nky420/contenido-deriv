@@ -182,11 +182,14 @@ const Cta: React.FC<{ scene: Scene }> = ({ scene }) => {
   const pulse = 1 + 0.03 * Math.sin(f / 5);
   return (
     <>
-      <Headline title={String(scene.title ?? "Practica gratis")} accent={String(scene.accent ?? "link en mi perfil")} top={520} />
+      <Headline title={String(scene.title ?? "Practica gratis")} accent={String(scene.accent || "en demo")} top={520} />
       <div style={{ position: "absolute", top: 980, left: 0, right: 0, display: "flex", justifyContent: "center" }}>
         <div style={{ transform: `scale(${pulse})`, border: `3px solid ${ACCENT()}`, borderRadius: 14, padding: "26px 48px", fontFamily: T.mono, fontWeight: 700, fontSize: 46, letterSpacing: 4, color: "#fff" }}>
-          CUENTA DEMO GRATIS
+          COMENTA “{String(scene.keyword || "DEMO").toUpperCase()}”
         </div>
+      </div>
+      <div style={{ position: "absolute", top: 1130, left: 0, right: 0, textAlign: "center", fontFamily: T.mono, fontSize: 34, letterSpacing: 2, color: "rgba(255,255,255,0.7)", opacity: interpolate(f, [12, 22], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+        y te mando el link de la cuenta demo gratis
       </div>
     </>
   );
