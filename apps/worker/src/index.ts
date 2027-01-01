@@ -98,6 +98,14 @@ async function main() {
           top: pb.hallazgos.slice(0, 10).map((h) => ({ src: h.source, acc: h.account, views: h.views, x: +h.outlier.toFixed(1), title: h.title, gancho: h.breakdown?.gancho_voz, porque: h.breakdown?.por_que_funciona, dur: h.breakdown?.duracion_s, cortes: h.breakdown?.cortes_por_10s })) }, null, 1));
       }
     }
+  } else if (cmd === "horarios") {
+    // Fija los horarios a mano (ej. HORARIOS="13:00,18:00"); el Analista no los vuelve a mover en 7 días
+    const slots = String(process.env.HORARIOS ?? "").split(",").map((x) => x.trim()).filter((x) => /^\d{2}:\d{2}$/.test(x)).sort();
+    for (const b of brands) {
+      if (slots.length !== b.slots.length) { console.log(`::error title=Horarios::${b.name} necesita ${b.slots.length} horas`); continue; }
+      await db.saveJSON(`insights/${b.id}/horarios.json`, { fecha: new Date().toISOString().slice(0, 10), slots, porque: "fijado a mano (pedido de Mateo)" });
+      console.log(`::notice title=Horarios ${b.name}::${slots.join(" y ")}`);
+    }
   } else if (cmd === "resumen") {
     // Resumen semanal: los 3 mejores y los 3 peores de los últimos 7 días, con formato y diseño
     const { igFor, reelStats } = await import("./publish/instagram.js");

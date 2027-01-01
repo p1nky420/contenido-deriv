@@ -47,7 +47,10 @@ const STYLE_RULES: Record<string, string> = {
 - Una sola idea en todo el video, contada como historia: la frase de cada escena continúa la anterior. Gancho en la escena 1 que hace pensar "ese soy yo".
 - SIN JERGA: palabras de todos los días; si hace falta un concepto técnico, se dice con palabras simples.
 - Nada de "me costó $..." ni ganancias o pérdidas propias inventadas: el número es una cuenta simple (1%, 1 vela, 32 veces) o un dato real de V75 (abierto 24/7, volatilidad del 75%).
-- PROHIBIDO inventar estadísticas ("-27% de errores", "el 90% pierde"): un "stat" solo lleva una cuenta que se puede hacer a mano o un dato de la investigación.`,
+- PROHIBIDO inventar estadísticas ("-27% de errores", "el 90% pierde"): un "stat" solo lleva una cuenta que se puede hacer a mano o un dato de la investigación.
+- PROHIBIDO inventar experimentos o experiencias propias ("registré 20 días", "comparé 5 entradas", "probé los dos", "me costó $250"): un "experimento" se plantea como algo que el espectador puede probar en su cuenta demo ("pruébalo 20 operaciones en demo"), nunca como algo que ya hicimos con resultados.
+- REGLA DE MATEO: información verídica y de valor. Todo lo que dice el video es cierto y comprobable, enseña algo que sirve para operar mejor y da ganas de aprender, practicar y volver por el siguiente video de la comunidad. Nunca promete ganancias y, cuando el tema es arriesgar dinero, recuerda que el trading tiene riesgo.
+- La escena 1 es un "chart": el gráfico ya se mueve desde el primer segundo y su frase en pantalla es una pregunta directa al espectador o una verdad que le pega ("¿Tu stop está aquí?", "Así se quema una cuenta").`,
   terminal: `- MEZCLA PERSONAS Y GRÁFICOS: usa 2 o 3 escenas "photo" (personas reales con una emoción clara) y 1 o 2 escenas "chart" que dibujen la idea. Alterna foto y gráfico; nunca dos "photo" seguidas ni todo el video en gráficos.
 - SIN JERGA: el título, el gancho y los textos en pantalla usan palabras de todos los días. Prohibido en pantalla y en el título: IPDA, CHoCH, BOS, FVG, OTE, order block, breaker, mitigation, Judas Swing, killzone, displacement, SMT, premium/descuento, AMD. Si el tema necesita un concepto técnico, descríbelo con palabras simples ("la vela gigante que deja un hueco", "el punto donde se rompe la tendencia") sin nombrarlo.
 - Temas que la gente entiende y comparte: errores comunes, reglas de oro, psicología (miedo, ansiedad, revancha), cuentas pequeñas, la cuenta demo, situaciones reales de un principiante.
@@ -217,6 +220,8 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
     // Garantiza que la escena 1 diga el gancho ganador aunque el modelo lo haya parafraseado
     // (En la historia con diálogo el gancho lo dice un personaje con sus palabras: no se reemplaza)
     if (script.scenes[0] && hook.voice && opening.format !== "dialogo") script.scenes[0].voice = hook.voice;
+    // Estilo editorial: el video abre SIEMPRE con el gráfico moviéndose (los primeros 2 segundos deciden si se quedan)
+    if (style === "editorial" && script.scenes[0] && script.scenes[0].type !== "chart") script.scenes[0] = { ...script.scenes[0], type: "chart" } as Scene;
     if (opening.format === "dialogo") script.scenes = script.scenes.map((sc, i) => ({ ...sc, speaker: sc.speaker ?? (i % 2 ? "mentor" : "novato") }));
     // El robot no puede salir en todos los videos ni más de una vez: si sobra, pasa a ser un dibujo con la misma idea
     let mascots = 0;
@@ -238,7 +243,10 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
  */
 async function pickHook(brand: Brand, brief: Brief, r: Research, videoId: string, feedback?: string | null) {
   type H = { formula: string; voice: string; onScreen: string };
-  const formulas = HOOK_FORMULAS.map((f) => `${f.id}. ${f.name}: ${f.template}  [pantalla: ${f.onScreen}]`).join("\n");
+  // Marcas que solo dicen cosas verificables (MatFx): fuera las fórmulas que piden experiencias, montos o estadísticas inventadas
+  const truth = (brand as Brand & { hooks?: { ban?: number[]; rules?: string[] } }).hooks;
+  const formulas = HOOK_FORMULAS.filter((f) => !(truth?.ban ?? []).includes(f.id)).map((f) => `${f.id}. ${f.name}: ${f.template}  [pantalla: ${f.onScreen}]`).join("\n");
+  const factsText = r.facts.map((f) => f.fact).join(" ");
   let best: (H & { score: number; verdict: string }) | null = null;
   let note = "";
   // Ganchos ya usados (90 días, cualquier estado): no se pueden repetir ni parafrasear
@@ -251,7 +259,7 @@ async function pickHook(brand: Brand, brief: Brief, r: Research, videoId: string
       temperature: 1,
       system: `Eres el especialista en ganchos de ${brand.name}. Personaje de la voz: ${brand.voice.persona}. Audiencia: ${brand.audience}
 Reglas de la marca:\n${brand.compliance.rules.map((x) => "- " + x).join("\n")}
-Reglas de gancho:\n${HOOK_RULES.map((x) => "- " + x).join("\n")}`,
+Reglas de gancho:\n${[...HOOK_RULES, ...(truth?.rules ?? [])].map((x) => "- " + x).join("\n")}`,
       prompt: `Tema del video: ${r.topic} (formato ${brief.format}).
 Datos verificados que puedes usar: ${r.facts.map((f) => f.fact).join(" | ")}
 ${feedback ? `Corrección de la revisión anterior: ${feedback}\n` : ""}${note}
@@ -268,6 +276,13 @@ Devuelve JSON: {"hooks":[{"formula":"nombre de la fórmula","voice":"frase habla
       const st = h.voice.toLowerCase().replace(/[¿¡,.:;!?"]/g, "").split(/\s+/).slice(0, 2).join(" ");
       if (starts.includes(st) || /^(nadie te dice|deja de)\b/i.test(h.voice.replace(/^[¿¡]/, ""))) { note = `"${h.voice}" arranca igual que otros videos. Usa otro arranque.`; continue; }
       if (used.some((u) => jaccard(h.voice, u) >= 0.4)) { note = `"${h.voice}" ya se usó en otro video. Escribe ganchos nuevos.`; continue; }
+      if (truth) {
+        const both = `${h.voice} ${h.onScreen}`;
+        // Experiencias propias inventadas ("me costó $250", "registré 20 días", "comparé 5 entradas")
+        if (/(^|[^\p{L}])(me cost[oó]|perd[ií]|gan[eé]|registr[eé]|compar[eé]|prob[eé]|hice|oper[eé]|anotaba|me tomaba|me tom[oó]|mis primeros)(?![\p{L}\p{N}])/iu.test(both)) { note = `"${h.voice}" cuenta una experiencia propia que no se puede comprobar. Escribe uno que sea verdad para cualquiera.`; continue; }
+        const pct = [...both.matchAll(/(\d+(?:[.,]\d+)?)\s?%/g)].map((m) => m[1]).filter((n) => !new RegExp(`(^|[^\\d])${n.replace(/[.,]/, "[.,]")}\\s?(%|por ciento)`).test(factsText) && !["1", "2", "5", "10", "75", "100"].includes(n));
+        if (pct.length) { note = `"${h.voice}" usa un porcentaje (${pct.join(", ")}%) que no está en los datos verificados. No inventes estadísticas.`; continue; }
+      }
       const s = scoreHook(h.voice);
       if (!best || s.score > best.score) best = { ...h, score: s.score, verdict: s.verdict };
       if (s.score < 50) note = `El intento anterior quedó débil en "${s.weakest}". Mejóralo.`;
@@ -334,6 +349,7 @@ async function pickOpening(brand: Brand, videoId: string, style: string) {
   // Historia y batalla abren con su propia escena
   const first = fmt === "historia" ? { type: "story", hint: "el chat del principiante" }
     : style === "studio" ? null
+    : style === "editorial" ? { type: "chart", hint: "el gráfico de V75 ya en movimiento desde el primer segundo, mostrando la situación del gancho" }
     : { type: "photo", hint: "una persona real con una emoción fuerte (preocupación, sorpresa, alivio) frente a su celular o laptop con un gráfico" };
   return { ...(first ?? pool[h % pool.length]), recent, sequences, mascotOk, format: fmt, remix };
 }

@@ -11,14 +11,14 @@ import type { Brand } from "../types.js";
 export async function analyze(brand: Brand) {
   return work(brand.id, "analista", "Midiendo los videos de las últimas 2 semanas", async () => {
     const since = new Date(Date.now() - 14 * 864e5).toISOString();
-    const vids = (await db.listVideos(brand.id, { statuses: ["published"], since }))
-      .filter((v) => (v.published as any)?.youtube?.id);
-    const yt = await ytFor(brand);
-    if (!vids.length || !yt) return [] as string[];
+    const all = (await db.listVideos(brand.id, { statuses: ["published"], since }));
+    const vids = all.filter((v) => (v.published as any)?.youtube?.id);
+    const yt = await ytFor(brand).catch(() => null);
+    if (!all.length) return [] as string[];
 
-    const s = await stats(yt, vids.map((v) => (v.published as any).youtube.id));
+    const s: Record<string, any> = yt && vids.length ? await stats(yt, vids.map((v) => (v.published as any).youtube.id)).catch(() => ({})) : {};
     // Retención (cuánto del video miran y cuántos se quedan en vez de deslizar): necesita el permiso de estadísticas
-    const ret = await retention(yt, vids.map((v) => (v.published as any).youtube.id)).catch((e) => { console.log(`Retención: ${(e as Error).message}`); return null; });
+    const ret = yt && vids.length ? await retention(yt, vids.map((v) => (v.published as any).youtube.id)).catch((e) => { console.log(`Retención: ${(e as Error).message}`); return null; }) : null;
     if (!ret) await say(brand.id, "analista", "YouTube todavía no me deja ver la retención: toca \"Conectar YouTube\" en el dashboard y acepta el permiso de estadísticas.");
     for (const v of vids) {
       const id = (v.published as any).youtube.id;
@@ -35,16 +35,29 @@ export async function analyze(brand: Brand) {
     await clicks(brand).catch((e) => console.log(`Clics: ${(e as Error).message}`));
     await planSchedule(brand).catch((e) => console.log(`Horarios: ${(e as Error).message}`));
 
-    const table = vids
-      .map((v) => ({ title: v.copy?.youtube.title, format: v.format, slot: v.slot, ...s[(v.published as any).youtube.id] }))
-      .sort((a, b) => (b.views ?? 0) - (a.views ?? 0));
+    // Instagram trae la mayoría de las vistas: se mide junto a YouTube, con los segundos que miran cada Reel (retención)
+    const ig = igFor(brand);
+    const table: Record<string, unknown>[] = [];
+    for (const v of all) {
+      const pub = (v.published ?? {}) as { instagram?: { id?: string }; youtube?: { id?: string } };
+      const i = ig && pub.instagram?.id ? await reelStats(ig, pub.instagram.id).catch(() => null) : null;
+      const y = pub.youtube?.id ? s[pub.youtube.id] ?? {} : {};
+      table.push({ titulo: v.script?.title ?? v.copy?.youtube.title, gancho: v.script?.scenes?.[0]?.voice?.slice(0, 120), formato: (v.brief as { viral?: string } | null)?.viral ?? v.format,
+        hora: new Date(v.slot).toLocaleString("es-EC", { timeZone: brand.timezone, weekday: "short", hour: "2-digit", minute: "2-digit" }),
+        ig_vistas: i?.views ?? 0, ig_segundos_vistos: i?.avgWatchS ?? null, ig_compartidos: i?.shares ?? 0, ig_guardados: i?.saved ?? 0, yt_vistas: y.views ?? 0, yt_pct_visto: y.avgPct ?? null });
+    }
+    table.sort((a, b) => ((b.ig_segundos_vistos as number) ?? 0) - ((a.ig_segundos_vistos as number) ?? 0));
+    const secs = table.map((r) => r.ig_segundos_vistos as number | null).filter((x): x is number => typeof x === "number");
+    if (secs.length) console.log(`::notice title=Retención Instagram ${brand.name}::${secs.length} Reels · miran en promedio ${(secs.reduce((a, b) => a + b, 0) / secs.length).toFixed(1)} s (meta: 8 s o más)`);
     const { data } = await askJSON<{ insights: string[] }>({
       temperature: 0.3,
-      system: `Eres el Analista de ${brand.name}. Sacas conclusiones accionables y honestas; con pocos datos, lo dices.`,
-      prompt: `Resultados (YouTube) de los últimos 14 días, ordenados por vistas:
+      system: `Eres el Analista de ${brand.name}. Sacas conclusiones accionables y honestas; con pocos datos, lo dices.
+Lo que más importa es cuántos segundos miran (retención): un video que la gente desliza en 3 segundos no lo muestra nadie. Después, compartidos y guardados; al final, vistas.
+Regla de la marca: información verídica y de valor que construya comunidad. NUNCA recomiendes prometer resultados o ganancias, inventar datos, experiencias o porcentajes, ni ganchos engañosos, aunque parezca que rinden.`,
+      prompt: `Resultados de Instagram y YouTube de los últimos 14 días, ordenados por segundos vistos en Instagram:
 ${JSON.stringify(table, null, 1)}
 
-Devuelve SOLO JSON: {"insights":["máx 5 aprendizajes concretos para el Director: qué temas, ganchos, formatos u horarios repetir o evitar"]}`,
+Devuelve SOLO JSON: {"insights":["máx 5 aprendizajes concretos para el Director: qué temas, ganchos y primeras escenas repetir o evitar para que miren más segundos, con el video de ejemplo"]}`,
       mock: { insights: ["(modo prueba) Los ganchos con números concretos retienen más."] },
     });
     await db.setBrandInsights(brand.id, data.insights);
@@ -70,7 +83,9 @@ export async function reviewFormats(brand: Brand) {
     const yt = (v.stats ?? {}) as { views?: number; likes?: number; comments?: number };
     const igs = ig && pub?.instagram?.id ? await reelStats(ig, pub.instagram.id) : null;
     if (igs?.insightsError) noInsights = igs.insightsError;
-    const score = (igs?.views ?? 0) + (yt.views ?? 0) + 15 * ((igs?.comments ?? 0) + (yt.comments ?? 0)) + 4 * ((igs?.likes ?? 0) + (yt.likes ?? 0)) + 10 * ((igs?.saved ?? 0) + (igs?.shares ?? 0));
+    // Retención primero: las vistas de Instagram valen más cuando miran más segundos (4 s = x1, 8 s = x2, tope x3)
+    const keep = typeof igs?.avgWatchS === "number" ? Math.min(3, Math.max(0.5, igs.avgWatchS / 4)) : 1;
+    const score = (igs?.views ?? 0) * keep + (yt.views ?? 0) + 15 * ((igs?.comments ?? 0) + (yt.comments ?? 0)) + 4 * ((igs?.likes ?? 0) + (yt.likes ?? 0)) + 10 * ((igs?.saved ?? 0) + (igs?.shares ?? 0));
     rows.push({ format: (v.brief as unknown as { viral: FormatId }).viral, score });
   }
   const by = new Map<FormatId, number[]>();
@@ -112,28 +127,41 @@ export async function clicks(brand: Brand) {
 }
 
 /**
- * Horarios según los datos: elige la mejor hora de la mañana (7 a 13) y la mejor de la tarde/noche (17 a 22)
- * según a qué hora se publicaron los virales del nicho. Cambia como mucho una vez por semana y con suficientes datos.
- * La parrilla nueva la toman la producción y la publicación (que corre cada hora).
+ * Horarios según TUS datos (pedido de Mateo, 1 ene): promedio de vistas de Instagram + YouTube de tus propios videos
+ * por hora de publicación (30 días). Un horario solo cambia si otra hora ya probada (3+ videos) rinde al menos
+ * 25% más, y como mucho una vez por semana. Antes se usaban las horas de los virales de otras cuentas, que no servían.
  */
 export async function planSchedule(brand: Brand) {
   if (brand.slots.length !== 2) return;
-  const h = await db.readJSON<{ horas?: Record<string, number>; muestras?: number }>(`insights/${brand.id}/horas-virales.json`).catch(() => null);
-  if (!h?.horas || (h.muestras ?? 0) < 15) return;
   const prev = await db.readJSON<{ fecha?: string; slots?: string[] }>(`insights/${brand.id}/horarios.json`).catch(() => null);
   if (prev?.fecha && Date.now() - Date.parse(prev.fecha) < 7 * 864e5) return;
-  const best = (from: number, to: number) => {
-    let top = -1, score = -1;
-    for (let x = from; x <= to; x++) { const w = h.horas![String(x).padStart(2, "0")] ?? 0; if (w > score) { score = w; top = x; } }
-    return score > 0 ? `${String(top).padStart(2, "0")}:00` : null;
-  };
-  const am = best(7, 13), pm = best(17, 22);
-  if (!am || !pm) return;
-  const slots = [am, pm];
+  const vids = (await db.listVideos(brand.id, { statuses: ["published"], since: new Date(Date.now() - 30 * 864e5).toISOString() })).filter((v) => v.format !== "largo");
+  const ig = igFor(brand);
+  const by = new Map<string, number[]>();
+  for (const v of vids) {
+    const pub = v.published as { instagram?: { id?: string } } | null;
+    const igs = ig && pub?.instagram?.id ? await reelStats(ig, pub.instagram.id).catch(() => null) : null;
+    const yt = (v.stats ?? {}) as { views?: number };
+    const h = new Date(v.slot).toLocaleTimeString("en-GB", { timeZone: brand.timezone, hour: "2-digit", minute: "2-digit", hour12: false });
+    by.set(h, [...(by.get(h) ?? []), (igs?.views ?? 0) + (yt.views ?? 0)]);
+  }
+  const avg = new Map([...by].filter(([, xs]) => xs.length >= 3).map(([h, xs]) => [h, xs.reduce((a, b) => a + b, 0) / xs.length]));
   const current = brand.slots.map((x) => x.time);
-  await db.saveJSON(`insights/${brand.id}/horarios.json`, { fecha: new Date().toISOString().slice(0, 10), slots, antes: current, porque: "horas en que se publicaron los virales del nicho (últimas semanas)" });
+  const slots = [...current];
+  const mins = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  for (let n = 0; n < slots.length; n++) {
+    const mine = avg.get(slots[n]);
+    if (mine === undefined) continue; // sin datos suficientes de este horario: se queda
+    const other = slots[1 - n];
+    const better = [...avg].filter(([h, a]) => !slots.includes(h) && Math.abs(mins(h) - mins(other)) >= 240 && a >= mine * 1.25).sort((a, z) => z[1] - a[1])[0];
+    if (better) slots[n] = better[0];
+  }
+  slots.sort();
+  const resumen = Object.fromEntries([...by].map(([h, xs]) => [h, { videos: xs.length, promedio: Math.round(xs.reduce((a, b) => a + b, 0) / xs.length) }]));
+  await db.saveJSON(`insights/${brand.id}/horarios.json`, { fecha: new Date().toISOString().slice(0, 10), slots, antes: current, porque: "vistas promedio de tus propios videos por hora (30 días)", resumen });
+  console.log(`::notice title=Horarios ${brand.name}::${JSON.stringify(resumen)}`);
   if (slots.join() !== current.join()) {
     console.log(`::notice title=Horarios ${brand.name}::${current.join(" y ")} → ${slots.join(" y ")}`);
-    await say(brand.id, "analista", `Muevo los horarios a ${slots.join(" y ")}: es cuando se publican los virales del nicho.`);
+    await say(brand.id, "analista", `Muevo los horarios a ${slots.join(" y ")}: con tus videos esas horas rinden más.`);
   }
 }

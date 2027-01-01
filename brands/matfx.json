@@ -16,12 +16,12 @@
   },
   "slots": [
     {
-      "time": "08:00",
+      "time": "13:00",
       "format": "serie",
       "description": "Episodio de la serie 'Experimentos en V75': un '¿qué pasa si...?' por video, mostrado sobre el gráfico de V75 en cuenta demo, con una cifra simple y sin prometer resultados."
     },
     {
-      "time": "20:00",
+      "time": "18:00",
       "format": "serie",
       "description": "Episodio de la serie 'Experimentos en V75': un '¿qué pasa si...?' por video, mostrado sobre el gráfico de V75 en cuenta demo, con una cifra simple y sin prometer resultados."
     }
@@ -60,6 +60,7 @@
   },
   "compliance": {
     "rules": [
+      "Información verídica y de valor (regla de Mateo, 1 ene): todo lo que dice el video es cierto y comprobable, enseña algo que sirve para operar mejor, da ganas de aprender y practicar, y construye comunidad. Nunca prometer ganancias; recordar el riesgo cuando el tema es arriesgar dinero.",
       "Nunca prometer ganancias, ingresos, rentabilidad ni 'dinero fácil'.",
       "Nunca mostrar ni inventar resultados personales de trading ('gané X').",
       "Siempre presentar la cuenta demo como el primer paso recomendado.",
@@ -91,13 +92,18 @@
       "\\bsmt\\b",
       "killzones?",
       "breaker ?blocks?",
-      "judas swing"
+      "judas swing",
+      "me cost[oó]",
+      "(registr|compar|prob|medí|med)[eé]? .{0,40}\\b\\d+ ?(d[ií]as|semanas|trades|operaciones|entradas|velas)",
+      "\\bhice .{0,30}\\bdurante \\d+",
+      "\\b(perd[ií]|gan[eé]) \\$\\d"
     ]
   },
   "quality": {
     "minScore": 8.5,
     "maxAttempts": 3,
     "rubric": [
+      "Información verídica y útil: nada inventado (ni experiencias propias, ni montos, ni porcentajes sin fuente), enseña algo que el principiante puede aplicar en demo y lo invita a seguir aprendiendo.",
       "Gancho: los primeros 2 segundos usan una fórmula fuerte (contradicción, error caro, pregunta, número concreto o secreto); nunca un saludo.",
       "Primera imagen (estilo editorial, como kemet.capital: fondo negro, sin personas a propósito): en los primeros 2 segundos se ve una frase grande y clara con su palabra clave resaltada y un gráfico de V75 que se dibuja. Que no haya personas NO es un error.",
       "Sin jerga: el título, el gancho y los textos en pantalla se entienden sin saber trading (nada de IPDA, CHoCH, BOS, FVG, OTE, order block, Judas Swing).",
@@ -306,5 +312,24 @@
     "Psicología del trading: miedo, ansiedad y revancha explicados simple",
     "Cómo usar el bot de trading en demo sin perder la cabeza: guía para empezar",
     "Plan de trading para principiantes: cómo armar el tuyo en 30 minutos"
-  ]
+  ],
+  "hooks": {
+    "ban": [
+      1,
+      4,
+      5,
+      6,
+      8,
+      9,
+      15,
+      17,
+      23,
+      25
+    ],
+    "rules": [
+      "Todo lo que dice el gancho es verdad para cualquier principiante y se puede comprobar: nada de montos, días, experimentos o resultados propios inventados.",
+      "Nada de porcentajes que no estén en los datos verificados; mejor una cuenta que se hace a mano o una pregunta directa al espectador.",
+      "Da ganas de aprender y de practicar en demo, sin prometer ganancias."
+    ]
+  }
 }

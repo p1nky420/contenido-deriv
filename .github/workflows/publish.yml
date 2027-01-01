@@ -15,6 +15,10 @@ on:
         description: "Solo el resumen semanal (no publica nada)"
         type: boolean
         default: false
+      horarios:
+        description: "Fijar horarios (ej. 13:00,18:00; no publica nada)"
+        type: string
+        default: ""
       dias:
         description: "Días del resumen (con resumen)"
         type: string
@@ -76,9 +80,13 @@ jobs:
         run: |
           cd apps/worker
           npx tsx src/index.ts yt-delete "${BORRAR%%:*}" "${BORRAR#*:}"
+      - if: ${{ inputs.horarios != '' && inputs.horarios != null }}
+        env:
+          HORARIOS: ${{ inputs.horarios }}
+        run: cd apps/worker && npx tsx src/index.ts horarios
       - if: ${{ inputs.limpiar }}
         env:
           ARCHIVAR_TODO: ${{ inputs.archivar_todo && '1' || '0' }}
         run: cd apps/worker && npx tsx src/index.ts limpiar
-      - if: ${{ !inputs.verificar && !inputs.resumen && !inputs.borrar_youtube && !inputs.limpiar }}
+      - if: ${{ !inputs.verificar && !inputs.resumen && !inputs.borrar_youtube && !inputs.limpiar && !inputs.horarios }}
         run: npm run publish

@@ -41,8 +41,9 @@ export const EditorialChrome: React.FC = () => (
 );
 
 /** Titular: palabras grises que entran una por una y la palabra clave en blanco dentro de un recuadro de color. */
-const Headline: React.FC<{ title?: string; accent?: string; top?: number }> = ({ title, accent, top = 230 }) => {
-  const f = useCurrentFrame();
+const Headline: React.FC<{ title?: string; accent?: string; top?: number; hot?: boolean }> = ({ title, accent, top = 230, hot }) => {
+  // En la primera escena el texto ya está completo en el frame 0: el espectador decide en 1 o 2 segundos si se queda
+  const f = useCurrentFrame() + (hot ? 60 : 0);
   const { fps } = useVideoConfig();
   const a0 = String(title ?? "").split(/\s+/).filter(Boolean);
   const b = String(accent ?? "").split(/\s+/).filter(Boolean);
@@ -75,7 +76,9 @@ const Headline: React.FC<{ title?: string; accent?: string; top?: number }> = ({
 
 /** Gráfico de velas que se dibuja solo, con eje de precios, precio actual, hora y una caja punteada de zona. */
 const Chart: React.FC<{ scene: Scene; i: number; top?: number; height?: number }> = ({ scene, i, top = 620, height = 900 }) => {
-  const f = useCurrentFrame();
+  const f0 = useCurrentFrame();
+  // Primera escena: el gráfico ya está en movimiento desde el frame 0 (nada de pantalla negra al empezar)
+  const f = i === 0 ? f0 + Math.round(Math.max(30, scene.frames ?? 90) * 0.45) : f0;
   const dur = Math.max(30, scene.frames ?? 90);
   const r = rng(seedOf(scene, i));
   const N = 34;
@@ -98,7 +101,7 @@ const Chart: React.FC<{ scene: Scene; i: number; top?: number; height?: number }
   const sec = 29 * 60 + 40 + Math.floor(f / 30);
   const clock = `15:${String(Math.floor(sec / 60) % 60).padStart(2, "0")}:${String(sec % 60).padStart(2, "0")}`;
   const lx = X0 + (shown - 1) * cw + cw / 2;
-  const fadeIn = interpolate(f, [0, 8], [0, 1], c);
+  const fadeIn = i === 0 ? 1 : interpolate(f, [0, 8], [0, 1], c);
   return (
     <div style={{ position: "absolute", top, left: 110, width: W, height: H, opacity: fadeIn }}>
       <div style={{ position: "absolute", top: -70, left: 0, right: 150, textAlign: "center", fontFamily: T.mono, fontSize: 52, letterSpacing: 6, color: "#e8e8e8" }}>{clock}</div>
@@ -201,7 +204,7 @@ export const EditorialScene: React.FC<{ scene: Scene; i: number }> = ({ scene, i
   const items = Array.isArray(scene.items) && scene.items.length >= 2;
   return (
     <AbsoluteFill>
-      <Headline title={scene.title ?? scene.label} accent={scene.accent} />
+      <Headline title={scene.title ?? scene.label} accent={scene.accent} hot={i === 0} />
       {t === "stat" && scene.value ? <Stat scene={scene} /> : t === "cards" && items ? <Chips scene={scene} /> : <Chart scene={scene} i={i} />}
     </AbsoluteFill>
   );

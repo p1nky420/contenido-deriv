@@ -192,8 +192,9 @@ const PhotoWrap: React.FC<{ scene: Scene; i: number }> = ({ scene, i }) => {
 };
 
 /** Entrada rápida de cada escena (zoom corto + aparición): los cambios de escena se sienten como cortes de edición. */
-const Enter: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const f = useCurrentFrame();
+const Enter: React.FC<{ children: React.ReactNode; first?: boolean }> = ({ children, first }) => {
+  // La primera escena entra sin fundido: el frame 0 ya muestra el gancho completo
+  const f = useCurrentFrame() + (first ? 10 : 0);
   const c = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
   return <AbsoluteFill style={{ opacity: interpolate(f, [0, 4], [0, 1], c), transform: `scale(${interpolate(f, [0, 6], [1.07, 1], c)})` }}>{children}</AbsoluteFill>;
 };
@@ -276,7 +277,7 @@ export const Short: React.FC<ShortProps> = ({ scenes, audio, brand }) => {
       {scenes.map((s, i) => {
         const el = (
           <Sequence key={i} from={from} durationInFrames={s.frames ?? 90}>
-            <Enter>{editorial ? <EditorialScene scene={s} i={i} /> : studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}</Enter>
+            <Enter first={i === 0}>{editorial ? <EditorialScene scene={s} i={i} /> : studio ? <StudioWrap scene={s} i={i} /> : s.type === "photo" && s.image ? <PhotoWrap scene={s} i={i} /> : <SceneWrap scene={s} />}</Enter>
           </Sequence>
         );
         from += s.frames ?? 90;

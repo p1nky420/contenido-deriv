@@ -37,6 +37,9 @@ export const HOOK_FORMULAS: { id: number; name: string; template: string; onScre
   { id: 24, name: "La revelación", template: "Este es el nuevo {algo}.", onScreen: "EL NUEVO" },
   { id: 25, name: "Resultado ajeno", template: "Hubo un {persona} que {resultado} en {tiempo}.", onScreen: "EN UN MES" },
   { id: 26, name: "El superlativo", template: "La forma más {rápida / barata / segura} de {algo} es {respuesta}.", onScreen: "LA MÁS RÁPIDA" },
+  { id: 27, name: "Pregunta directa", template: "¿{Haces esto concreto} cuando {situación}? {Lo que te cuesta, dicho en simple}.", onScreen: "¿TU STOP ESTÁ AQUÍ?" },
+  { id: 28, name: "Así se ve", template: "Así se ve {el error o el patrón} en el gráfico de {mercado}.", onScreen: "ASÍ SE VE" },
+  { id: 29, name: "La cuenta simple", template: "Si {haces X} {N} veces, {resultado que sale de una cuenta a mano}.", onScreen: "10 PÉRDIDAS AL 10%" },
 ];
 
 export const HOOK_RULES = [
