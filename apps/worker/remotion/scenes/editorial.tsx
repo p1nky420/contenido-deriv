@@ -50,7 +50,12 @@ const Headline: React.FC<{ title?: string; accent?: string; top?: number; hot?: 
   // Si el título ya termina con la palabra resaltada, no se repite ("TU STOP stop")
   const norm = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}%]/gu, "");
   const bset = new Set(b.map(norm));
-  const a = a0.filter((w, k) => !(k >= a0.length - b.length && bset.has(norm(w))));
+  let a = a0.filter((w, k) => !(k >= a0.length - b.length && bset.has(norm(w))));
+  // Si la palabra resaltada ya está dentro del título ("V75: índice sintético 75%" + "índice sintético"), se quita del título
+  if (b.length) {
+    const an = a.map(norm), bn = b.map(norm);
+    for (let k = 0; k + bn.length <= an.length; k++) if (bn.every((w, j) => an[k + j] === w)) { a = [...a.slice(0, k), ...a.slice(k + bn.length)]; break; }
+  }
   const len = (a.join(" ") + " " + b.join(" ")).length;
   const size = len > 34 ? 76 : len > 22 ? 90 : 108;
   const boxIn = spring({ frame: f - 4 - a.length * 4, fps, config: { damping: 18 } });
@@ -144,6 +149,8 @@ const Chart: React.FC<{ scene: Scene; i: number; top?: number; height?: number }
 };
 
 /** Número grande que cuenta, en letra de máquina, con su etiqueta. */
+/** Tamaño del número grande para que la palabra más larga quepa en el ancho (mono: ~0,62 em por letra). */
+const statSize = (v: string) => Math.max(90, Math.min(280, Math.floor(860 / (0.64 * Math.max(1, ...v.split(/\s+/).map((w) => w.length))))));
 const Stat: React.FC<{ scene: Scene }> = ({ scene }) => {
   const f = useCurrentFrame();
   const raw = String(scene.value ?? "");
@@ -153,7 +160,7 @@ const Stat: React.FC<{ scene: Scene }> = ({ scene }) => {
   return (
     <div style={{ position: "absolute", top: 720, left: 110, right: 110, textAlign: "center" }}>
       <div style={{ fontFamily: T.mono, fontSize: 30, letterSpacing: 6, color: MUTED }}>{String(scene.label ?? "").toUpperCase()}</div>
-      <div style={{ marginTop: 20, fontFamily: T.mono, fontWeight: 700, fontSize: 280, color: "#fff", letterSpacing: 4 }}>{shown}</div>
+      <div style={{ marginTop: 20, fontFamily: T.mono, fontWeight: 700, fontSize: statSize(raw), lineHeight: 1.05, color: "#fff", letterSpacing: 4, overflowWrap: "break-word" }}>{shown}</div>
       <div style={{ margin: "26px auto 0", width: interpolate(f, [10, 40], [0, 520], c), height: 6, background: ACCENT(), borderRadius: 3 }} />
     </div>
   );

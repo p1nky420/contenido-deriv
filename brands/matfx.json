@@ -331,5 +331,31 @@
       "Nada de porcentajes que no estén en los datos verificados; mejor una cuenta que se hace a mano o una pregunta directa al espectador.",
       "Da ganas de aprender y de practicar en demo, sin prometer ganancias."
     ]
-  }
+  },
+  "facts": [
+    {
+      "fact": "Los índices de volatilidad de Deriv son mercados simulados con volatilidad constante (V75 = 75%), generados por un generador de números aleatorios criptográficamente seguro.",
+      "source": "deriv.com, índices sintéticos"
+    },
+    {
+      "fact": "Se operan 24/7, también fines de semana y feriados; no dependen del horario de ningún mercado real.",
+      "source": "deriv.com, índices sintéticos"
+    },
+    {
+      "fact": "No los mueven las noticias del mundo real; no hay libro de órdenes.",
+      "source": "deriv.com, índices sintéticos"
+    },
+    {
+      "fact": "Hay versión normal (un precio nuevo cada 2 segundos) y versión (1s) (un precio nuevo cada segundo).",
+      "source": "deriv.com, índices sintéticos"
+    },
+    {
+      "fact": "Deriv dice que los patrones históricos en estos índices son coincidencia y que los indicadores técnicos pueden no servir bien.",
+      "source": "deriv.com, índices sintéticos"
+    },
+    {
+      "fact": "Son productos complejos con riesgo alto: se puede perder todo lo invertido; solo se opera con dinero que uno puede perder.",
+      "source": "Guía de cumplimiento de Deriv para socios"
+    }
+  ]
 }
