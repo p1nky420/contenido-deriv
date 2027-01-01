@@ -109,7 +109,7 @@ async function main() {
       const ytIds = vids.map((v) => (v.published as { youtube?: { id?: string } } | null)?.youtube?.id).filter(Boolean) as string[];
       const ys: Record<string, { views: number; likes?: number; comments?: number }> = {};
       if (yt) for (let k = 0; k < ytIds.length; k += 50) Object.assign(ys, await stats(yt, ytIds.slice(k, k + 50)).catch((e) => { console.log(`YT stats: ${(e as Error).message.slice(0, 120)}`); return {}; }));
-      type Row = { v: (typeof vids)[number]; igv: number; sh: number; sv: number; yv: number; fmt: string; layout: string; igl: number; igc: number; yl: number; yc: number };
+      type Row = { v: (typeof vids)[number]; igv: number; sh: number; sv: number; yv: number; fmt: string; layout: string; igl: number; igc: number; yl: number; yc: number; ret?: number };
       const rows: Row[] = [];
       for (const v of vids) {
         const p = (v.published ?? {}) as { instagram?: { id?: string }; youtube?: { id?: string } };
@@ -118,7 +118,7 @@ async function main() {
         const layout = Math.floor(Date.parse(v.slot) / (12 * 3600e3)) % 2 ? "pantalla completa" : "clásico";
         const fmt = (v.brief as { viral?: string } | null)?.viral ?? "antiguo";
         const yy = p.youtube?.id ? ys[p.youtube.id] : undefined;
-        rows.push({ v, igv: i?.views ?? 0, sh: i?.shares ?? 0, sv: i?.saved ?? 0, yv, fmt, layout: fmt === "dialogo" ? "diálogo" : layout, igl: i?.likes ?? 0, igc: i?.comments ?? 0, yl: yy?.likes ?? 0, yc: yy?.comments ?? 0 });
+        rows.push({ v, igv: i?.views ?? 0, sh: i?.shares ?? 0, sv: i?.saved ?? 0, yv, fmt, layout: fmt === "dialogo" ? "diálogo" : layout, igl: i?.likes ?? 0, igc: i?.comments ?? 0, yl: yy?.likes ?? 0, yc: yy?.comments ?? 0, ret: i?.avgWatchS });
       }
       rows.sort((a, z) => z.igv + z.yv - (a.igv + a.yv));
       const line = (r: Row) => `${r.v.slot.slice(5, 10)} · IG ${r.igv} vistas, ${r.sh} compartidos, ${r.sv} guardados · YT ${r.yv} · formato ${r.fmt} · diseño ${r.layout} · ${(r.v.script?.title ?? "").slice(0, 70)}`;
@@ -129,7 +129,7 @@ async function main() {
         for (const r of [...rows].sort((a, z) => a.v.slot.localeCompare(z.v.slot))) {
           const p = (r.v.published ?? {}) as Record<string, { id?: string } | undefined>;
           for (const k of Object.keys(tot) as (keyof typeof tot)[]) tot[k] += (r as unknown as Record<string, number>)[k] ?? 0;
-          console.log(`VIDEO ${r.v.slot.slice(0, 16)} | ${r.v.format ?? ""} | IG ${p.instagram?.id ? `${r.igv} vistas ${r.igl} likes ${r.igc} coment ${r.sh} compart ${r.sv} guard` : "no"} | YT ${p.youtube?.id ? `${r.yv} vistas ${r.yl} likes ${r.yc} coment` : "no"} | TT ${p.tiktok?.id ? "sí" : "no"} | ${(r.v.script?.title ?? "").slice(0, 80)}`);
+          console.log(`VIDEO ${r.v.slot.slice(0, 16)} | ${r.v.format ?? ""} | IG ${p.instagram?.id ? `${r.igv} vistas ${r.igl} likes ${r.igc} coment ${r.sh} compart ${r.sv} guard ${r.ret ?? "?"} s vistos` : "no"} | YT ${p.youtube?.id ? `${r.yv} vistas ${r.yl} likes ${r.yc} coment` : "no"} | TT ${p.tiktok?.id ? "sí" : "no"} | ${(r.v.script?.title ?? "").slice(0, 80)}`);
         }
         console.log(`TOTAL ${rows.length} videos | ${JSON.stringify(tot)}`);
         const sb = (db as unknown as { sb?: { from: (t: string) => any } }).sb;

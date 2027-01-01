@@ -104,5 +104,8 @@ export async function reelStats(ig: IG, mediaId: string) {
   const ins = await fetch(`${G()}/${mediaId}/insights?metric=views,saved,shares&access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
   const m: Record<string, number> = {};
   for (const d of ins.data ?? []) m[d.name] = d.values?.[0]?.value ?? d.total_value?.value ?? 0;
-  return { likes: base.like_count ?? 0, comments: base.comments_count ?? 0, views: m.views, saved: m.saved, shares: m.shares, insightsError: ins.error?.message as string | undefined };
+  // Retención: segundos promedio que miran el Reel (va aparte: si Meta no da esta métrica, no tumba las demás)
+  const w = await fetch(`${G()}/${mediaId}/insights?metric=ig_reels_avg_watch_time&access_token=${encodeURIComponent(ig.token)}`).then((r) => r.json()).catch(() => ({}));
+  const avgMs = w.data?.[0]?.values?.[0]?.value ?? w.data?.[0]?.total_value?.value;
+  return { likes: base.like_count ?? 0, comments: base.comments_count ?? 0, views: m.views, saved: m.saved, shares: m.shares, avgWatchS: typeof avgMs === "number" ? Math.round(avgMs / 100) / 10 : undefined, insightsError: ins.error?.message as string | undefined };
 }
