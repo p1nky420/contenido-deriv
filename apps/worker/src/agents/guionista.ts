@@ -295,7 +295,13 @@ Devuelve JSON: {"hooks":[{"formula":"nombre de la fórmula","voice":"frase habla
 }
 
 /** Corrige lo que el modelo pueda dejar mal: tipos desconocidos, CTA final, campos vacíos. */
+/** El modelo a veces deja nombres de campos como texto en pantalla ("highlight", "accent"): se quitan. */
+const FIELD_NAMES = /^(highlight|accent|title|label|value|keyword|tone|voice|items|texto|acento|resaltado)$/i;
 function normalize(brand: Brand, s: Script): Script {
+  for (const sc of s.scenes ?? []) for (const k of ["title", "accent", "label", "value"] as const) {
+    const v = (sc as Record<string, unknown>)[k];
+    if (typeof v === "string" && FIELD_NAMES.test(v.trim())) (sc as Record<string, unknown>)[k] = "";
+  }
   const studio = brand.visual.style === "studio";
   const known = new Set(studio
     ? ["bigword", "serp", "webpage", "chat", "toggles", "compare", "stat", "phone", "checklist", "cta"]
