@@ -211,8 +211,8 @@ Devuelve SOLO JSON: {"title":"título interno","scenes":[{"type":"...","voice":"
             voice: "Por eso, entrar sin stop loss en este índice es la forma más rápida de vaciar una cuenta.", highlight: ["stop", "loss"] },
           { type: "gauge", label: "MI RECOMENDACIÓN", title: "Arriesga máximo", value: "1–2%", needle: 0.15,
             voice: "Por eso, arriesga máximo uno o dos por ciento por operación, y practica primero.", highlight: ["uno", "dos", "practica"] },
-          { type: "cta", title: "Practica primero", accent: "en demo", keyword: brand.cta.keyword,
-            voice: `Practica en demo antes de arriesgar dinero real. ${brand.cta.spoken}`, highlight: ["demo", "gratis"] },
+          { type: "cta", title: "El broker que", accent: "recomiendo", keyword: brand.cta.keyword,
+            voice: `Antes de arriesgar dinero, entiende el riesgo. ${brand.cta.spoken}`, highlight: [brand.cta.keyword.toLowerCase()] },
         ],
       },
     });

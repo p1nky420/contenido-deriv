@@ -14,12 +14,12 @@ function answerFor(rule: Rule, v: Video, brand: Brand) {
       const sc = (v.script?.scenes ?? []).filter((s, i, a) => i > 0 && i < a.length - 1 && s.voice);
       points = sc.map((s) => `• ${s.voice!.trim()}`).join("\n");
     }
-    return `¡Gracias por comentar! 🙌 Aquí va el resumen de "${v.script?.title ?? "este video"}":\n\n${points.slice(0, 700)}\n\nEl link del broker que recomendamos (cuenta demo gratis) está en la descripción 👆 Mañana sale la siguiente parte.`;
+    return `¡Gracias por comentar! 🙌 Aquí va el resumen de "${v.script?.title ?? "este video"}":\n\n${points.slice(0, 700)}\n\nEl link del broker que recomiendo está en la descripción 👆 Mañana sale la siguiente parte.`;
   }
-  return `¡Hola! 👋 El link del broker que recomendamos para abrir tu cuenta demo gratis está en la descripción del video 👆 Practica en demo antes de arriesgar dinero real.`;
+  return `¡Hola! 👋 El link del broker que recomiendo está en la descripción del video 👆 El trading tiene riesgo: opera solo con dinero que puedas perder.`;
 }
 
-/** Respondedor: contesta en YouTube a quien comente una palabra clave (DEMO, ICT…) en los Shorts de las últimas 2 semanas. */
+/** Respondedor: contesta en YouTube a quien comente una palabra clave (BROKER, DEMO…) en los Shorts de las últimas 2 semanas. */
 export async function answerYoutube(brand: Brand) {
   const rules: Rule[] = ((brand as Brand & { dm?: Rule[] }).dm ?? []);
   if (!rules.length) return;
